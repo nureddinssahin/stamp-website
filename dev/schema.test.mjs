@@ -158,6 +158,16 @@ test('bildirim: doğru cihaza bir kez, sessiz saatte değil, anahtar ve adresler
   await rpc('save_push', sub); // sayfayı açmak sayacı sıfırlamaz
   assert.equal((await claim())[0].title, 'Su içme zamanı');
   assert.deepEqual(await claim(), []);
+  const drink = (ml) => rpc('add_water', { p_code: c3, p_token: Q, p_ml: ml });
+  await due(); await drink(200);
+  assert.deepEqual(await claim(), []); // yeni içti: ertelendi
+  await due();
+  assert.equal((await claim()).length, 1);
+  await drink(1800); await due();
+  assert.deepEqual(await claim(), []); // hedef doldu: sustu
+  assert.equal((await admin('select next_at > now() as later from public.push_subs'))[0].later, true);
+  await rpc('undo_water', { p_code: c3, p_token: Q }); await due();
+  assert.equal((await claim()).length, 1);
   await rpc('save_push', { ...sub, p_quiet_from: '00:00', p_quiet_to: '23:59:59' });
   await due(); await nudge();
   assert.deepEqual(await claim(), []);

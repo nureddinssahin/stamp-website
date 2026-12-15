@@ -95,6 +95,7 @@ async function load() {
     for (const m of data.members) {
       const old = before.members.find((x) => x.id === m.id);
       if (old && old.total < old.goal && m.total >= m.goal) celebrate(m);
+      if (old && m.id === data.me && m.total > old.total) restartReminder(); // yeni içti, ertele
     }
     for (const d of data.feed) {
       const old = before.feed.find((x) => x.id === d.id);
@@ -530,17 +531,21 @@ function reminderNote() {
 
 $('interval').value = localStorage.getItem('su_interval') || '0';
 $('interval').onchange = async () => {
-  const minutes = Number($('interval').value);
-  localStorage.setItem('su_interval', minutes);
-  localStorage.setItem('su_next', Date.now() + minutes * 60000);
+  localStorage.setItem('su_interval', $('interval').value);
+  restartReminder();
   syncPush().catch(() => toast('Hatırlatma kaydedilemedi. Tekrar dene.'));
 };
 reminderNote();
 
+function restartReminder() {
+  localStorage.setItem('su_next', Date.now() + Number(localStorage.getItem('su_interval')) * 60000);
+}
+
 function checkReminder() {
-  const minutes = Number(localStorage.getItem('su_interval'));
-  if (!minutes || !state?.me || isQuiet() || Date.now() < Number(localStorage.getItem('su_next'))) return;
-  localStorage.setItem('su_next', Date.now() + minutes * 60000);
+  if (!Number(localStorage.getItem('su_interval')) || !state?.me || isQuiet() || Date.now() < Number(localStorage.getItem('su_next'))) return;
+  restartReminder();
+  const me = state.members.find((m) => m.id === state.me);
+  if (me.total >= me.goal) return;
   remind('Su içme zamanı', 'Bir bardak su iç, sonra kaldığın yerden devam et.');
 }
 setInterval(checkReminder, 10000);

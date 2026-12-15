@@ -11,7 +11,7 @@ export async function openDb() {
     create function cron.schedule(text, text, text) returns bigint language sql as 'select 1::bigint';
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-  for (const file of ['schema.sql', '002_gunler.sql', '003_ozellikler.sql', '004_rozetler.sql', '005_bildirim.sql'])
+  for (const file of ['schema.sql', '002_gunler.sql', '003_ozellikler.sql', '004_rozetler.sql', '005_bildirim.sql', '006_akilli_hatirlatma.sql'])
     await db.exec((await readFile(new URL('../supabase/' + file, import.meta.url), 'utf8'))
       .replace(/^create extension .*$/gm, '')); // pg_net ve pg_cron yalnızca Supabase'de var
   await db.exec('set role anon');
