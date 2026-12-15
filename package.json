@@ -1,0 +1,15 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node dev/server.mjs",
+    "test": "node --test dev/schema.test.mjs",
+    "css": "tailwindcss -i src/input.css -o styles.css --minify"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5",
+    "ws": "^8.18.0"
+  }
+}

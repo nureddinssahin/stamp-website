@@ -1,0 +1,268 @@
+'use strict';
+const $ = (id) => document.getElementById(id);
+const { url, key } = window.SU_CONFIG;
+const db = url && key ? supabase.createClient(url, key, { auth: { persistSession: false } }) : null;
+
+const ERRORS = {
+  not_member: 'Bu odada kayıtlı değilsin.',
+  no_room: 'Bu oda bulunamadı.',
+  room_full: 'Oda dolu. En fazla 20 kişi katılabilir.',
+  daily_limit: 'Günlük üst sınıra ulaştın.',
+  too_fast: 'Az önce dürttün. Bir dakika sonra tekrar dene.',
+};
+
+// Gizli kimlik: yalnızca bu tarayıcıda durur, odadaki kimseye gönderilmez.
+let token = localStorage.getItem('su_token');
+if (!token) {
+  token = crypto.randomUUID();
+  localStorage.setItem('su_token', token);
+}
+
+let code = null;
+let state = null;
+let channel = null;
+let loadSeq = 0;
+
+async function rpc(fn, args) {
+  const { data, error } = await db.rpc(fn, { ...args, p_token: token });
+  if (error) throw new Error(ERRORS[error.message] || 'Bağlantı kurulamadı. Tekrar dene.');
+  return data;
+}
+
+let toastTimer;
+function toast(text) {
+  $('toast').textContent = text;
+  $('toast').style.opacity = 1;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $('toast').style.opacity = 0; }, 3500);
+}
+
+function show(id, message) {
+  for (const view of ['message', 'entry', 'room']) $(view).hidden = view !== id;
+  if (message) $('message').textContent = message;
+}
+
+// ---------- Oda ----------
+
+function route() {
+  if (channel) db.removeChannel(channel);
+  channel = state = null;
+  $('friends').replaceChildren();
+  code = location.hash.match(/^#\/room\/([\w-]+)$/)?.[1] ?? null;
+  loadSeq++;
+  if (!db) return show('message', 'Kurulum eksik: config.js içine Supabase bilgilerini yaz.');
+  if (!code) return showEntry();
+
+  show('message', 'Yükleniyor…');
+  // Kanal yalnızca "bir şey değişti" der. Veri hep get_room'dan gelir, sahte mesajla değiştirilemez.
+  const ch = channel = db.channel('room:' + code)
+    .on('broadcast', { event: 'changed' }, load)
+    .subscribe((status) => {
+      if (ch !== channel) return; // eski odanın kapanış mesajı
+      $('offline').hidden = status === 'SUBSCRIBED';
+      if (status === 'SUBSCRIBED') load();
+    });
+  load();
+}
+
+async function load() {
+  if (!code) return;
+  const seq = ++loadSeq;
+  let data;
+  try {
+    data = await rpc('get_room', { p_code: code });
+  } catch (e) {
+    if (seq === loadSeq && !state) show('message', e.message);
+    return;
+  }
+  if (seq !== loadSeq) return; // daha yeni bir istek var
+  if (!data) return show('message', ERRORS.no_room);
+  state = data;
+  if (!data.me) {
+    if ($('entry').hidden) showEntry();
+    return;
+  }
+  localStorage.setItem('su_last_room', code);
+  render();
+  show('room');
+  if (data.nudge && data.nudge.id > Number(localStorage.getItem('su_nudge_' + code) || 0)) {
+    localStorage.setItem('su_nudge_' + code, data.nudge.id);
+    remind(`${data.nudge.from} seni dürttü`, 'Bir bardak su içmeye ne dersin?');
+  }
+}
+
+const percent = (m) => Math.round((m.total / m.goal) * 100);
+const amount = (m) => `${m.total.toLocaleString('tr')} / ${m.goal.toLocaleString('tr')} ml`;
+
+function render() {
+  const me = state.members.find((m) => m.id === state.me);
+  $('my-name').textContent = me.name;
+  $('my-percent').textContent = `%${percent(me)}`;
+  $('my-total').textContent = amount(me);
+  $('my-water').style.transform = `translateY(${100 - Math.min(percent(me), 100)}%)`;
+  $('undo').disabled = me.total === 0;
+
+  const friends = state.members.filter((m) => m !== me);
+  $('alone').hidden = friends.length > 0;
+  for (const m of friends) {
+    let li = $('friends').querySelector(`[data-id="${m.id}"]`);
+    if (!li) {
+      li = $('friend').content.firstElementChild.cloneNode(true);
+      li.dataset.id = m.id;
+      li.querySelector('[data-nudge]').onclick = (e) =>
+        act(e.currentTarget, 'send_nudge', { p_to: m.id }, `${m.name} dürtüldü.`);
+      $('friends').append(li);
+    }
+    li.querySelector('[data-name]').textContent = m.name;
+    li.querySelector('[data-total]').textContent = `${amount(m)}, %${percent(m)}`;
+    li.querySelector('[data-bar]').style.transform = `scaleX(${Math.min(percent(m), 100) / 100})`;
+    const bar = li.querySelector('[role=progressbar]');
+    bar.setAttribute('aria-valuenow', Math.min(percent(m), 100));
+    bar.setAttribute('aria-label', `${m.name} ilerlemesi`);
+    li.querySelector('[data-nudge]').setAttribute('aria-label', `Dürt: ${m.name}`);
+  }
+}
+
+async function act(button, fn, args, done) {
+  button.disabled = true;
+  try {
+    await rpc(fn, { p_code: code, ...args });
+    channel?.send({ type: 'broadcast', event: 'changed', payload: {} });
+    if (done) toast(done);
+  } catch (e) {
+    toast(e.message);
+  }
+  button.disabled = false;
+  await load();
+}
+
+for (const b of document.querySelectorAll('[data-ml]')) {
+  b.addEventListener('click', () => act(b, 'add_water', { p_ml: Number(b.dataset.ml) }));
+}
+$('undo').onclick = () => act($('undo'), 'undo_water', {});
+
+$('invite').onclick = async () => {
+  const link = location.href;
+  try {
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+      await navigator.share({ title: 'Su Odası', text: 'Su odama katıl:', url: link });
+    } else {
+      await navigator.clipboard.writeText(link);
+      toast('Davet linki kopyalandı.');
+    }
+  } catch (e) {
+    if (e.name !== 'AbortError') toast('Link kopyalanamadı. Adres çubuğundan kopyalayabilirsin.');
+  }
+};
+
+// ---------- Oda kur / katıl ----------
+
+function showEntry() {
+  $('entry-title').textContent = code ? 'Su odasına katıl' : 'Suyu birlikte için';
+  $('entry-text').textContent = code
+    ? `Odadakiler: ${state.members.map((m) => m.name).join(', ')}`
+    : 'Bir oda kur, linkini arkadaşına gönder. Üyelik yok, kim ne kadar içti anında görün.';
+  $('entry-submit').textContent = code ? 'Katıl' : 'Oda oluştur';
+  $('name').value = localStorage.getItem('su_name') || '';
+  const last = localStorage.getItem('su_last_room');
+  $('last-room').hidden = Boolean(code) || !last;
+  $('last-room').href = '#/room/' + last;
+  show('entry');
+}
+
+$('unit').onchange = () => {
+  const toGlass = $('unit').value === '200';
+  $('goal').placeholder = toGlass ? '12,5' : '2500';
+  if ($('goal').value) $('goal').value = toGlass ? $('goal').value / 200 : $('goal').value * 200;
+};
+
+$('entry-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const name = $('name').value.trim();
+  const goal = $('goal').value ? Math.round($('goal').value * $('unit').value) : 2500;
+  if (!name) return toast('Adını yaz.');
+  if (goal < 250 || goal > 10000) return toast('Hedef 250 ile 10.000 ml arasında olmalı.');
+  localStorage.setItem('su_name', name);
+  const args = { p_name: name, p_goal: goal, p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone };
+  if (code) return act($('entry-submit'), 'join_room', args);
+  $('entry-submit').disabled = true;
+  try {
+    location.hash = '#/room/' + (await rpc('create_room', args));
+  } catch (err) {
+    toast(err.message);
+  }
+  $('entry-submit').disabled = false;
+};
+
+// ---------- Hatırlatma ----------
+
+let audio;
+addEventListener('pointerdown', () => { // tarayıcılar sesi ancak ilk dokunuştan sonra açar
+  audio ??= new AudioContext();
+  audio.resume();
+});
+
+function beep() {
+  if (audio?.state !== 'running') return;
+  [660, 880].forEach((hz, i) => {
+    const t = audio.currentTime + i * 0.18;
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+    osc.frequency.value = hz;
+    gain.gain.setValueAtTime(0.25, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+    osc.connect(gain).connect(audio.destination);
+    osc.start(t);
+    osc.stop(t + 0.35);
+  });
+}
+
+async function remind(title, text) {
+  $('alert-title').textContent = title;
+  $('alert-text').textContent = text;
+  if (!$('alert').open) $('alert').showModal();
+  beep();
+  if (!document.hasFocus() && window.Notification?.permission === 'granted') {
+    // Android'de new Notification() çalışmaz, service worker şart
+    const reg = await navigator.serviceWorker.ready;
+    reg.showNotification(title, { body: text, icon: 'icons/icon-192.png', tag: 'su', renotify: true });
+  }
+}
+
+function reminderNote() {
+  const base = 'Hatırlatma bu sayfa açıkken çalışır. ';
+  $('reminder-note').textContent = $('interval').value === '0' ? base
+    : !window.Notification ? base + 'iPhone’da bildirim için sayfayı ana ekrana ekle. Site içi uyarı yine çalışır.'
+    : Notification.permission === 'granted' ? base + 'Bildirimler açık.'
+    : base + 'Bildirim izni yok, yalnızca site içinde uyarırım.';
+}
+
+$('interval').value = localStorage.getItem('su_interval') || '0';
+$('interval').onchange = async () => {
+  const minutes = Number($('interval').value);
+  localStorage.setItem('su_interval', minutes);
+  localStorage.setItem('su_next', Date.now() + minutes * 60000);
+  if (minutes && window.Notification?.permission === 'default') await Notification.requestPermission();
+  reminderNote();
+};
+reminderNote();
+
+function checkReminder() {
+  const minutes = Number(localStorage.getItem('su_interval'));
+  if (!minutes || !state?.me || Date.now() < Number(localStorage.getItem('su_next'))) return;
+  localStorage.setItem('su_next', Date.now() + minutes * 60000);
+  remind('Su içme zamanı', 'Bir bardak su iç, sonra kaldığın yerden devam et.');
+}
+setInterval(checkReminder, 10000);
+
+// Yedek yenileme: kaçan canlı mesajlar ve gece yarısı sıfırlaması için
+setInterval(() => { if (!document.hidden) load(); }, 30000);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  load();
+  checkReminder();
+});
+
+navigator.serviceWorker?.register('sw.js');
+addEventListener('hashchange', route);
+route();
