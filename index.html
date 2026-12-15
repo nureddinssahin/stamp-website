@@ -48,7 +48,12 @@
           <h1 class="text-2xl font-bold tracking-tight">SipSync</h1>
           <p id="today" class="text-slate-600 tabular-nums dark:text-slate-300"></p>
         </div>
-        <button id="invite" class="btn btn-soft">Davet et</button>
+        <div class="flex shrink-0 gap-2">
+          <button id="invite" class="btn btn-soft">Davet et</button>
+          <button id="settings" class="btn btn-soft w-12 px-0" aria-label="Ayarlar">
+            <svg viewBox="0 0 24 24" class="size-6 fill-none stroke-current stroke-2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>
+          </button>
+        </div>
       </header>
       <p id="offline" class="mt-3 text-sm text-slate-600 dark:text-slate-400" role="status" hidden>Canlı bağlantı yok. Yeniden bağlanılıyor…</p>
 
@@ -96,30 +101,6 @@
       <p id="no-days" class="mt-2 text-slate-600 dark:text-slate-300">Gün bitince herkesin ne kadar içtiği burada görünür.</p>
       <ul id="days" class="mt-3 space-y-3"></ul>
 
-      <div class="mt-8">
-        <label for="interval" class="text-lg font-semibold">Bana hatırlat</label>
-        <select id="interval" class="field mt-3">
-          <option value="0">Kapalı</option>
-          <option value="30">30 dakikada bir</option>
-          <option value="60">Saatte bir</option>
-          <option value="90">1,5 saatte bir</option>
-          <option value="120">2 saatte bir</option>
-        </select>
-        <button id="push" class="btn btn-main mt-3 w-full" hidden>Bildirimleri aç</button>
-        <p id="reminder-note" class="mt-2 text-sm text-slate-600 dark:text-slate-400"></p>
-        <label class="mt-4 flex min-h-12 items-center gap-3 font-medium">
-          <input id="quiet" type="checkbox" class="size-6 accent-sky-700 dark:accent-sky-400"> Sessiz saatler
-        </label>
-        <div id="quiet-times" class="grid grid-cols-2 gap-3" hidden>
-          <label>Başlangıç <input id="quiet-from" type="time" required class="field mt-1"></label>
-          <label>Bitiş <input id="quiet-to" type="time" required class="field mt-1"></label>
-        </div>
-        <label class="mt-2 flex min-h-12 items-center gap-3 font-medium">
-          <input id="sound" type="checkbox" class="size-6 accent-sky-700 dark:accent-sky-400"> Su sesi
-        </label>
-      </div>
-
-      <button id="delete" class="btn mt-8 w-full text-red-700 hover:bg-red-100 dark:text-red-400 dark:hover:bg-slate-900" hidden>Odayı sil</button>
     </section>
   </main>
 
@@ -250,6 +231,35 @@
     </form>
   </dialog>
 
+  <dialog id="settings-dialog" class="card m-auto w-[calc(100%-2.5rem)] max-w-sm p-6 text-inherit backdrop:bg-slate-950/60" aria-labelledby="settings-title">
+    <h2 id="settings-title" class="mb-5 text-2xl font-bold">Ayarlar</h2>
+    <div>
+      <label for="interval" class="text-lg font-semibold">Bana hatırlat</label>
+      <select id="interval" class="field mt-3">
+        <option value="0">Kapalı</option>
+        <option value="30">30 dakikada bir</option>
+        <option value="60">Saatte bir</option>
+        <option value="90">1,5 saatte bir</option>
+        <option value="120">2 saatte bir</option>
+      </select>
+      <button id="push" class="btn btn-main mt-3 w-full" hidden>Bildirimleri aç</button>
+      <p id="reminder-note" class="mt-2 text-sm text-slate-600 dark:text-slate-400"></p>
+      <label class="mt-4 flex min-h-12 items-center gap-3 font-medium">
+        <input id="quiet" type="checkbox" class="size-6 accent-sky-700 dark:accent-sky-400"> Sessiz saatler
+      </label>
+      <div id="quiet-times" class="grid grid-cols-2 gap-3" hidden>
+        <label>Başlangıç <input id="quiet-from" type="time" required class="field mt-1"></label>
+        <label>Bitiş <input id="quiet-to" type="time" required class="field mt-1"></label>
+      </div>
+      <label class="mt-2 flex min-h-12 items-center gap-3 font-medium">
+        <input id="sound" type="checkbox" class="size-6 accent-sky-700 dark:accent-sky-400"> Su sesi
+      </label>
+    </div>
+
+    <button id="delete" class="btn mt-4 w-full text-red-700 hover:bg-red-100 dark:text-red-400 dark:hover:bg-slate-900" hidden>Odayı sil</button>
+    <form method="dialog" class="mt-2"><button class="btn btn-soft w-full">Kapat</button></form>
+  </dialog>
+
   <dialog id="delete-dialog" class="card m-auto w-[calc(100%-2.5rem)] max-w-sm p-6 text-inherit backdrop:bg-slate-950/60" aria-labelledby="delete-title">
     <h2 id="delete-title" class="text-2xl font-bold">Oda silinsin mi?</h2>
     <p class="mt-2 text-slate-600 dark:text-slate-300">Odadaki herkesin bütün günleri kalıcı olarak silinir. Geri alınamaz.</p>
@@ -268,7 +278,7 @@
     </form>
   </dialog>
 
-  <div id="toast" role="status" class="pointer-events-none fixed inset-x-5 bottom-[max(1.5rem,env(safe-area-inset-bottom))] mx-auto max-w-sm rounded-2xl bg-slate-900 px-5 py-4 text-center text-white opacity-0 transition-opacity dark:bg-white dark:text-slate-900"></div>
+  <div id="toast" role="status" popover="manual" class="pointer-events-none fixed inset-x-5 top-auto w-auto bottom-[max(1.5rem,env(safe-area-inset-bottom))] mx-auto max-w-sm rounded-2xl bg-slate-900 px-5 py-4 text-center text-white opacity-0 transition-opacity dark:bg-white dark:text-slate-900"></div>
 
   <script src="vendor/supabase.js"></script>
   <script src="config.js"></script>

@@ -33,6 +33,8 @@ async function rpc(fn, args) {
 let toastTimer;
 function toast(text) {
   $('toast').textContent = text;
+  $('toast').hidePopover?.(); // yeniden açınca pencerelerin üstüne çıkar
+  $('toast').showPopover?.();
   $('toast').style.opacity = 1;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { $('toast').style.opacity = 0; }, 3500);
@@ -337,7 +339,11 @@ $('nudge-form').onsubmit = (e) => {
 
 $('undo').onclick = () => act($('undo'), 'undo_water', {});
 
-$('delete').onclick = () => $('delete-dialog').showModal();
+$('settings').onclick = () => $('settings-dialog').showModal();
+$('delete').onclick = () => {
+  $('settings-dialog').close();
+  $('delete-dialog').showModal();
+};
 $('delete-confirm').onclick = async () => {
   try {
     await rpc('delete_room', { p_code: code });
