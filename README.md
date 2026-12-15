@@ -5,7 +5,9 @@ Arkadaşlarla aynı odada, üyeliksiz ve canlı su takibi. Statik site (HTML, JS
 ## Kurulum
 
 1. [supabase.com](https://supabase.com) üzerinde ücretsiz bir proje aç.
-2. **SQL Editor**'e `supabase/` içindeki dosyaları sırayla (`schema.sql`, `002_gunler.sql`, `003_ozellikler.sql`, `004_rozetler.sql`) yapıştırıp birer kez çalıştır.
+2. **SQL Editor**'e `supabase/` içindeki dosyaları sırayla (`schema.sql`, `002_gunler.sql`, `003_ozellikler.sql`, `004_rozetler.sql`, `005_bildirim.sql`) yapıştırıp birer kez çalıştır.
+   Bildirimler için **Edge Functions**'ta `bright-responder` adıyla (`kick_push` bu adı çağırır) `supabase/functions/push/index.ts` dosyasını yayınla, JWT doğrulamasını kapat
+   ve fonksiyonu bir kez çağır (imza anahtarını üretir).
 3. **Realtime > Settings** altında "Allow public access" açık olsun.
 4. **Project Settings** içinden proje URL'sini ve **publishable** anahtarı `config.js` dosyasına yaz.
    `secret` / `service_role` anahtarını asla yazma.
@@ -32,6 +34,6 @@ npm run css    # index.html, app.js veya src/input.css'te stil değişince
 - Oda, kurucusu silene kadar kalır. Bütün günler saklanır, ekranda son 30 gün görünür.
 - Kurucunun tarayıcı verisi silinirse oda yalnızca Supabase panelinden silinebilir.
 - Tarayıcı verisi silinirse token kaybolur. Kişi odaya yeni biri olarak katılır.
-- Hatırlatma ve dürtme, sayfa açıkken çalışır. Telefon kilitliyken de gelmesi için Web Push gerekir.
+- Telefon kilitliyken bildirim için her cihazda "Bildirimleri aç" düğmesine basılmalıdır.
 - iPhone'da bildirim için site ana ekrana eklenmelidir. Ana ekrandaki uygulama Safari'den ayrı veri tutar,
   bu yüzden önce ana ekrana ekle, sonra odaya oradan katıl.

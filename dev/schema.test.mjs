@@ -129,6 +129,46 @@ test('kalp: başkasının kaydına, bir kez; kendi kaydına ve başka odaya olma
   await rpc('undo_water', { p_code: code, p_token: B }); // kalpli kayıt da geri alınabilir
 });
 
+test('bildirim: doğru cihaza bir kez, sessiz saatte değil, anahtar ve adresler gizli', async () => {
+  const P = crypto.randomUUID(), Q = crypto.randomUUID();
+  const c3 = await rpc('create_room', { ...join, p_name: 'P', p_token: P });
+  await rpc('join_room', { ...join, p_code: c3, p_name: 'Q', p_token: Q });
+  const sub = { p_code: c3, p_token: Q, p_endpoint: 'https://fcm.googleapis.com/fcm/send/q', p_p256dh: 'k', p_auth: 'a',
+    p_every: 60, p_quiet_from: null, p_quiet_to: null };
+  const admin = async (sql) => {
+    await db.exec('reset role; set role service_role');
+    try { return (await db.query(sql)).rows; } finally { await db.exec('reset role; set role anon'); }
+  };
+  const claim = () => admin('select title, body, endpoint from public.claim_push()');
+  const nudge = async () => {
+    await db.exec(`reset role; update nudges set created_at = created_at - interval '2 minutes'; set role anon`);
+    const to = (await rpc('get_room', { p_code: c3, p_token: Q })).me;
+    await rpc('send_nudge', { p_code: c3, p_token: P, p_to: to, p_message: 'Hadi!' });
+  };
+  await claim(); // önceki testlerin dürtmeleri
+  for (const bad of ['http://fcm.googleapis.com/x', 'https://evil.com/fcm.googleapis.com/', 'https://fcm.googleapis.com.evil.com/', 'https://evil.com/.push.apple.com/'])
+    await assert.rejects(rpc('save_push', { ...sub, p_endpoint: bad }), /check constraint/, bad);
+  await assert.rejects(rpc('save_push', { ...sub, p_token: crypto.randomUUID() }), /not_member/);
+  await rpc('save_push', sub);
+  await nudge();
+  assert.deepEqual(await claim(), [{ title: 'P seni dürttü', body: 'Hadi!', endpoint: sub.p_endpoint }]);
+  assert.deepEqual(await claim(), []);
+  const due = () => db.exec(`reset role; update push_subs set next_at = now() - interval '1 minute'; set role anon`);
+  await due();
+  await rpc('save_push', sub); // sayfayı açmak sayacı sıfırlamaz
+  assert.equal((await claim())[0].title, 'Su içme zamanı');
+  assert.deepEqual(await claim(), []);
+  await rpc('save_push', { ...sub, p_quiet_from: '00:00', p_quiet_to: '23:59:59' });
+  await due(); await nudge();
+  assert.deepEqual(await claim(), []);
+  const keys = (n) => admin(`select public.init_push_keys('pub${n}', 'priv${n}') k`);
+  await keys(1);
+  assert.equal((await keys(2))[0].k.privateKey, 'priv1');
+  assert.equal(await rpc('push_key', {}), 'pub1');
+  for (const sql of ['select * from push_keys', 'select * from push_subs', 'select claim_push()', 'select kick_push()', `select init_push_keys('a','b')`])
+    await assert.rejects(db.query(sql), /permission denied/, sql);
+});
+
 test('odayı yalnızca kurucu siler', async () => {
   assert.equal((await room(A)).founder, true);
   assert.equal((await room(B)).founder, false);
