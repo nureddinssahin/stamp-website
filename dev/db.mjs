@@ -8,7 +8,7 @@ export async function openDb() {
   await db.exec(`create role anon; create role authenticated;
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-  for (const file of ['schema.sql', '002_gunler.sql', '003_ozellikler.sql'])
+  for (const file of ['schema.sql', '002_gunler.sql', '003_ozellikler.sql', '004_rozetler.sql'])
     await db.exec(await readFile(new URL('../supabase/' + file, import.meta.url), 'utf8'));
   await db.exec('set role anon');
   const rpc = async (fn, args) => {

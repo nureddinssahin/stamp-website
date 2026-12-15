@@ -53,10 +53,7 @@
       <p id="offline" class="mt-3 text-sm text-slate-600 dark:text-slate-400" role="status" hidden>Canlı bağlantı yok. Yeniden bağlanılıyor…</p>
 
       <article id="mine" class="card relative mt-5 overflow-hidden" aria-label="Benim kartım">
-        <div id="my-water" class="water" style="transform:translateY(100%)" aria-hidden="true">
-          <svg class="wave" viewBox="0 0 800 16" preserveAspectRatio="none" fill="currentColor"><path d="M0 17V8Q50 0 100 8T200 8T300 8T400 8T500 8T600 8T700 8T800 8V17Z"/></svg>
-        </div>
-        <div class="relative flex min-h-96 flex-col p-6">
+        <div class="p-6">
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
               <h2 id="my-name" class="text-lg font-semibold wrap-anywhere"></h2>
@@ -64,17 +61,25 @@
             </div>
             <button id="edit" class="btn btn-soft">Düzenle</button>
           </div>
-          <p id="my-percent" class="mt-auto text-7xl font-bold tracking-tight tabular-nums"></p>
-          <p id="my-total" class="mt-1 text-lg tabular-nums"></p>
+          <div id="my-animal" class="live mx-auto mt-4 size-56"></div>
+          <div class="mt-4 flex items-end justify-between gap-3">
+            <p id="my-percent" class="text-5xl font-bold tracking-tight tabular-nums"></p>
+            <div class="text-right">
+              <p id="my-total" class="text-lg whitespace-nowrap tabular-nums"></p>
+              <p id="my-left" class="text-slate-600 tabular-nums dark:text-slate-300"></p>
+            </div>
+          </div>
           <div class="mt-6 grid grid-cols-2 gap-3">
             <button class="btn btn-main" data-ml="200">+200 ml</button>
             <button class="btn btn-main" data-ml="500">+500 ml</button>
             <button id="cup" class="btn btn-main" data-ml="" hidden></button>
             <button id="other" class="btn btn-main">Başka miktar</button>
-            <button id="undo" class="btn col-span-2 bg-white/70 hover:bg-white dark:bg-slate-950/50 dark:hover:bg-slate-950">Geri al</button>
+            <button id="undo" class="btn btn-soft col-span-2">Geri al</button>
           </div>
         </div>
       </article>
+
+      <button id="badges" class="btn btn-soft mt-3 w-full">Rozetlerim</button>
 
       <div class="mt-8 flex items-baseline justify-between gap-3">
         <h2 class="text-lg font-semibold">Odadakiler</h2>
@@ -85,7 +90,7 @@
 
       <h2 class="mt-8 text-lg font-semibold">Bugünün akışı</h2>
       <p id="no-feed" class="mt-2 text-slate-600 dark:text-slate-300">Bugün henüz kimse su eklemedi.</p>
-      <dl id="feed" class="card mt-3 space-y-1 p-4"></dl>
+      <dl id="feed" class="card mt-3 px-4 py-2"></dl>
 
       <h2 class="mt-8 text-lg font-semibold">Önceki günler</h2>
       <p id="no-days" class="mt-2 text-slate-600 dark:text-slate-300">Gün bitince herkesin ne kadar içtiği burada görünür.</p>
@@ -108,6 +113,9 @@
           <label>Başlangıç <input id="quiet-from" type="time" required class="field mt-1"></label>
           <label>Bitiş <input id="quiet-to" type="time" required class="field mt-1"></label>
         </div>
+        <label class="mt-2 flex min-h-12 items-center gap-3 font-medium">
+          <input id="sound" type="checkbox" class="size-6 accent-sky-700 dark:accent-sky-400"> Su sesi
+        </label>
       </div>
 
       <button id="delete" class="btn mt-8 w-full text-red-700 hover:bg-red-100 dark:text-red-400 dark:hover:bg-slate-900" hidden>Odayı sil</button>
@@ -116,12 +124,10 @@
 
   <template id="friend">
     <li class="card flex items-center gap-4 p-4">
+      <div class="live size-16 shrink-0" data-animal></div>
       <div class="min-w-0 flex-1">
         <p class="truncate font-semibold" data-name></p>
         <p class="text-sm text-slate-600 tabular-nums dark:text-slate-300" data-total></p>
-        <div class="mt-2 h-2 overflow-hidden rounded-full bg-sky-100 dark:bg-slate-800" role="progressbar" aria-valuemin="0" aria-valuemax="100">
-          <div class="h-full origin-left rounded-full bg-(--bar) transition-transform duration-700" data-bar></div>
-        </div>
       </div>
       <button class="btn btn-soft" data-nudge>Dürt</button>
     </li>
@@ -135,11 +141,38 @@
     </li>
   </template>
   <template id="day-row">
-    <div class="flex justify-between gap-4">
-      <dt class="truncate text-slate-600 dark:text-slate-300"></dt>
+    <div class="flex items-center gap-3">
+      <dt class="min-w-0 flex-1 truncate text-slate-600 dark:text-slate-300"></dt>
       <dd class="shrink-0 tabular-nums"></dd>
     </div>
   </template>
+
+  <template id="heart">
+    <button class="group inline-flex size-12 shrink-0 items-center justify-center gap-1 text-slate-500 disabled:opacity-100 data-[on=true]:text-red-600 dark:text-slate-400 dark:data-[on=true]:text-red-400">
+      <svg viewBox="0 0 24 24" class="size-6 fill-none stroke-current stroke-2 group-data-[on=true]:fill-current" aria-hidden="true"><path d="M12 20.5C5 15.5 3 12 3 8.5A4.7 4.7 0 0 1 12 6.5 4.7 4.7 0 0 1 21 8.5C21 12 19 15.5 12 20.5Z"/></svg>
+      <span class="text-sm tabular-nums empty:hidden"></span>
+    </button>
+  </template>
+  <template id="crown"><svg viewBox="0 0 24 24" class="mb-1 ml-2 inline size-5 fill-amber-500 dark:fill-amber-400" role="img" aria-label="Günün birincisi"><path d="M3 19h18l1.5-12-6 4L12 4 7.5 11l-6-4Z"/></svg></template>
+  <template id="badge-item">
+    <li class="text-center">
+      <p class="mt-1 text-sm font-semibold" data-name></p>
+      <p class="text-sm text-slate-600 tabular-nums dark:text-slate-300" data-count></p>
+    </li>
+  </template>
+
+  <dialog id="badges-dialog" class="card m-auto w-[calc(100%-2.5rem)] max-w-sm p-6 text-inherit backdrop:bg-slate-950/60" aria-labelledby="badges-title">
+    <h2 id="badges-title" class="text-2xl font-bold">Rozetlerim</h2>
+    <p class="mt-2 text-slate-600 dark:text-slate-300">Hedefini tutturduğun gün o günün hayvanını kazanırsın. Odada herkes tutturursa rozet altın olur.</p>
+    <ul id="badge-list" class="mt-5 grid grid-cols-3 gap-x-2 gap-y-4"></ul>
+    <h3 class="mt-6 font-semibold">Seri rozetleri</h3>
+    <ul class="mt-3 grid grid-cols-3 gap-2">
+      <li class="streak-badge" data-streak="7"><strong>7</strong><span>gün</span><small data-state></small></li>
+      <li class="streak-badge" data-streak="30"><strong>30</strong><span>gün</span><small data-state></small></li>
+      <li class="streak-badge" data-streak="100"><strong>100</strong><span>gün</span><small data-state></small></li>
+    </ul>
+    <form method="dialog" class="mt-6"><button class="btn btn-soft w-full">Kapat</button></form>
+  </dialog>
 
   <dialog id="cup-dialog" class="card m-auto w-[calc(100%-2.5rem)] max-w-sm p-6 text-inherit backdrop:bg-slate-950/60" aria-labelledby="cup-title">
     <form id="cup-form" method="dialog" class="grid gap-4">
@@ -238,6 +271,7 @@
 
   <script src="vendor/supabase.js"></script>
   <script src="config.js"></script>
+  <script src="animals.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

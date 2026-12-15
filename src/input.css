@@ -14,8 +14,6 @@
   .btn-main { @apply bg-sky-700 text-white hover:bg-sky-800 active:bg-sky-900 dark:bg-sky-400 dark:text-slate-950 dark:hover:bg-sky-300 dark:active:bg-sky-200; }
   .btn-soft { @apply bg-sky-100 text-sky-900 hover:bg-sky-200 active:bg-sky-300 dark:bg-slate-800 dark:text-sky-100 dark:hover:bg-slate-700 dark:active:bg-slate-600; }
   .field { @apply min-h-12 w-full rounded-2xl border border-slate-400 bg-white px-4 text-base dark:border-slate-500 dark:bg-slate-950; }
-  .water { @apply absolute inset-0 bg-(--water) transition-transform duration-700 ease-out; }
-  .wave { @apply absolute bottom-[calc(100%-1px)] left-0 h-4 w-[200%] max-w-none text-(--water); animation: wave 7s linear infinite; }
 }
 [data-color="mavi"] { --water: var(--color-sky-200); --bar: var(--color-sky-600); }
 [data-color="turkuaz"] { --water: var(--color-teal-200); --bar: var(--color-teal-600); }
@@ -37,7 +35,35 @@
   animation: fall 1.8s ease-in both;
 }
 @keyframes fall { to { translate: 0 calc(100dvh + 4rem); } }
-@keyframes wave { to { transform: translateX(-50%); } }
+.animal { --ink: var(--color-slate-800); --ink-full: #fff; overflow: visible; }
+.animal-body { fill: var(--water); }
+.animal-water { fill: var(--bar); animation: wave 5s linear infinite; }
+.animal-level { transition: transform .9s ease-out; }
+.animal .light { fill: #fff; opacity: .3; }
+.animal .beak { fill: var(--color-amber-400); }
+.animal .line { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.animal :is(.asleep, .happy) { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linecap: round; }
+.animal .awake { fill: #fff; }
+.animal .pupil { fill: var(--color-slate-900); }
+.animal[data-mood="happy"] { --ink: var(--ink-full); }
+.animal:not([data-mood="asleep"]) .asleep, .animal:not([data-mood="awake"]) .awake, .animal:not([data-mood="happy"]) .happy { display: none; }
+.live .animal[data-mood="happy"] { animation: jump .6s ease-in-out 3; }
+.badge { width: 1.75rem; height: 1.75rem; flex: none; }
+.badge .animal-water { animation: none; }
+.badge[data-kind="gold"] { --bar: var(--color-amber-500); }
+.badge[data-kind="off"] { --water: var(--color-slate-300); opacity: .6; }
+@media (prefers-color-scheme: dark) {
+  .animal { --ink: var(--color-slate-100); --ink-full: var(--color-slate-950); }
+  .badge[data-kind="gold"] { --bar: var(--color-amber-400); }
+  .badge[data-kind="off"] { --water: var(--color-slate-600); }
+}
+#badge-list .badge { width: 4rem; height: 4rem; margin-inline: auto; }
+.streak-badge { display: grid; justify-items: center; padding: .75rem .25rem; border-radius: 1rem; border: 2px dashed var(--color-slate-400); }
+.streak-badge strong { font-size: 1.5rem; line-height: 1.2; }
+.streak-badge small { margin-top: .25rem; font-size: .8rem; }
+.streak-badge.won { border: 2px solid var(--color-amber-500); background: var(--color-amber-300); color: var(--color-slate-950); }
+@keyframes jump { 50% { transform: translateY(-9%); } }
+@keyframes wave { to { transform: translateX(-200px); } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before { animation: none !important; transition: none !important; }
 }

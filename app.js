@@ -93,6 +93,10 @@ async function load() {
       const old = before.members.find((x) => x.id === m.id);
       if (old && old.total < old.goal && m.total >= m.goal) celebrate(m);
     }
+    for (const d of data.feed) {
+      const old = before.feed.find((x) => x.id === d.id);
+      if (d.mine && old && d.cheers.length > old.cheers.length) toast(`${d.cheers.at(-1)} sana kalp gönderdi.`);
+    }
   }
   if (data.nudge && data.nudge.id > Number(localStorage.getItem('su_nudge_' + code) || 0)) {
     localStorage.setItem('su_nudge_' + code, data.nudge.id);
@@ -113,6 +117,31 @@ function dayLabel(day) {
   return `${date}, ${d.toLocaleDateString('tr', { weekday: 'long' })}`;
 }
 
+const dowOf = (day) => new Date(day + 'T12:00').getDay();
+
+// Kutudaki hayvanı güncelle, gün değiştiyse yenisini koy
+function showAnimal(box, m) {
+  const dow = String(dowOf(state.today));
+  if (box.dataset.dow !== dow) {
+    box.dataset.dow = dow;
+    box.replaceChildren(animalSvg(dow));
+    box.getBoundingClientRect(); // ilk dolum da animasyonlu olsun
+  }
+  fillAnimal(box.firstElementChild, percent(m));
+}
+
+function badge(dow, kind) {
+  const svg = animalSvg(dow);
+  svg.classList.add('badge');
+  svg.dataset.kind = kind;
+  fillAnimal(svg, kind === 'off' ? 0 : 100);
+  svg.removeAttribute('aria-hidden');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label',
+    { on: `${ANIMALS[dow].name} rozeti`, gold: `Altın ${ANIMALS[dow].name.toLocaleLowerCase('tr')} rozeti`, off: 'Rozet yok' }[kind]);
+  return svg;
+}
+
 const percent = (m) => Math.round((m.total / m.goal) * 100);
 const amount = (m) => `${m.total.toLocaleString('tr')} / ${m.goal.toLocaleString('tr')} ml`;
 
@@ -126,7 +155,10 @@ function render() {
   $('room-streak').textContent = state.streak ? `Ortak seri: ${state.streak} gün` : '';
   $('my-percent').textContent = `%${percent(me)}`;
   $('my-total').textContent = amount(me);
-  $('my-water').style.transform = `translateY(${100 - Math.min(percent(me), 100)}%)`;
+  $('my-left').textContent = me.total >= me.goal
+    ? 'Rozet senin!'
+    : `Hedefe ${(me.goal - me.total).toLocaleString('tr')} ml kaldı`;
+  showAnimal($('my-animal'), me);
   $('undo').disabled = me.total === 0;
 
   const friends = state.members.filter((m) => m !== me);
@@ -142,10 +174,7 @@ function render() {
     li.dataset.color = m.color;
     li.querySelector('[data-name]').textContent = m.name;
     li.querySelector('[data-total]').textContent = `${amount(m)}, %${percent(m)}${m.streak ? `, seri ${m.streak} gün` : ''}`;
-    li.querySelector('[data-bar]').style.transform = `scaleX(${Math.min(percent(m), 100) / 100})`;
-    const bar = li.querySelector('[role=progressbar]');
-    bar.setAttribute('aria-valuenow', Math.min(percent(m), 100));
-    bar.setAttribute('aria-label', `${m.name} ilerlemesi`);
+    showAnimal(li.querySelector('[data-animal]'), m);
     li.querySelector('[data-nudge]').setAttribute('aria-label', `Dürt: ${m.name}`);
   }
 }
@@ -160,21 +189,41 @@ function row(left, right) {
 function renderDays() {
   $('no-feed').hidden = state.feed.length > 0;
   $('feed').hidden = state.feed.length === 0;
-  $('feed').replaceChildren(...state.feed.map((d) => row(
-    `${new Date(d.at).toLocaleTimeString('tr', { hour: '2-digit', minute: '2-digit' })} ${d.name}`,
-    `${d.ml.toLocaleString('tr')} ml`)));
+  $('feed').replaceChildren(...state.feed.map((d) => {
+    const el = row(`${new Date(d.at).toLocaleTimeString('tr', { hour: '2-digit', minute: '2-digit' })} ${d.name}`,
+      `${d.ml.toLocaleString('tr')} ml`);
+    const heart = $('heart').content.firstElementChild.cloneNode(true);
+    heart.disabled = d.mine || d.cheered;
+    heart.dataset.on = d.cheers.length > 0;
+    heart.querySelector('span').textContent = d.cheers.length || '';
+    heart.setAttribute('aria-label', d.cheers.length ? `Kalp gönderenler: ${d.cheers.join(', ')}` : `Kalp gönder: ${d.name}`);
+    heart.style.visibility = d.mine && !d.cheers.length ? 'hidden' : '';
+    heart.onclick = () => act(heart, 'send_cheer', { p_drink: d.id });
+    el.append(heart);
+    return el;
+  }));
   $('no-days').hidden = state.days.length > 0;
-  $('days').replaceChildren(...state.days.map(({ day, members }) => {
+  $('days').replaceChildren(...state.days.map(({ day, gold, members }) => {
+    const most = Math.max(...members.map((m) => m.total));
     const li = $('day').content.firstElementChild.cloneNode(true);
     li.querySelector('h3').textContent = dayLabel(day);
-    li.querySelector('dl').append(...members.map((m) =>
-      row(m.name, `${m.total.toLocaleString('tr')} ml, %${percent(m)}`)));
+    li.querySelector('dl').append(...members.map((m) => {
+      const el = row(m.name, `${m.total.toLocaleString('tr')} ml, %${percent(m)}`);
+      el.dataset.color = m.color;
+      el.prepend(badge(dowOf(day), m.total < m.goal ? 'off' : gold ? 'gold' : 'on'));
+      if (members.length > 1 && m.total === most) el.querySelector('dt').append($('crown').content.cloneNode(true));
+      return el;
+    }));
     return li;
   }));
 }
 
 function celebrate(m) {
-  toast(m.id === state.me ? 'Bugünkü hedefini tamamladın!' : `${m.name} bugünkü hedefini tamamladı!`);
+  const animal = ANIMALS[dowOf(state.today)].name.toLocaleLowerCase('tr');
+  const all = state.members.length > 1 && state.members.every((x) => x.total >= x.goal);
+  toast(all ? `Herkes tamamladı, ${animal} rozetiniz altın oldu!`
+    : m.id === state.me ? `Hedefini tamamladın, ${animal} rozeti senin!`
+    : `${m.name} ${animal} rozetini kazandı!`);
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   for (let i = 0; i < 28; i++) {
     const drop = $('drop').content.firstElementChild.cloneNode(true);
@@ -187,6 +236,7 @@ function celebrate(m) {
 }
 
 async function act(button, fn, args, done) {
+  if (fn === 'add_water') drip();
   button.disabled = true;
   try {
     await rpc(fn, { p_code: code, ...args });
@@ -221,6 +271,27 @@ $('cup-form').onsubmit = (e) => {
   localStorage.setItem('su_cup', Number($('cup-ml').value));
   renderCup();
   act($('other'), 'add_water', { p_ml: Number($('cup-ml').value) });
+};
+
+// ---------- Rozetlerim ----------
+
+$('badges').onclick = () => {
+  const me = state.members.find((m) => m.id === state.me);
+  $('badge-list').dataset.color = me.color;
+  $('badge-list').replaceChildren(...[1, 2, 3, 4, 5, 6, 0].map((dow) => {
+    const { n = 0, gold = 0 } = state.badges[dow] ?? {};
+    const li = $('badge-item').content.firstElementChild.cloneNode(true);
+    li.prepend(badge(dow, gold ? 'gold' : n ? 'on' : 'off'));
+    li.querySelector('[data-name]').textContent = ANIMALS[dow].name;
+    li.querySelector('[data-count]').textContent = n ? `x${n}${gold ? `, ${gold} altın` : ''}` : 'Henüz yok';
+    return li;
+  }));
+  for (const li of document.querySelectorAll('[data-streak]')) {
+    const won = state.best >= Number(li.dataset.streak);
+    li.classList.toggle('won', won);
+    li.querySelector('[data-state]').textContent = won ? 'Kazanıldı' : `En iyi: ${state.best}`;
+  }
+  $('badges-dialog').showModal();
 };
 
 // ---------- Bilgilerim ----------
@@ -351,6 +422,24 @@ function beep() {
     osc.stop(t + 0.35);
   });
 }
+
+// Su damlası: hızla incelen kısa bir ses
+async function drip() {
+  if (!$('sound').checked || !audio) return;
+  await audio.resume();
+  const t = audio.currentTime;
+  const osc = audio.createOscillator();
+  const gain = audio.createGain();
+  osc.frequency.setValueAtTime(450, t);
+  osc.frequency.exponentialRampToValueAtTime(1500, t + 0.09);
+  gain.gain.setValueAtTime(0.3, t);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+  osc.connect(gain).connect(audio.destination);
+  osc.start(t);
+  osc.stop(t + 0.16);
+}
+$('sound').checked = localStorage.getItem('su_sound') !== '0';
+$('sound').onchange = () => localStorage.setItem('su_sound', $('sound').checked ? '1' : '0');
 
 function isQuiet() {
   if (!$('quiet').checked) return false;

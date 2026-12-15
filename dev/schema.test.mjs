@@ -60,8 +60,8 @@ test('biten gün herkesin toplamıyla geçmişte durur, sonradan katılan o gün
   await rpc('add_water', { p_code: code, p_token: B, p_ml: 200 });
   const { today, days } = await room(A);
   const yesterday = new Date(Date.parse(today) - 864e5).toISOString().slice(0, 10);
-  assert.deepEqual(days, [{ day: yesterday, members: [
-    { name: 'Ayşe', goal: 2000, total: 500 }, { name: 'Barış', goal: 2000, total: 0 }] }]);
+  assert.deepEqual(days, [{ day: yesterday, gold: false, members: [
+    { name: 'Ayşe', color: 'mavi', goal: 2000, total: 500 }, { name: 'Barış', color: 'mavi', goal: 2000, total: 0 }] }]);
   assert.deepEqual((await room(crypto.randomUUID())).days, []);
 });
 
@@ -101,10 +101,32 @@ test('seri: kişisel, ortak, bugün henüz tutmadıysa sürer, boş günde kopar
   assert.deepEqual(await read(), [2, 1, 1]);
   assert.equal((await rpc('get_room', { p_code: c2, p_token: C })).feed.length, 2);
   assert.equal((await rpc('get_room', { p_code: c2, p_token: A })).feed.length, 0);
+  const { today, badges } = await rpc('get_room', { p_code: c2, p_token: C });
+  const dow = new Date(today).getUTCDay();
+  assert.deepEqual(badges, { [dow]: { n: 1, gold: 1 }, [(dow + 6) % 7]: { n: 1, gold: 0 } });
   await nextDay();
   assert.deepEqual(await read(), [2, 1, 1]);
   await nextDay();
   assert.deepEqual(await read(), [0, 0, 0]);
+  const later = await rpc('get_room', { p_code: c2, p_token: C });
+  assert.equal(later.best, 2); // seri kopsa da kazanılan seri rozeti kalır
+  assert.deepEqual(later.days.map((d) => d.gold), [true, false]);
+});
+
+test('kalp: başkasının kaydına, bir kez; kendi kaydına ve başka odaya olmaz', async () => {
+  await rpc('add_water', { p_code: code, p_token: B, p_ml: 200 });
+  const drink = (await room(A)).feed.find((d) => d.name === 'Barış');
+  const cheer = (t, c = code) => rpc('send_cheer', { p_code: c, p_token: t, p_drink: drink.id });
+  await cheer(A); await cheer(A);
+  const seen = (await room(B)).feed.find((d) => d.id === drink.id);
+  assert.deepEqual([seen.cheers, seen.cheered, seen.mine], [['Ayşegül'], false, true]);
+  await assert.rejects(cheer(B), /bad_target/);
+  const X = crypto.randomUUID();
+  const other = await rpc('create_room', { ...join, p_name: 'X', p_token: X });
+  await assert.rejects(cheer(X, other), /bad_target/);
+  await assert.rejects(cheer(X), /not_member/);
+  await assert.rejects(db.query('select * from cheers'), /permission denied/);
+  await rpc('undo_water', { p_code: code, p_token: B }); // kalpli kayıt da geri alınabilir
 });
 
 test('odayı yalnızca kurucu siler', async () => {
