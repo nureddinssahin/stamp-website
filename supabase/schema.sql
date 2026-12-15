@@ -1,4 +1,4 @@
--- Su Odası: Supabase > SQL Editor'e yapıştırıp bir kez çalıştır.
+-- SipSync: Supabase > SQL Editor'e yapıştırıp bir kez çalıştır.
 -- Tablolara dışarıdan hiç erişim yok (RLS açık, policy yok, yetkiler geri alındı).
 -- Tek kapı aşağıdaki fonksiyonlar; yazma yapanlar token'ı doğrular.
 

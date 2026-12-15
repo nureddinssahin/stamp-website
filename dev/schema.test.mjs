@@ -50,6 +50,26 @@ test('geçersiz miktarlar reddedilir', async () => {
 });
 
 test('yeni günde toplam sıfırlanır', async () => {
-  await db.exec('reset role; update drinks set day = day - 1; set role anon');
+  await db.exec(`reset role; update drinks set day = day - 1;
+    update members set created_at = created_at - interval '1 day'; set role anon`);
   assert.deepEqual(await totals(), { Ayşe: 0, Barış: 0 });
+});
+
+test('biten gün herkesin toplamıyla geçmişte durur, sonradan katılan o günde görünmez', async () => {
+  await rpc('join_room', { ...join, p_code: code, p_name: 'Can', p_token: crypto.randomUUID() });
+  await rpc('add_water', { p_code: code, p_token: B, p_ml: 200 });
+  const { today, days } = await room(A);
+  const yesterday = new Date(Date.parse(today) - 864e5).toISOString().slice(0, 10);
+  assert.deepEqual(days, [{ day: yesterday, members: [
+    { name: 'Ayşe', goal: 2000, total: 500 }, { name: 'Barış', goal: 2000, total: 0 }] }]);
+  assert.deepEqual((await room(crypto.randomUUID())).days, []);
+});
+
+test('odayı yalnızca kurucu siler', async () => {
+  assert.equal((await room(A)).founder, true);
+  assert.equal((await room(B)).founder, false);
+  await assert.rejects(rpc('delete_room', { p_code: code, p_token: B }), /not_founder/);
+  await assert.rejects(rpc('delete_room', { p_code: code, p_token: crypto.randomUUID() }), /not_member/);
+  await rpc('delete_room', { p_code: code, p_token: A });
+  assert.equal(await room(A), null);
 });

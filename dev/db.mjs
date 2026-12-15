@@ -8,7 +8,8 @@ export async function openDb() {
   await db.exec(`create role anon; create role authenticated;
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-  await db.exec(await readFile(new URL('../supabase/schema.sql', import.meta.url), 'utf8'));
+  for (const file of ['schema.sql', '002_gunler.sql'])
+    await db.exec(await readFile(new URL('../supabase/' + file, import.meta.url), 'utf8'));
   await db.exec('set role anon');
   const rpc = async (fn, args) => {
     if (!/^\w+$/.test(fn) || !Object.keys(args).every((k) => /^\w+$/.test(k))) throw new Error('bad_rpc');

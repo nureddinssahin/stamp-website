@@ -5,7 +5,8 @@ const db = url && key ? supabase.createClient(url, key, { auth: { persistSession
 
 const ERRORS = {
   not_member: 'Bu odada kayıtlı değilsin.',
-  no_room: 'Bu oda bulunamadı.',
+  no_room: 'Böyle bir oda yok, silinmiş olabilir.',
+  not_founder: 'Odayı yalnızca kuran kişi silebilir.',
   room_full: 'Oda dolu. En fazla 20 kişi katılabilir.',
   daily_limit: 'Günlük üst sınıra ulaştın.',
   too_fast: 'Az önce dürttün. Bir dakika sonra tekrar dene.',
@@ -76,7 +77,7 @@ async function load() {
     return;
   }
   if (seq !== loadSeq) return; // daha yeni bir istek var
-  if (!data) return show('message', ERRORS.no_room);
+  if (!data) return leave(ERRORS.no_room);
   state = data;
   if (!data.me) {
     if ($('entry').hidden) showEntry();
@@ -84,6 +85,7 @@ async function load() {
   }
   localStorage.setItem('su_last_room', code);
   render();
+  renderDays();
   show('room');
   if (data.nudge && data.nudge.id > Number(localStorage.getItem('su_nudge_' + code) || 0)) {
     localStorage.setItem('su_nudge_' + code, data.nudge.id);
@@ -91,11 +93,26 @@ async function load() {
   }
 }
 
+function leave(text) {
+  if (localStorage.getItem('su_last_room') === code) localStorage.removeItem('su_last_room');
+  toast(text);
+  location.hash = '';
+}
+
+// '2026-12-15' -> '15.12.26, Salı'
+function dayLabel(day) {
+  const d = new Date(day + 'T12:00');
+  const date = d.toLocaleDateString('tr', { day: '2-digit', month: '2-digit', year: '2-digit' });
+  return `${date}, ${d.toLocaleDateString('tr', { weekday: 'long' })}`;
+}
+
 const percent = (m) => Math.round((m.total / m.goal) * 100);
 const amount = (m) => `${m.total.toLocaleString('tr')} / ${m.goal.toLocaleString('tr')} ml`;
 
 function render() {
   const me = state.members.find((m) => m.id === state.me);
+  $('today').textContent = dayLabel(state.today);
+  $('delete').hidden = !state.founder;
   $('my-name').textContent = me.name;
   $('my-percent').textContent = `%${percent(me)}`;
   $('my-total').textContent = amount(me);
@@ -123,6 +140,21 @@ function render() {
   }
 }
 
+function renderDays() {
+  $('no-days').hidden = state.days.length > 0;
+  $('days').replaceChildren(...state.days.map(({ day, members }) => {
+    const li = $('day').content.firstElementChild.cloneNode(true);
+    li.querySelector('h3').textContent = dayLabel(day);
+    li.querySelector('dl').append(...members.map((m) => {
+      const row = $('day-row').content.firstElementChild.cloneNode(true);
+      row.querySelector('dt').textContent = m.name;
+      row.querySelector('dd').textContent = `${m.total.toLocaleString('tr')} ml, %${percent(m)}`;
+      return row;
+    }));
+    return li;
+  }));
+}
+
 async function act(button, fn, args, done) {
   button.disabled = true;
   try {
@@ -141,11 +173,22 @@ for (const b of document.querySelectorAll('[data-ml]')) {
 }
 $('undo').onclick = () => act($('undo'), 'undo_water', {});
 
+$('delete').onclick = () => $('delete-dialog').showModal();
+$('delete-confirm').onclick = async () => {
+  try {
+    await rpc('delete_room', { p_code: code });
+    channel?.send({ type: 'broadcast', event: 'changed', payload: {} });
+    leave('Oda silindi.');
+  } catch (e) {
+    toast(e.message);
+  }
+};
+
 $('invite').onclick = async () => {
   const link = location.href;
   try {
     if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-      await navigator.share({ title: 'Su Odası', text: 'Su odama katıl:', url: link });
+      await navigator.share({ title: 'SipSync', text: 'SipSync odama katıl:', url: link });
     } else {
       await navigator.clipboard.writeText(link);
       toast('Davet linki kopyalandı.');
@@ -158,7 +201,7 @@ $('invite').onclick = async () => {
 // ---------- Oda kur / katıl ----------
 
 function showEntry() {
-  $('entry-title').textContent = code ? 'Su odasına katıl' : 'Suyu birlikte için';
+  $('entry-title').textContent = code ? 'Odaya katıl' : 'Suyu birlikte için';
   $('entry-text').textContent = code
     ? `Odadakiler: ${state.members.map((m) => m.name).join(', ')}`
     : 'Bir oda kur, linkini arkadaşına gönder. Üyelik yok, kim ne kadar içti anında görün.';
