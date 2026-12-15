@@ -33,7 +33,7 @@ test('tablolara ve iç fonksiyonlara doğrudan erişim yok', async () => {
 });
 
 test('token ve özeti dışarı sızmaz', async () => {
-  assert.deepEqual(Object.keys((await room(B)).members[0]).sort(), ['goal', 'id', 'name', 'total']);
+  assert.deepEqual(Object.keys((await room(B)).members[0]).sort(), ['color', 'goal', 'id', 'name', 'streak', 'total']);
 });
 
 test('dürtme yalnızca hedefe gider, dakikada bir', async () => {
@@ -63,6 +63,48 @@ test('biten gün herkesin toplamıyla geçmişte durur, sonradan katılan o gün
   assert.deepEqual(days, [{ day: yesterday, members: [
     { name: 'Ayşe', goal: 2000, total: 500 }, { name: 'Barış', goal: 2000, total: 0 }] }]);
   assert.deepEqual((await room(crypto.randomUUID())).days, []);
+});
+
+test('hedef değişince geçmiş bozulmaz, yalnızca kendi kaydı değişir', async () => {
+  await rpc('update_member', { p_code: code, p_token: A, p_name: ' Ayşegül ', p_goal: 500, p_color: 'mor' });
+  const { members, days } = await room(B);
+  assert.deepEqual(members.slice(0, 2).map((m) => [m.name, m.goal, m.color]), [['Ayşegül', 500, 'mor'], ['Barış', 2000, 'mavi']]);
+  assert.equal(days[0].members[0].goal, 2000);
+  const bad = { p_code: code, p_token: A, p_name: 'A', p_goal: 500, p_color: 'mor' };
+  for (const change of [{ p_token: crypto.randomUUID() }, { p_name: ' ' }, { p_goal: 1 }, { p_color: 'x' }])
+    await assert.rejects(rpc('update_member', { ...bad, ...change }));
+});
+
+test('mesajlı dürtme', async () => {
+  const to = (await room(A)).me;
+  await assert.rejects(rpc('send_nudge', { p_code: code, p_token: B, p_to: to, p_message: 'x'.repeat(61) }));
+  await rpc('send_nudge', { p_code: code, p_token: B, p_to: to, p_message: 'Hadi!' });
+  assert.equal((await room(A)).nudge.message, 'Hadi!');
+});
+
+test('seri: kişisel, ortak, bugün henüz tutmadıysa sürer, boş günde kopar', async () => {
+  const [C, D] = [crypto.randomUUID(), crypto.randomUUID()];
+  const small = { p_goal: 500, p_tz: 'Europe/Istanbul' };
+  const c2 = await rpc('create_room', { ...small, p_name: 'C', p_token: C });
+  await rpc('join_room', { ...small, p_code: c2, p_name: 'D', p_token: D });
+  const read = async () => {
+    const r = await rpc('get_room', { p_code: c2, p_token: C });
+    return [...r.members.map((m) => m.streak), r.streak];
+  };
+  const nextDay = () => db.exec(`reset role; update drinks set day = day - 1;
+    update members set created_at = created_at - interval '1 day'; set role anon`);
+  const drink = (t, ml = 500) => rpc('add_water', { p_code: c2, p_token: t, p_ml: ml });
+  assert.deepEqual(await read(), [0, 0, 0]);
+  await drink(C); await drink(D, 499);
+  assert.deepEqual(await read(), [1, 0, 0]);
+  await nextDay(); await drink(C); await drink(D);
+  assert.deepEqual(await read(), [2, 1, 1]);
+  assert.equal((await rpc('get_room', { p_code: c2, p_token: C })).feed.length, 2);
+  assert.equal((await rpc('get_room', { p_code: c2, p_token: A })).feed.length, 0);
+  await nextDay();
+  assert.deepEqual(await read(), [2, 1, 1]);
+  await nextDay();
+  assert.deepEqual(await read(), [0, 0, 0]);
 });
 
 test('odayı yalnızca kurucu siler', async () => {

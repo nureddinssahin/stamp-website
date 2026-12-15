@@ -78,6 +78,7 @@ async function load() {
   }
   if (seq !== loadSeq) return; // daha yeni bir istek var
   if (!data) return leave(ERRORS.no_room);
+  const before = state;
   state = data;
   if (!data.me) {
     if ($('entry').hidden) showEntry();
@@ -87,9 +88,15 @@ async function load() {
   render();
   renderDays();
   show('room');
+  if (before?.today === data.today) {
+    for (const m of data.members) {
+      const old = before.members.find((x) => x.id === m.id);
+      if (old && old.total < old.goal && m.total >= m.goal) celebrate(m);
+    }
+  }
   if (data.nudge && data.nudge.id > Number(localStorage.getItem('su_nudge_' + code) || 0)) {
     localStorage.setItem('su_nudge_' + code, data.nudge.id);
-    remind(`${data.nudge.from} seni dürttü`, 'Bir bardak su içmeye ne dersin?');
+    remind(`${data.nudge.from} seni dürttü`, data.nudge.message || 'Bir bardak su içmeye ne dersin?');
   }
 }
 
@@ -113,7 +120,10 @@ function render() {
   const me = state.members.find((m) => m.id === state.me);
   $('today').textContent = dayLabel(state.today);
   $('delete').hidden = !state.founder;
+  $('mine').dataset.color = me.color;
   $('my-name').textContent = me.name;
+  $('my-streak').textContent = me.streak ? `Seri: ${me.streak} gün` : '';
+  $('room-streak').textContent = state.streak ? `Ortak seri: ${state.streak} gün` : '';
   $('my-percent').textContent = `%${percent(me)}`;
   $('my-total').textContent = amount(me);
   $('my-water').style.transform = `translateY(${100 - Math.min(percent(me), 100)}%)`;
@@ -126,12 +136,12 @@ function render() {
     if (!li) {
       li = $('friend').content.firstElementChild.cloneNode(true);
       li.dataset.id = m.id;
-      li.querySelector('[data-nudge]').onclick = (e) =>
-        act(e.currentTarget, 'send_nudge', { p_to: m.id }, `${m.name} dürtüldü.`);
+      li.querySelector('[data-nudge]').onclick = () => openNudge(m.id);
       $('friends').append(li);
     }
+    li.dataset.color = m.color;
     li.querySelector('[data-name]').textContent = m.name;
-    li.querySelector('[data-total]').textContent = `${amount(m)}, %${percent(m)}`;
+    li.querySelector('[data-total]').textContent = `${amount(m)}, %${percent(m)}${m.streak ? `, seri ${m.streak} gün` : ''}`;
     li.querySelector('[data-bar]').style.transform = `scaleX(${Math.min(percent(m), 100) / 100})`;
     const bar = li.querySelector('[role=progressbar]');
     bar.setAttribute('aria-valuenow', Math.min(percent(m), 100));
@@ -140,19 +150,40 @@ function render() {
   }
 }
 
+function row(left, right) {
+  const el = $('day-row').content.firstElementChild.cloneNode(true);
+  el.querySelector('dt').textContent = left;
+  el.querySelector('dd').textContent = right;
+  return el;
+}
+
 function renderDays() {
+  $('no-feed').hidden = state.feed.length > 0;
+  $('feed').hidden = state.feed.length === 0;
+  $('feed').replaceChildren(...state.feed.map((d) => row(
+    `${new Date(d.at).toLocaleTimeString('tr', { hour: '2-digit', minute: '2-digit' })} ${d.name}`,
+    `${d.ml.toLocaleString('tr')} ml`)));
   $('no-days').hidden = state.days.length > 0;
   $('days').replaceChildren(...state.days.map(({ day, members }) => {
     const li = $('day').content.firstElementChild.cloneNode(true);
     li.querySelector('h3').textContent = dayLabel(day);
-    li.querySelector('dl').append(...members.map((m) => {
-      const row = $('day-row').content.firstElementChild.cloneNode(true);
-      row.querySelector('dt').textContent = m.name;
-      row.querySelector('dd').textContent = `${m.total.toLocaleString('tr')} ml, %${percent(m)}`;
-      return row;
-    }));
+    li.querySelector('dl').append(...members.map((m) =>
+      row(m.name, `${m.total.toLocaleString('tr')} ml, %${percent(m)}`)));
     return li;
   }));
+}
+
+function celebrate(m) {
+  toast(m.id === state.me ? 'Bugünkü hedefini tamamladın!' : `${m.name} bugünkü hedefini tamamladı!`);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (let i = 0; i < 28; i++) {
+    const drop = $('drop').content.firstElementChild.cloneNode(true);
+    drop.dataset.color = m.color;
+    drop.style.left = Math.random() * 100 + '%';
+    drop.style.animationDelay = Math.random() * 0.8 + 's';
+    drop.onanimationend = () => drop.remove();
+    document.body.append(drop);
+  }
 }
 
 async function act(button, fn, args, done) {
@@ -171,6 +202,67 @@ async function act(button, fn, args, done) {
 for (const b of document.querySelectorAll('[data-ml]')) {
   b.addEventListener('click', () => act(b, 'add_water', { p_ml: Number(b.dataset.ml) }));
 }
+// ---------- Kendi miktarım ----------
+
+function renderCup() {
+  const ml = localStorage.getItem('su_cup');
+  $('cup').hidden = !ml;
+  $('cup').dataset.ml = ml;
+  $('cup').textContent = `+${ml} ml`;
+  $('other').classList.toggle('col-span-2', !ml);
+}
+renderCup();
+$('other').onclick = () => {
+  $('cup-ml').value = localStorage.getItem('su_cup') || '';
+  $('cup-dialog').showModal();
+};
+$('cup-form').onsubmit = (e) => {
+  if (e.submitter?.value === 'cancel') return;
+  localStorage.setItem('su_cup', Number($('cup-ml').value));
+  renderCup();
+  act($('other'), 'add_water', { p_ml: Number($('cup-ml').value) });
+};
+
+// ---------- Bilgilerim ----------
+
+$('edit').onclick = () => {
+  const me = state.members.find((m) => m.id === state.me);
+  $('edit-name').value = me.name;
+  $('edit-goal').value = me.goal;
+  $('edit-form').elements.color.value = me.color;
+  $('edit-dialog').showModal();
+};
+$('edit-form').onsubmit = (e) => {
+  if (e.submitter?.value === 'cancel') return;
+  const name = $('edit-name').value.trim();
+  if (!name) {
+    e.preventDefault();
+    return toast('Adını yaz.');
+  }
+  localStorage.setItem('su_name', name);
+  act($('edit'), 'update_member',
+    { p_name: name, p_goal: Number($('edit-goal').value), p_color: $('edit-form').elements.color.value }, 'Kaydedildi.');
+};
+
+// ---------- Dürtme ----------
+
+let nudgeTo;
+function openNudge(id) {
+  nudgeTo = id;
+  $('nudge-title').textContent = `${state.members.find((m) => m.id === id).name} dürtülsün mü?`;
+  $('nudge-text').value = '';
+  $('nudge-dialog').showModal();
+}
+for (const b of document.querySelectorAll('[data-message]')) {
+  b.onclick = () => { $('nudge-text').value = b.textContent; };
+}
+$('nudge-form').onsubmit = (e) => {
+  if (e.submitter?.value === 'cancel') return;
+  const friend = $('friends').querySelector(`[data-id="${nudgeTo}"]`);
+  act(friend.querySelector('[data-nudge]'), 'send_nudge', { p_to: nudgeTo, p_message: $('nudge-text').value },
+    `${friend.querySelector('[data-name]').textContent} dürtüldü.`);
+};
+
 $('undo').onclick = () => act($('undo'), 'undo_water', {});
 
 $('delete').onclick = () => $('delete-dialog').showModal();
@@ -260,10 +352,31 @@ function beep() {
   });
 }
 
+function isQuiet() {
+  if (!$('quiet').checked) return false;
+  const now = new Date().toTimeString().slice(0, 5);
+  const from = $('quiet-from').value, to = $('quiet-to').value;
+  return from <= to ? now >= from && now < to : now >= from || now < to; // 23:00-08:00 gece yarısını aşar
+}
+
+$('quiet').checked = localStorage.getItem('su_quiet') === '1';
+$('quiet-from').value = localStorage.getItem('su_quiet_from') || '23:00';
+$('quiet-to').value = localStorage.getItem('su_quiet_to') || '08:00';
+$('quiet-times').hidden = !$('quiet').checked;
+for (const id of ['quiet', 'quiet-from', 'quiet-to']) {
+  $(id).onchange = () => {
+    $('quiet-times').hidden = !$('quiet').checked;
+    localStorage.setItem('su_quiet', $('quiet').checked ? '1' : '0');
+    localStorage.setItem('su_quiet_from', $('quiet-from').value);
+    localStorage.setItem('su_quiet_to', $('quiet-to').value);
+  };
+}
+
 async function remind(title, text) {
   $('alert-title').textContent = title;
   $('alert-text').textContent = text;
   if (!$('alert').open) $('alert').showModal();
+  if (isQuiet()) return; // gece gelen dürtme sessizce ekranda bekler
   beep();
   if (!document.hasFocus() && window.Notification?.permission === 'granted') {
     // Android'de new Notification() çalışmaz, service worker şart
@@ -292,7 +405,7 @@ reminderNote();
 
 function checkReminder() {
   const minutes = Number(localStorage.getItem('su_interval'));
-  if (!minutes || !state?.me || Date.now() < Number(localStorage.getItem('su_next'))) return;
+  if (!minutes || !state?.me || isQuiet() || Date.now() < Number(localStorage.getItem('su_next'))) return;
   localStorage.setItem('su_next', Date.now() + minutes * 60000);
   remind('Su içme zamanı', 'Bir bardak su iç, sonra kaldığın yerden devam et.');
 }

@@ -52,25 +52,40 @@
       </header>
       <p id="offline" class="mt-3 text-sm text-slate-600 dark:text-slate-400" role="status" hidden>Canlı bağlantı yok. Yeniden bağlanılıyor…</p>
 
-      <article class="card relative mt-5 overflow-hidden" aria-label="Benim kartım">
+      <article id="mine" class="card relative mt-5 overflow-hidden" aria-label="Benim kartım">
         <div id="my-water" class="water" style="transform:translateY(100%)" aria-hidden="true">
           <svg class="wave" viewBox="0 0 800 16" preserveAspectRatio="none" fill="currentColor"><path d="M0 17V8Q50 0 100 8T200 8T300 8T400 8T500 8T600 8T700 8T800 8V17Z"/></svg>
         </div>
         <div class="relative flex min-h-96 flex-col p-6">
-          <h2 id="my-name" class="text-lg font-semibold wrap-anywhere"></h2>
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <h2 id="my-name" class="text-lg font-semibold wrap-anywhere"></h2>
+              <p id="my-streak" class="tabular-nums"></p>
+            </div>
+            <button id="edit" class="btn btn-soft">Düzenle</button>
+          </div>
           <p id="my-percent" class="mt-auto text-7xl font-bold tracking-tight tabular-nums"></p>
           <p id="my-total" class="mt-1 text-lg tabular-nums"></p>
           <div class="mt-6 grid grid-cols-2 gap-3">
             <button class="btn btn-main" data-ml="200">+200 ml</button>
             <button class="btn btn-main" data-ml="500">+500 ml</button>
+            <button id="cup" class="btn btn-main" data-ml="" hidden></button>
+            <button id="other" class="btn btn-main">Başka miktar</button>
             <button id="undo" class="btn col-span-2 bg-white/70 hover:bg-white dark:bg-slate-950/50 dark:hover:bg-slate-950">Geri al</button>
           </div>
         </div>
       </article>
 
-      <h2 class="mt-8 text-lg font-semibold">Odadakiler</h2>
+      <div class="mt-8 flex items-baseline justify-between gap-3">
+        <h2 class="text-lg font-semibold">Odadakiler</h2>
+        <p id="room-streak" class="tabular-nums"></p>
+      </div>
       <p id="alone" class="mt-2 text-slate-600 dark:text-slate-300">Henüz yalnızsın. “Davet et” ile linki arkadaşına gönder.</p>
       <ul id="friends" class="mt-3 space-y-3"></ul>
+
+      <h2 class="mt-8 text-lg font-semibold">Bugünün akışı</h2>
+      <p id="no-feed" class="mt-2 text-slate-600 dark:text-slate-300">Bugün henüz kimse su eklemedi.</p>
+      <dl id="feed" class="card mt-3 space-y-1 p-4"></dl>
 
       <h2 class="mt-8 text-lg font-semibold">Önceki günler</h2>
       <p id="no-days" class="mt-2 text-slate-600 dark:text-slate-300">Gün bitince herkesin ne kadar içtiği burada görünür.</p>
@@ -86,6 +101,13 @@
           <option value="120">2 saatte bir</option>
         </select>
         <p id="reminder-note" class="mt-2 text-sm text-slate-600 dark:text-slate-400"></p>
+        <label class="mt-4 flex min-h-12 items-center gap-3 font-medium">
+          <input id="quiet" type="checkbox" class="size-6 accent-sky-700 dark:accent-sky-400"> Sessiz saatler
+        </label>
+        <div id="quiet-times" class="grid grid-cols-2 gap-3" hidden>
+          <label>Başlangıç <input id="quiet-from" type="time" required class="field mt-1"></label>
+          <label>Bitiş <input id="quiet-to" type="time" required class="field mt-1"></label>
+        </div>
       </div>
 
       <button id="delete" class="btn mt-8 w-full text-red-700 hover:bg-red-100 dark:text-red-400 dark:hover:bg-slate-900" hidden>Odayı sil</button>
@@ -98,13 +120,14 @@
         <p class="truncate font-semibold" data-name></p>
         <p class="text-sm text-slate-600 tabular-nums dark:text-slate-300" data-total></p>
         <div class="mt-2 h-2 overflow-hidden rounded-full bg-sky-100 dark:bg-slate-800" role="progressbar" aria-valuemin="0" aria-valuemax="100">
-          <div class="h-full origin-left rounded-full bg-sky-600 transition-transform duration-700 dark:bg-sky-400" data-bar></div>
+          <div class="h-full origin-left rounded-full bg-(--bar) transition-transform duration-700" data-bar></div>
         </div>
       </div>
       <button class="btn btn-soft" data-nudge>Dürt</button>
     </li>
   </template>
 
+  <template id="drop"><span class="drop" aria-hidden="true"></span></template>
   <template id="day">
     <li class="card p-4">
       <h3 class="font-semibold tabular-nums"></h3>
@@ -117,6 +140,81 @@
       <dd class="shrink-0 tabular-nums"></dd>
     </div>
   </template>
+
+  <dialog id="cup-dialog" class="card m-auto w-[calc(100%-2.5rem)] max-w-sm p-6 text-inherit backdrop:bg-slate-950/60" aria-labelledby="cup-title">
+    <form id="cup-form" method="dialog" class="grid gap-4">
+      <h2 id="cup-title" class="text-2xl font-bold wrap-anywhere">Ne kadar içtin?</h2>
+      <div>
+        <label for="cup-ml" class="mb-2 block font-medium">Miktar (ml)</label>
+        <input id="cup-ml" class="field" type="number" inputmode="numeric" min="1" max="2000" step="1" placeholder="330" required>
+        <p class="mt-2 text-sm text-slate-600 dark:text-slate-400">Bu miktar bir sonraki sefer için düğme olarak kalır.</p>
+      </div>
+      <button class="btn btn-main">Ekle</button>
+      <button class="btn btn-soft" value="cancel" formnovalidate>Vazgeç</button>
+    </form>
+  </dialog>
+
+  <dialog id="edit-dialog" class="card m-auto w-[calc(100%-2.5rem)] max-w-sm p-6 text-inherit backdrop:bg-slate-950/60" aria-labelledby="edit-title">
+    <form id="edit-form" method="dialog" class="grid gap-4">
+      <h2 id="edit-title" class="text-2xl font-bold wrap-anywhere">Bilgilerim</h2>
+      <div>
+        <label for="edit-name" class="mb-2 block font-medium">Adın</label>
+        <input id="edit-name" class="field" required maxlength="30">
+      </div>
+      <div>
+        <label for="edit-goal" class="mb-2 block font-medium">Günlük hedefin (ml)</label>
+        <input id="edit-goal" class="field" type="number" inputmode="numeric" min="250" max="10000" step="1" required>
+      </div>
+      <fieldset>
+        <legend class="mb-2 font-medium">Rengin</legend>
+        <div class="grid grid-cols-6">
+          <label class="flex min-h-12 cursor-pointer items-center justify-center" data-color="mavi">
+            <input type="radio" name="color" value="mavi" aria-label="Mavi" class="peer sr-only">
+            <span class="size-9 rounded-full bg-(--bar) ring-offset-3 ring-offset-white peer-checked:ring-3 peer-checked:ring-slate-900 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-8 peer-focus-visible:outline-sky-500 dark:ring-offset-slate-900 dark:peer-checked:ring-white"></span>
+          </label>
+          <label class="flex min-h-12 cursor-pointer items-center justify-center" data-color="turkuaz">
+            <input type="radio" name="color" value="turkuaz" aria-label="Turkuaz" class="peer sr-only">
+            <span class="size-9 rounded-full bg-(--bar) ring-offset-3 ring-offset-white peer-checked:ring-3 peer-checked:ring-slate-900 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-8 peer-focus-visible:outline-sky-500 dark:ring-offset-slate-900 dark:peer-checked:ring-white"></span>
+          </label>
+          <label class="flex min-h-12 cursor-pointer items-center justify-center" data-color="yesil">
+            <input type="radio" name="color" value="yesil" aria-label="Yeşil" class="peer sr-only">
+            <span class="size-9 rounded-full bg-(--bar) ring-offset-3 ring-offset-white peer-checked:ring-3 peer-checked:ring-slate-900 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-8 peer-focus-visible:outline-sky-500 dark:ring-offset-slate-900 dark:peer-checked:ring-white"></span>
+          </label>
+          <label class="flex min-h-12 cursor-pointer items-center justify-center" data-color="mor">
+            <input type="radio" name="color" value="mor" aria-label="Mor" class="peer sr-only">
+            <span class="size-9 rounded-full bg-(--bar) ring-offset-3 ring-offset-white peer-checked:ring-3 peer-checked:ring-slate-900 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-8 peer-focus-visible:outline-sky-500 dark:ring-offset-slate-900 dark:peer-checked:ring-white"></span>
+          </label>
+          <label class="flex min-h-12 cursor-pointer items-center justify-center" data-color="pembe">
+            <input type="radio" name="color" value="pembe" aria-label="Pembe" class="peer sr-only">
+            <span class="size-9 rounded-full bg-(--bar) ring-offset-3 ring-offset-white peer-checked:ring-3 peer-checked:ring-slate-900 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-8 peer-focus-visible:outline-sky-500 dark:ring-offset-slate-900 dark:peer-checked:ring-white"></span>
+          </label>
+          <label class="flex min-h-12 cursor-pointer items-center justify-center" data-color="turuncu">
+            <input type="radio" name="color" value="turuncu" aria-label="Turuncu" class="peer sr-only">
+            <span class="size-9 rounded-full bg-(--bar) ring-offset-3 ring-offset-white peer-checked:ring-3 peer-checked:ring-slate-900 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-8 peer-focus-visible:outline-sky-500 dark:ring-offset-slate-900 dark:peer-checked:ring-white"></span>
+          </label>
+        </div>
+      </fieldset>
+      <button class="btn btn-main">Kaydet</button>
+      <button class="btn btn-soft" value="cancel" formnovalidate>Vazgeç</button>
+    </form>
+  </dialog>
+
+  <dialog id="nudge-dialog" class="card m-auto w-[calc(100%-2.5rem)] max-w-sm p-6 text-inherit backdrop:bg-slate-950/60" aria-labelledby="nudge-title">
+    <form id="nudge-form" method="dialog" class="grid gap-4">
+      <h2 id="nudge-title" class="text-2xl font-bold wrap-anywhere"></h2>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="btn btn-soft" data-message>Hadi iç artık!</button>
+        <button type="button" class="btn btn-soft" data-message>Su molası!</button>
+        <button type="button" class="btn btn-soft" data-message>Geride kaldın!</button>
+      </div>
+      <div>
+        <label for="nudge-text" class="mb-2 block font-medium">Mesajın (isteğe bağlı)</label>
+        <input id="nudge-text" class="field" maxlength="60" autocomplete="off">
+      </div>
+      <button class="btn btn-main">Dürt</button>
+      <button class="btn btn-soft" value="cancel" formnovalidate>Vazgeç</button>
+    </form>
+  </dialog>
 
   <dialog id="delete-dialog" class="card m-auto w-[calc(100%-2.5rem)] max-w-sm p-6 text-inherit backdrop:bg-slate-950/60" aria-labelledby="delete-title">
     <h2 id="delete-title" class="text-2xl font-bold">Oda silinsin mi?</h2>
