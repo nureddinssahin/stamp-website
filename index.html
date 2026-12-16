@@ -11,8 +11,8 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="preload" href="fonts/grandstander-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="fonts/grandstander-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/nunito-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
   <script src="theme.js"></script>
 </head>
@@ -101,19 +101,21 @@
       <h1>Haftan</h1>
       <p id="week-sum" class="note"></p>
       <ul id="week" class="mt-5 grid grid-cols-7 gap-1 text-center text-[min(.875rem,3.7vw)] font-semibold" aria-label="Son 7 gün"></ul>
-      <div class="mt-3">
+      <div class="card mt-5">
         <p id="today-box" class="row"><span>Bugün</span><span id="my-total" class="tabular-nums"></span></p>
         <button id="week-open" class="row"><span>Son 7 gün</span><span id="week-total"></span></button>
         <button id="feed-open" class="row"><span>Bugünün akışı</span><span id="feed-count"></span></button>
       </div>
-      <h2 class="mt-6 text-xl">Rozetlerin</h2>
-      <ul id="badge-list" class="badges"></ul>
-      <button id="streaks-open" class="row mt-3"><span>Seri rozetleri</span><span id="streaks-won"></span></button>
+      <h2 class="group-title">Rozetlerin</h2>
+      <div class="card">
+      <ul id="badge-list" class="badges pb-4"></ul>
+      <button id="streaks-open" class="row"><span>Seri rozetleri</span><span id="streaks-won"></span></button>
+      </div>
       <div id="days-box">
-        <h2 class="mt-6 text-xl">Önceki günler</h2>
-        <p id="no-days" class="note mt-1">Gün bitince herkesin ne kadar içtiği burada görünür.</p>
-        <ul id="days" class="mt-1"></ul>
-        <button id="days-more" class="btn btn-soft mt-2 w-full" aria-controls="days"></button>
+        <h2 class="group-title">Önceki günler</h2>
+        <p id="no-days" class="note px-4.5">Gün bitince herkesin ne kadar içtiği burada görünür.</p>
+        <ul id="days" class="card empty:hidden"></ul>
+        <button id="days-more" class="btn mt-1 w-full text-base" aria-controls="days"></button>
       </div>
     </section>
 
@@ -123,8 +125,8 @@
       <p id="my-streak" class="note text-center"></p>
 
       <fieldset class="mt-6">
-        <legend class="mb-1 text-xl font-bold">Rengin</legend>
-        <form id="color-form" class="-mx-1 flex max-w-sm flex-wrap justify-between">
+        <legend class="group-title mt-0">Rengin</legend>
+        <form id="color-form" class="card flex flex-wrap justify-between px-3 py-2">
           <input type="radio" name="color" value="mavi" data-color="mavi" aria-label="Mavi" class="swatch">
           <input type="radio" name="color" value="turkuaz" data-color="turkuaz" aria-label="Turkuaz" class="swatch">
           <input type="radio" name="color" value="yesil" data-color="yesil" aria-label="Yeşil" class="swatch">
@@ -134,23 +136,29 @@
         </form>
       </fieldset>
 
-      <h2 class="mt-6 text-xl">Ayarlar</h2>
+      <h2 class="group-title">Ayarlar</h2>
+      <div class="card">
       <button class="row" data-open="theme-dialog"><span>Tema</span><span id="theme-value"></span></button>
       <button id="goal-open" class="row"><span>Günlük hedef</span><span id="goal-value"></span></button>
       <button class="row" data-open="reminder-dialog"><span>Hatırlatma</span><span id="interval-value"></span></button>
       <button class="row" data-open="push-dialog"><span>Bildirimler</span><span id="push-value"></span></button>
       <button class="row" data-open="quiet-dialog"><span>Sessiz saatler</span><span id="quiet-value"></span></button>
       <label class="row"><span>Su sesi</span><input id="sound" type="checkbox" role="switch" class="switch"></label>
+      </div>
 
-      <h2 class="mt-6 text-xl">Odalar</h2>
+      <h2 class="group-title">Odalar</h2>
+      <div class="card">
       <button id="settings" class="row"><span>Bu oda</span><span id="room-title"></span></button>
       <button class="row" data-open="rooms-dialog"><span>Odalarım</span><span id="rooms-count"></span></button>
+      </div>
 
-      <h2 class="mt-6 text-xl">Hesabın</h2>
+      <h2 class="group-title">Hesabın</h2>
+      <div class="card">
       <button id="change-user" class="row"><span>Kullanıcı adını değiştir</span></button>
       <button id="change-pass" class="row"><span>Şifreni değiştir</span></button>
       <button id="logout" class="row"><span>Çıkış yap</span></button>
       <button id="delete-account" class="row text-danger"><span>Hesabımı sil</span></button>
+      </div>
     </section>
   </main>
 
@@ -196,7 +204,7 @@
   <template id="badge-item">
     <li>
       <p class="-mx-2 mt-1 text-[.85rem] leading-tight whitespace-nowrap font-semibold" data-name></p>
-      <p class="text-sm leading-tight text-quiet" data-count></p>
+      <p class="text-sm leading-tight whitespace-pre-line text-quiet" data-count></p>
     </li>
   </template>
   <template id="streak-item"><li class="streak-badge"><strong></strong>gün<small class="mt-1 block text-sm" data-state></small></li></template>
@@ -210,10 +218,10 @@
     <p id="friend-total" class="text-center text-xl font-bold tabular-nums"></p>
     <p id="friend-streak" class="note text-center"></p>
     <form id="nudge-form" class="mt-4">
-      <div class="flex flex-wrap gap-2">
-        <button type="button" class="btn btn-soft min-h-12 px-4 text-base" data-message>Hadi iç artık!</button>
-        <button type="button" class="btn btn-soft min-h-12 px-4 text-base" data-message>Su molası!</button>
-        <button type="button" class="btn btn-soft min-h-12 px-4 text-base" data-message>Birlikte içelim!</button>
+      <div class="flex gap-2">
+        <button type="button" class="btn btn-soft flex-1 px-2 text-base text-balance" data-message>Hadi iç artık!</button>
+        <button type="button" class="btn btn-soft flex-1 px-2 text-base text-balance" data-message>Su molası!</button>
+        <button type="button" class="btn btn-soft flex-1 px-2 text-base text-balance" data-message>Birlikte içelim!</button>
       </div>
       <div class="mt-3 flex flex-wrap gap-2">
         <input id="nudge-text" class="field flex-1 basis-40" maxlength="60" autocomplete="off" aria-label="Kendi mesajın" placeholder="Kendi mesajın">
@@ -222,7 +230,7 @@
     </form>
     <button id="friend-heart" class="btn btn-soft mt-3 w-full disabled:text-quiet disabled:opacity-100"></button>
     <details id="friend-more" class="mt-2">
-      <summary class="min-h-13 content-center text-lg font-bold">Haftası ve rozetleri</summary>
+      <summary class="row">Haftası ve rozetleri</summary>
       <p id="friend-wait" class="note">Yükleniyor…</p>
       <div id="friend-detail">
         <ul id="friend-week" class="grid grid-cols-7 gap-1 text-center text-[min(.875rem,3.7vw)] font-semibold" aria-label="Son 7 gün, litre"></ul>
@@ -324,11 +332,11 @@
         <h2 id="theme-title" tabindex="-1" autofocus>Tema</h2>
         <button type="button" class="close" data-close aria-label="Kapat"></button>
       </div>
-      <label class="row"><span>Telefona göre</span><input type="radio" name="theme" value="" class="check" checked></label>
-      <label class="row"><span>Sarı</span><input type="radio" name="theme" value="sari" class="check"></label>
-      <label class="row"><span>Açık turuncu</span><input type="radio" name="theme" value="turuncu" class="check"></label>
-      <label class="row"><span>Açık mavi</span><input type="radio" name="theme" value="mavi" class="check"></label>
-      <label class="row"><span>Koyu</span><input type="radio" name="theme" value="koyu" class="check"></label>
+      <label class="row"><span class="flex items-center gap-3"><span class="theme-dot" data-theme=""></span>Telefona göre</span><input type="radio" name="theme" value="" class="check" checked></label>
+      <label class="row"><span class="flex items-center gap-3"><span class="theme-dot" data-theme="sari"></span>Sarı</span><input type="radio" name="theme" value="sari" class="check"></label>
+      <label class="row"><span class="flex items-center gap-3"><span class="theme-dot" data-theme="turuncu"></span>Açık turuncu</span><input type="radio" name="theme" value="turuncu" class="check"></label>
+      <label class="row"><span class="flex items-center gap-3"><span class="theme-dot" data-theme="mavi"></span>Açık mavi</span><input type="radio" name="theme" value="mavi" class="check"></label>
+      <label class="row"><span class="flex items-center gap-3"><span class="theme-dot" data-theme="koyu"></span>Koyu</span><input type="radio" name="theme" value="koyu" class="check"></label>
     </form>
   </dialog>
 

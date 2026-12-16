@@ -23,7 +23,7 @@ npm test       # veritabanı güvenlik testleri
 npm run css    # index.html, app.js veya src/input.css'te stil değişince
 ```
 
-Yazı tipi Grandstander `fonts/` klasöründedir (SIL Open Font License, `fonts/OFL.txt`).
+Yazı tipi Nunito `fonts/` klasöründedir (SIL Open Font License, `fonts/OFL.txt`).
 
 ## Güvenlik
 

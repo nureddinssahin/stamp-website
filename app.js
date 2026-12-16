@@ -735,7 +735,7 @@ function renderBadges(ul, p) {
     const li = $('badge-item').content.firstElementChild.cloneNode(true);
     li.prepend(badge(dow, gold ? 'gold' : n ? 'on' : 'off'));
     li.querySelector('[data-name]').textContent = ANIMALS[dow].name;
-    li.querySelector('[data-count]').textContent = n ? `${n} kez${gold ? `, ${gold} altın` : ''}` : 'Henüz yok';
+    li.querySelector('[data-count]').textContent = n ? `${n} kez${gold ? `\n${gold} altın` : ''}` : '';
     return li;
   }));
 }
