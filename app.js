@@ -16,6 +16,8 @@ const ERRORS = {
   taken: 'Bu kullanıcı adı alınmış. Başka bir tane dene.',
   bad_username: 'Kullanıcı adı 3-20 karakter olmalı. Harf, rakam, nokta ve alt çizgi kullanabilirsin.',
   bad_password: 'Şifre en az 8 karakter olmalı, çok uzunsa kısalt.',
+  rude: 'Bu yazıyı kullanamazsın. Daha kibar bir şey dene.',
+  too_many_reports: 'Bugün çok şikâyet gönderdin. Bize e‑posta yaz.',
   bad_tz: 'Saat dilimin tanınmadı. Telefonunun tarih ve saat ayarlarını kontrol et.',
   too_fast: 'Az önce dürttün. Bir dakika sonra tekrar dene.',
   too_many_nudges: 'Bu kişi az önce çok dürtüldü. Birkaç dakika sonra tekrar dene.',
@@ -345,7 +347,7 @@ function showAuth(mode = localStorage.getItem('su_user') ? 'login' : 'register')
   $('auth-code-box').hidden = mode !== 'reset';
   $('auth-code').required = mode === 'reset';
   $('auth-hint').hidden = mode === 'login';
-  $('auth-user-hint').hidden = mode !== 'register';
+  $('auth-user-hint').hidden = $('auth-rules').hidden = mode !== 'register';
   $('auth-pass').minLength = mode === 'login' ? 0 : 8;
   $('auth-pass').autocomplete = mode === 'login' ? 'current-password' : 'new-password';
   if (!$('auth-user').value) $('auth-user').value = localStorage.getItem('su_user') || '';
@@ -533,7 +535,7 @@ function news() {
 
   const others = state.members.filter((m) => m.id !== state.me), known = read('su_members_' + code);
   const arrived = known ? others.filter((m) => !known.includes(m.id)) : []; // ilk açılışta herkes yeni sayılmasın
-  localStorage.setItem('su_members_' + code, JSON.stringify(others.map((m) => m.id)));
+  localStorage.setItem('su_members_' + code, JSON.stringify([...others, ...(state.blocked ?? [])].map((m) => m.id))); // engeli kalkan yeni gelmiş sayılmasın
   if (arrived.length) texts.push(`${arrived.length > 3 ? arrived.length + ' kişi' : list(arrived.map((m) => m.name))} geldi! İlk bardak birlikte?`);
   for (const m of arrived) {
     const li = $('friends').querySelector(`[data-id="${m.id}"]`);
@@ -637,6 +639,15 @@ function render() {
   $('room-title').textContent = state.name || 'Adı yok';
   $('room-dialog-title').textContent = state.name || 'Bu oda';
   $('name-form').hidden = $('delete').hidden = !state.founder;
+  $('blocked-box').hidden = !state.blocked?.length;
+  $('blocked').replaceChildren(...(state.blocked ?? []).map((m) => {
+    const el = row(m.name, ''), undo = document.createElement('button');
+    undo.className = 'min-h-11 font-semibold text-quiet';
+    undo.textContent = 'Engeli kaldır';
+    undo.onclick = () => act(undo, 'block_member', { p_member: m.id, p_block: false }, `${m.name} artık engelli değil.`);
+    el.append(undo);
+    return el;
+  }));
 }
 
 function row(left, right) {
@@ -993,6 +1004,17 @@ $('remove').onclick = () => {
   $('friend-dialog').close();
   openSheet('remove-dialog');
 };
+$('report').onclick = () => {
+  $('report-form').reset();
+  $('report-title').textContent = $('friend-title').textContent;
+  $('friend-dialog').close();
+  openSheet('report-dialog');
+};
+onSave($('report-form'), async () => {
+  await save('report_member', { p_code: code, p_member: friendId, p_reason: $('report-form').elements.reason.value });
+  return 'Şikâyetin bize ulaştı. 24 saat içinde bakacağız.';
+});
+$('block').onclick = () => act($('block'), 'block_member', { p_member: friendId, p_block: true }, `${$('report-title').textContent} engellendi. Oda ayarlarından geri alabilirsin.`);
 $('remove-confirm').onclick = () => act($('remove-confirm'), 'remove_member', { p_member: friendId }, 'Odadan çıkarıldı.');
 
 for (const b of document.querySelectorAll('[data-message]')) {

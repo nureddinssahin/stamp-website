@@ -89,8 +89,8 @@ test('taşıma: ikinci cihazdaki eski kayıt girişte aynı hesaba katılır', a
 test('009 yayındaki veriye dokunmaz, yenilenmemiş sayfa çalışmaya devam eder', async () => {
   const { a, b, code: c, room: before, profile: old } = live;
   assert.deepEqual([before.days[0].gold, before.members.map((m) => m.total)], [true, [300, 0]]);
-  const { name, undo, ...after } = await room(c, a);
-  assert.deepEqual([name, undo], [null, after.today]);
+  const { name, undo, blocked, ...after } = await room(c, a);
+  assert.deepEqual([name, undo, blocked], [null, after.today, []]);
   // 010 yalnızca boş 'mix' ve 'kind' ekler
   for (const m of before.members) m.mix = null;
   for (const d of before.feed) d.kind = null;
@@ -649,4 +649,56 @@ test('çay ve kahve: hedefe sayılır, odaya ayrı bildirilir, eski çağrı su 
   assert.deepEqual([r.members[0].total, r.members[0].mix, r.members[1].mix], [1000, { cay: 250, kahve: 250 }, null]);
   assert.deepEqual(r.feed.map((d) => [d.ml, d.kind]), [[250, 'kahve'], [150, 'cay'], [100, 'cay'], [500, null]]);
   await assert.rejects(add(100, 'bira'), /kind/);
+});
+
+// ---------- 011: engelleme, şikâyet, kötü söz ----------
+
+const owner = async (sql) => {
+  await db.exec('reset role');
+  try { return (await db.query(sql)).rows; } finally { await db.exec('set role anon'); }
+};
+
+test('engelleme: görünmez olur, dürtmesi, bildirimi ve kalbi düşer, geri alınır', async () => {
+  const a = await user('engelleyen', 500), b = await user('engellenen', 500), d = await user('ucuncu');
+  const c = await roomOf(a, b, d);
+  const id = async (t, name) => (await room(c, t)).members.find((m) => m.name === name).id;
+  const bId = await id(a, 'engellenen'), aId = await id(b, 'engelleyen');
+  const nudge = (p_message) => rpc('send_nudge', { p_code: c, p_token: b, p_to: aId, p_message });
+  const block = (p_member, p_block) => rpc('block_member', { p_code: c, p_token: a, p_member, p_block });
+  await drink(c, a, 100);
+  await drink(c, b, 100);
+  await nudge('kaba mesaj');
+  await rpc('report_member', { p_code: c, p_token: a, p_member: bId, p_reason: 'mesaj' });
+  assert.deepEqual((await owner('select reason, messages from public.reports')).at(-1), { reason: 'mesaj', messages: ['kaba mesaj'] });
+  await assert.rejects(rpc('report_member', { p_code: c, p_token: a, p_member: bId, p_reason: 'x' }), /reason/);
+  await block(bId, true);
+  await block(bId, true);
+  let r = await room(c, a);
+  assert.deepEqual([r.members.map((m) => m.name), r.feed.length, r.nudge, r.blocked], [['engelleyen', 'ucuncu'], 1, null, [{ id: bId, name: 'engellenen' }]]);
+  assert.equal((await room(c, d)).members.length, 3); // diğerleri etkilenmez
+  assert.equal((await room(c, b)).members.length, 3); // engellendiğini anlamaz
+  await root("update nudges set created_at = created_at - interval '2 minutes'");
+  const count = async () => (await owner('select count(*)::int n from public.nudges'))[0].n, before = await count();
+  await nudge('tekrar');
+  assert.equal(await count(), before);
+  await rpc('send_cheer', { p_code: c, p_token: b, p_drink: r.feed[0].id });
+  assert.deepEqual((await room(c, d)).feed.find((f) => f.id === r.feed[0].id).cheers, []);
+  await block(bId, false);
+  r = await room(c, a);
+  assert.deepEqual([r.members.length, r.blocked], [3, []]);
+  await assert.rejects(block(aId, true), /bad_target/);
+  await assert.rejects(rpc('block_member', { p_code: c, p_token: crypto.randomUUID(), p_member: bId, p_block: true }), /not_member/);
+});
+
+test('kötü söz: ad, oda adı ve mesajda reddedilir, masum sözlere takılmaz', async () => {
+  const rude = async (t) => (await owner(`select public.is_rude('${t}') r`))[0].r;
+  for (const t of ['amk', 'AMK!', 'Siktir git', 'SİKTİR', 'ŞEREFSİZ', 'o.rospu orospu', 'amk_123', 'piç', 'fuck you', 'sik']) assert.equal(await rude(t), true, t);
+  for (const t of ['Daha sık iç', 'SIK SIK İÇ', 'klasik müzik', 'pic', 'I got it', 'Hadi iç artık!', 'Su molası!', 'Birlikte içelim!', 'amca', 'aminoasit', 'sıkı dur', 'şişe', 'ayse.nur', 'götür'])
+    assert.equal(await rude(t), false, t);
+  await assert.rejects(register('amk_123', crypto.randomUUID()), /rude/);
+  const a = await user('kibar1'), b = await user('kibar2'), c = await roomOf(a, b), r = await room(c, a);
+  await assert.rejects(rpc('rename_room', { p_code: c, p_name: 'Siktir', p_token: a }), /rude/);
+  await assert.rejects(rpc('change_username', { p_username: 'orospu', p_token: a }), /rude/);
+  await assert.rejects(rpc('send_nudge', { p_code: c, p_token: a, p_to: r.members[1].id, p_message: 'iç amk' }), /rude/);
+  await assert.rejects(rpc('is_rude', { p_text: 'x' }), /permission/);
 });

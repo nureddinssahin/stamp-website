@@ -79,6 +79,7 @@
         </div>
         <button id="auth-submit" class="btn btn-main w-full"></button>
       </form>
+      <p id="auth-rules" class="mt-2 text-center text-sm text-quiet">Hesap açarak <a href="https://www.stampapp.online/gizlilik.html" target="_blank" rel="noopener" class="underline">gizlilik ve kuralları</a> kabul edersin.</p>
       <button id="auth-other" class="btn btn-soft mt-3 w-full"></button>
       <button id="auth-forgot" class="btn mt-1 w-full text-base">Şifremi unuttum</button>
     </section>
@@ -189,6 +190,12 @@
       <button id="logout" class="row"><span>Çıkış yap</span></button>
       <button id="delete-account" class="row text-danger"><span>Hesabımı sil</span></button>
       </div>
+
+      <h2 class="group-title">Yardım</h2>
+      <div class="card">
+        <a href="https://www.stampapp.online/gizlilik.html" target="_blank" rel="noopener" class="row">Gizlilik ve kurallar</a>
+        <a href="mailto:glublu@stampapp.online" class="row">Bize yaz</a>
+      </div>
     </section>
   </main>
 
@@ -288,6 +295,24 @@
       </div>
     </details>
     <button id="remove" class="btn mt-2 w-full text-danger">Odadan çıkar</button>
+    <button id="report" class="btn w-full text-base text-quiet">Şikâyet et ya da engelle</button>
+  </dialog>
+
+  <dialog id="report-dialog" aria-labelledby="report-title">
+    <form id="report-form">
+      <div class="head">
+        <h2 id="report-title" tabindex="-1" autofocus></h2>
+        <button type="button" class="close" data-close aria-label="Kapat"></button>
+      </div>
+      <label class="row"><span>Kaba ya da uygunsuz mesaj</span><input type="radio" name="reason" value="mesaj" class="check" required></label>
+      <label class="row"><span>Uygunsuz kullanıcı adı</span><input type="radio" name="reason" value="ad" class="check"></label>
+      <label class="row"><span>Rahatsız ediyor</span><input type="radio" name="reason" value="taciz" class="check"></label>
+      <label class="row"><span>Başka bir sebep</span><input type="radio" name="reason" value="diger" class="check"></label>
+      <p class="note mt-2">Sana yazdığı son mesajlar da bize gelir. Şikâyet ettiğini görmez.</p>
+      <button class="btn btn-main mt-4 w-full">Şikâyet et</button>
+      <button id="block" type="button" class="btn mt-1 w-full text-danger">Engelle</button>
+      <p class="note text-center">Engellersen birbirinize dürtme ve kalp gelmez, onu odada görmezsin.</p>
+    </form>
   </dialog>
 
   <dialog id="remove-dialog" aria-labelledby="remove-title">
@@ -449,6 +474,10 @@
     <button id="invite" class="btn btn-main w-full" data-invite>Arkadaşını davet et</button>
     <button id="quit" class="btn mt-3 w-full text-danger">Odadan ayrıl</button>
     <button id="delete" class="btn w-full text-danger" hidden>Odayı sil</button>
+    <div id="blocked-box">
+      <h3 class="label mt-4">Engellediklerin</h3>
+      <ul id="blocked"></ul>
+    </div>
   </dialog>
 
   <dialog id="rooms-dialog" aria-labelledby="rooms-title">

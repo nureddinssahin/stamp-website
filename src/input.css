@@ -1,6 +1,7 @@
 @import "tailwindcss" source(none);
 @source "../index.html";
 @source "../app.js";
+@source "../gizlilik.html";
 
 /* Yazı tipi gelene kadar aynı yeri kaplayan yedek: sayfa kaymasın */
 @font-face { font-family: "Nunito Yedek"; src: local("Arial"), local("Roboto"); size-adjust: 107%; ascent-override: 98%; descent-override: 34%; line-gap-override: 0%; }
@@ -60,8 +61,8 @@
   .card { @apply rounded-3xl bg-panel px-4.5; }
   .card > * + * { border-top: 1px solid color-mix(in srgb, var(--ink) 10%, transparent); }
   /* Ok: dokununca bir şey açılan satırlar */
-  .card button.row:not(#logout, #delete-account), summary.row { position: relative; padding-right: 1.25rem; }
-  .card button.row:not(#logout, #delete-account)::after, summary.row::after { content: ""; position: absolute; right: .25rem; top: calc(50% - .25rem);
+  .card :is(button, a).row:not(#logout, #delete-account), summary.row { position: relative; padding-right: 1.25rem; }
+  .card :is(button, a).row:not(#logout, #delete-account)::after, summary.row::after { content: ""; position: absolute; right: .25rem; top: calc(50% - .25rem);
     width: .5rem; height: .5rem; border: solid var(--edge); border-width: 2px 2px 0 0; border-radius: 1px; rotate: 45deg; }
   summary.row::after { rotate: 135deg; }
   [open] > summary.row::after { rotate: -45deg; }
@@ -130,6 +131,12 @@ nav [data-tab="gecmis"][aria-current] path { stroke: var(--ground); }
 .pair .animal { width: 7.5rem; }
 .pair .animal + .animal { width: 5.5rem; }
 @media (max-height: 44rem) { .pair { margin-bottom: 1rem; } .pair .animal { width: 4.5rem; } .pair .animal + .animal { width: 3.25rem; } }
+
+/* ---------- Gizlilik sayfası ---------- */
+.doc :is(p, li) { margin-top: .75rem; line-height: 1.55; }
+.doc h2 { margin-top: 2rem; font-size: 1.375rem; }
+.doc ul { padding-left: 1.25rem; list-style: disc; }
+.doc a { text-decoration: underline; }
 
 /* ---------- Logo ---------- */
 .brand { display: flex; align-items: center; gap: .625rem; }
