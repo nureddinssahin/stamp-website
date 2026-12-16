@@ -67,7 +67,6 @@ async function save(fn, args) {
 function onSave(form, work) {
   form.onsubmit = async (e) => {
     const button = e.submitter;
-    if (button.value === 'cancel') return;
     e.preventDefault();
     button.disabled = true;
     let message;
@@ -90,13 +89,14 @@ function toast(text) {
   ([...document.querySelectorAll('dialog[open]')].at(-1) ?? document.body).append($('toast'));
   $('toast').showPopover?.();
   $('toast').textContent = text;
-  $('toast').style.opacity = 1;
+  $('toast').classList.add('on');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { $('toast').style.opacity = 0; }, Math.max(3500, text.length * 90));
+  toastTimer = setTimeout(() => { $('toast').classList.remove('on'); }, Math.max(3500, text.length * 90));
 }
 
 function show(id, message, retry = false) {
-  for (const view of ['message', 'auth', 'entry', 'room']) $(view).hidden = view !== id;
+  for (const view of ['message', 'auth', 'entry', 'room', 'history', 'profile']) $(view).hidden = view !== id;
+  $('tabs').hidden = id === 'message' || id === 'auth';
   if (message) $('message-text').textContent = message;
   $('retry').hidden = !retry;
 }
@@ -105,11 +105,113 @@ $('retry').onclick = () => {
   profile === undefined ? boot() : route();
 };
 
+// ---------- Sekmeler, pencereler ve geri tuşu ----------
+
+// Adres hep odanın adresidir. Açık sekme ve pencere history.state'te durur: { tab, sheet }.
+// Bugün'ün üstünde en çok bir sekme ve bir pencere kaydı olur: geri tuşu önce pencereyi kapatır, sonra Bugün'e döner.
+const currentTab = () => history.state?.tab ?? 'bugun';
+let popping = false; // history.back() istendi, popstate henüz gelmedi
+
+function showTab() {
+  const tab = currentTab(), inRoom = Boolean(state?.me);
+  for (const b of document.querySelectorAll('[data-tab]')) {
+    if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  }
+  for (const id of ['today-box', 'feed-open', 'days-box', 'settings']) $(id).hidden = !inRoom;
+  show(tab === 'gecmis' ? 'history' : tab === 'profil' ? 'profile' : inRoom ? 'room' : 'entry');
+}
+
+for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => {
+  const { tab } = b.dataset;
+  if (popping) return;
+  scrollTo(0, 0);
+  if (tab === currentTab()) return;
+  if (tab === 'bugun') {
+    popping = true;
+    return history.back();
+  }
+  if (currentTab() === 'bugun') history.pushState({ tab }, '');
+  else history.replaceState({ tab }, '');
+  showTab();
+  refreshProfile();
+};
+
+// Geçmişteki pencere kaydını ekrana uydurur. Bir pencereden ötekine geçerken kayıt aynı kalır.
+function syncHistory() {
+  if (popping) return; // popstate gelince yeniden bakılır
+  const open = document.querySelector('dialog[open]'), kept = history.state?.sheet;
+  if (open && !kept) history.pushState({ ...history.state, sheet: true }, '');
+  else if (!open && kept) {
+    popping = true;
+    history.back();
+  }
+}
+addEventListener('popstate', () => {
+  const top = [...document.querySelectorAll('dialog[open]')].at(-1);
+  if (!popping && !history.state?.sheet && top && top.id !== 'recovery-dialog') top.close(); // geri tuşu
+  popping = false;
+  syncHistory();
+  if (!$('tabs').hidden) showTab();
+});
+
+// Geri gitme sürerken adres değişirse ikisi karışır, önce onun bitmesini bekler
+async function go(hash, replace) {
+  while (popping) await new Promise((done) => addEventListener('popstate', done, { once: true }));
+  if (replace) location.replace(hash);
+  else location.hash = hash;
+}
+
+function openSheet(id) {
+  if (!$(id).open) $(id).showModal();
+  $(id).scrollTop = 0;
+  syncHistory();
+}
+for (const b of document.querySelectorAll('[data-open]')) b.onclick = () => openSheet(b.dataset.open);
+for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close();
+
+for (const d of document.querySelectorAll('dialog')) {
+  d.addEventListener('close', syncHistory);
+  if (d.id === 'recovery-dialog') continue; // kod bir daha gösterilmez, yalnızca düğmesiyle kapanır
+
+  // Dışına dokununca kapanır. İçeride başlayıp dışarıda biten metin seçimi sayılmaz.
+  const outside = (e) => {
+    const box = d.getBoundingClientRect();
+    return e.target === d && (e.clientY < box.top || e.clientX < box.left || e.clientX > box.right);
+  };
+  let pressed = false;
+  d.onpointerdown = (e) => { pressed = outside(e); };
+  d.onclick = (e) => { if (pressed && outside(e)) d.close(); };
+
+  // Aşağı çekince kapanır
+  let start = null, pulled = 0;
+  d.addEventListener('touchstart', (e) => {
+    start = e.touches.length === 1 && d.scrollTop <= 0 ? e.touches[0] : null;
+    pulled = 0;
+  }, { passive: true });
+  d.addEventListener('touchmove', (e) => {
+    if (!start) return;
+    const y = e.touches[0].clientY - start.clientY, x = e.touches[0].clientX - start.clientX;
+    if (!pulled && (y < 0 || Math.abs(x) > y)) start = null; // içeriği kaydırıyor
+    if (!start || (!pulled && y < 8)) return;
+    if (e.cancelable) e.preventDefault();
+    pulled = Math.max(1, y);
+    d.style.transition = 'none';
+    d.style.translate = `0 ${pulled}px`;
+  }, { passive: false });
+  for (const end of ['touchend', 'touchcancel']) d.addEventListener(end, () => {
+    d.style.transition = d.style.translate = '';
+    if (end === 'touchend' && pulled > 100) d.close();
+    start = null;
+    pulled = 0;
+  });
+}
+
 function closeDialogs() {
   for (const d of document.querySelectorAll('dialog[open]:not(#recovery-dialog)')) d.close(); // kod bir daha gösterilmez
 }
 
-// iPhone'da klavye sayfayı küçültmez, üstünü örter: pencereler ve mesajlar üstünde kalsın
+// iPhone'da klavye sayfayı küçültmez, üstünü örter: pencereler üstünde kalsın
 if (window.visualViewport) visualViewport.onresize = () => {
   const covered = document.documentElement.clientHeight - visualViewport.height * visualViewport.scale;
   document.documentElement.style.setProperty('--keyboard', Math.max(0, Math.round(covered)) + 'px');
@@ -141,7 +243,7 @@ async function boot() {
   route();
 }
 
-const NO_CODE = 'Bağlantı koptuğu için kurtarma kodun gösterilemedi. Yeni kod almak için Profilim bölümünden şifreni değiştir.';
+const NO_CODE = 'Bağlantı koptuğu için kurtarma kodun gösterilemedi. Yeni kod almak için Profil sekmesinden şifreni değiştir.';
 const WRONG = {
   login: 'Kullanıcı adı veya şifre yanlış.',
   reset_password: 'Kullanıcı adı veya kurtarma kodu yanlış.',
@@ -211,6 +313,7 @@ function showAuth(mode = localStorage.getItem('su_user') ? 'login' : 'register')
   $('auth-pass').minLength = mode === 'login' ? 0 : 8;
   $('auth-pass').autocomplete = mode === 'login' ? 'current-password' : 'new-password';
   if (!$('auth-user').value) $('auth-user').value = localStorage.getItem('su_user') || '';
+  history.replaceState(null, ''); // giriş yapınca Bugün açılsın
   show('auth');
 }
 $('auth-other').onclick = () => showAuth(AUTH[authMode].to);
@@ -243,7 +346,7 @@ for (const box of document.querySelectorAll('[data-peek]')) {
 
 function showRecovery(recovery) {
   $('recovery').textContent = recovery;
-  $('recovery-dialog').showModal();
+  openSheet('recovery-dialog');
 }
 $('recovery-copy').onclick = async () => {
   try {
@@ -262,13 +365,20 @@ function route() {
   stale = false;
   $('friends').replaceChildren();
   closeDialogs();
+  syncHistory(); // kurtarma kodu penceresi açık kalmış olabilir
   code = location.hash.match(/^#\/room\/([\w-]+)/)?.[1] ?? null;
-  if (code) history.replaceState(null, '', '#/room/' + code); // eski kişisel linkteki kimliği adresten siler
+  if (code) history.replaceState(history.state, '', '#/room/' + code); // eski kişisel linkteki kimliği adresten siler
   loadSeq++;
   if (!profile?.username) return showAuth();
+  renderProfile();
   if (!code) {
     showEntry();
-    fetchProfile().then(() => { if (!code) profile ? showEntry() : sessionEnded(); }, () => {});
+    fetchProfile().then(() => {
+      if (code) return;
+      if (!profile) return sessionEnded();
+      renderProfile();
+      showEntry();
+    }, () => {});
     return;
   }
 
@@ -344,7 +454,7 @@ async function loadRoom(seq) {
   const before = state;
   state = data;
   if (!data.me) {
-    if ($('entry').hidden) {
+    if (!before || before.me) {
       await fetchProfile().catch(() => {}); // başka cihazda şifre değiştiyse oturum kapanmıştır
       if (seq !== loadSeq) return;
       if (!profile) sessionEnded();
@@ -356,7 +466,7 @@ async function loadRoom(seq) {
   localStorage.setItem('su_last_room', code);
   render();
   renderDays();
-  show('room');
+  showTab();
   if (!before?.me) syncPush().catch(() => {}); // izin zaten varsa bu odaya bağla
   if (before?.today === data.today) {
     for (const m of data.members) {
@@ -380,27 +490,22 @@ function leave(text) {
   if (localStorage.getItem('su_last_room') === code) localStorage.removeItem('su_last_room');
   closeDialogs(); // mesaj kapanan pencereyle birlikte kaybolmasın
   toast(text);
-  location.hash = '';
+  go('#/', true); // geri tuşu kapanan odaya dönmesin
 }
 
-// '2026-12-15' -> '15.12.26, Salı'
-function dayLabel(day) {
-  const d = new Date(day + 'T12:00');
-  const date = d.toLocaleDateString('tr', { day: '2-digit', month: '2-digit', year: '2-digit' });
-  return `${date}, ${d.toLocaleDateString('tr', { weekday: 'long' })}`;
-}
+// '2026-12-15' -> '15 Aralık Salı'
+const dayLabel = (day) => new Date(day + 'T12:00').toLocaleDateString('tr', { day: 'numeric', month: 'long', weekday: 'long' });
 
 const dowOf = (day) => new Date(day + 'T12:00').getDay();
 
 // Kutudaki hayvanı güncelle, gün değiştiyse yenisini koy
-function showAnimal(box, m) {
-  const dow = String(dowOf(state.today));
-  if (box.dataset.dow !== dow) {
+function showAnimal(box, dow, p) {
+  if (box.dataset.dow !== String(dow)) {
     box.dataset.dow = dow;
     box.replaceChildren(animalSvg(dow));
     box.getBoundingClientRect(); // ilk dolum da animasyonlu olsun
   }
-  fillAnimal(box.firstElementChild, percent(m));
+  fillAnimal(box.firstElementChild, p);
 }
 
 function badge(dow, kind) {
@@ -417,28 +522,31 @@ function badge(dow, kind) {
 
 const percent = (m) => Math.floor((m.total / m.goal) * 100); // aşağı yuvarla: hedef dolmadan %100 görünmesin
 const amount = (m) => `${m.total.toLocaleString('tr')} / ${m.goal.toLocaleString('tr')} ml`;
+const ml = (n) => `${n.toLocaleString('tr')} ml`;
+const streakText = (p, whose) => (p.streak ? `${whose} ${p.streak} gün${p.best > p.streak ? `, en uzunu ${p.best} gün` : ''}`
+  : p.best ? `En uzun ${whose.toLocaleLowerCase('tr')} ${p.best} gün` : '');
 
 function render() {
-  const me = state.members.find((m) => m.id === state.me);
-  $('room-title').textContent = state.name || 'SipSync';
-  $('name-form').hidden = !state.founder;
-  $('today').textContent = dayLabel(state.today);
-  $('delete').hidden = !state.founder;
-  $('mine').dataset.color = me.color;
-  $('my-name').textContent = me.name;
-  $('my-streak').textContent = me.streak ? `Seri: ${me.streak} gün` : '';
-  $('room-streak').textContent = state.streak ? `Ortak seri: ${state.streak} gün` : '';
-  $('my-percent').textContent = `%${percent(me)}`;
-  $('my-total').textContent = amount(me);
-  const left = me.total >= me.goal
-    ? 'Rozet senin!'
-    : `Hedefe ${(me.goal - me.total).toLocaleString('tr')} ml kaldı`;
+  const me = state.members.find((m) => m.id === state.me), dow = dowOf(state.today), done = percent(me);
+  $('today').textContent = new Date(state.today + 'T12:00').toLocaleDateString('tr', { weekday: 'long' });
+  $('room-streak').textContent = state.streak ? `Ortak seri ${state.streak} gün` : me.streak ? `Serin ${me.streak} gün` : '';
+  $('my-head').textContent = done >= 100 ? 'Harikasın!' : done >= 35 ? 'Güzel gidiyor' : me.total ? 'Güzel başlangıç' : 'Hadi başlayalım';
+  const left = done >= 100 ? `${ANIMALS[dow].name} rozeti senin!` : `Hedefe ${ml(me.goal - me.total)} kaldı`;
   if ($('my-left').textContent !== left) $('my-left').textContent = left; // ekran okuyucu yalnızca değişince okusun
-  showAnimal($('my-animal'), me);
+  $('mine').dataset.color = me.color;
+  $('my-ml').textContent = me.total.toLocaleString('tr');
+  $('my-total').textContent = `${amount(me)}, %${done}`;
+  showAnimal($('my-animal'), dow, done);
+
+  const last = state.undo === state.today && state.feed.find((d) => d.mine); // akış yeniden eskiye sıralı
   $('undo').disabled = !state.undo;
+  $('undo').textContent = !state.undo ? '' : state.undo < state.today ? 'Düne eklediğini geri al'
+    : last ? `Son ${ml(last.ml)}'yi geri al` : 'Son ekleneni geri al';
 
   const friends = state.members.filter((m) => m !== me);
+  $('stage').firstElementChild.dataset.n = Math.min(3, friends.length || 1);
   $('alone').hidden = friends.length > 0;
+  if (!friends.length) showAnimal($('ghost'), dow, 0);
   for (const li of [...$('friends').children]) {
     if (!friends.some((m) => m.id === li.dataset.id)) li.remove(); // odadan ayrılmış
   }
@@ -447,21 +555,25 @@ function render() {
     if (!li) {
       li = $('friend').content.firstElementChild.cloneNode(true);
       li.dataset.id = m.id;
-      li.querySelector('[data-nudge]').onclick = () => openNudge(m.id);
-      li.querySelector('[data-open]').onclick = () => openFriend(m.id);
+      li.querySelector('[data-friend]').onclick = () => openFriend(m.id);
       $('friends').append(li);
     }
     li.dataset.color = m.color;
     li.querySelector('[data-name]').textContent = m.name;
+    li.querySelector('[data-amount]').textContent = m.total.toLocaleString('tr');
     li.querySelector('[data-total]').textContent = amount(m);
-    li.querySelector('[data-percent]').textContent = `%${percent(m)}${m.streak ? `, seri ${m.streak} gün` : ''}`;
-    showAnimal(li.querySelector('[data-animal]'), m);
-    li.querySelector('[data-nudge]').setAttribute('aria-label', `Dürt: ${m.name}`);
+    li.querySelector('[data-percent]').textContent = `%${percent(m)}`;
+    showAnimal(li.querySelector('[data-animal]'), dow, percent(m));
   }
+  renderFriend();
+
+  $('room-title').textContent = state.name || 'Adı yok';
+  $('room-dialog-title').textContent = state.name || 'Bu oda';
+  $('name-form').hidden = $('delete').hidden = !state.founder;
 }
 
 function row(left, right) {
-  const el = $('day-row').content.firstElementChild.cloneNode(true);
+  const el = $('list-row').content.firstElementChild.cloneNode(true);
   el.querySelector('[data-left]').textContent = left;
   el.querySelector('[data-right]').textContent = right;
   return el;
@@ -485,6 +597,7 @@ function renderDays() {
   const focused = document.activeElement.dataset.drink; // satırlar yeniden çizilince klavye yerini kaybetmesin
   $('no-feed').hidden = state.feed.length > 0;
   $('feed').hidden = state.feed.length === 0;
+  $('feed-count').textContent = state.feed.length ? `${state.feed.length} kayıt` : 'Henüz yok';
   $('feed').replaceChildren(...short('feed', state.feed, 5).map((d) => {
     const el = row(`${new Date(d.at).toLocaleTimeString('tr', { hour: '2-digit', minute: '2-digit' })} ${d.name}`,
       `${d.ml.toLocaleString('tr')} ml`);
@@ -503,19 +616,28 @@ function renderDays() {
   }));
   if (focused) $('feed').querySelector(`[data-drink="${focused}"]`)?.focus();
   $('no-days').hidden = state.days.length > 0;
-  $('days').replaceChildren(...short('days', state.days, 3).map(({ day, gold, members }) => {
-    const most = Math.max(...members.map((m) => m.total));
-    const li = $('day').content.firstElementChild.cloneNode(true);
-    li.querySelector('h3').textContent = dayLabel(day);
-    li.querySelector('ul').append(...members.map((m) => {
-      const el = row(m.name, `${m.total.toLocaleString('tr')} ml, %${percent(m)}`);
-      el.dataset.color = m.color;
-      el.prepend(badge(dowOf(day), m.total < m.goal ? 'off' : gold ? 'gold' : 'on'));
-      if (members.length > 1 && m.total === most) el.querySelector('[data-left]').append($('crown').content.cloneNode(true));
-      return el;
-    }));
+  const my = state.members.find((m) => m.id === state.me).name;
+  const yesterday = new Date(Date.parse(state.today) - 864e5).toISOString().slice(0, 10);
+  $('days').replaceChildren(...short('days', state.days, 3).map((d) => {
+    const li = $('day').content.firstElementChild.cloneNode(true), mine = d.members.find((m) => m.name === my);
+    li.querySelector('[data-left]').textContent = d.day === yesterday ? 'Dün' : dayLabel(d.day);
+    li.querySelector('[data-right]').textContent = mine ? ml(mine.total) : '';
+    li.querySelector('button').onclick = () => openDay(d);
     return li;
   }));
+}
+
+function openDay({ day, gold, members }) {
+  const most = Math.max(...members.map((m) => m.total));
+  $('day-title').textContent = dayLabel(day);
+  $('day-rows').replaceChildren(...members.map((m) => {
+    const el = row(m.name, `${ml(m.total)}, %${percent(m)}`);
+    el.dataset.color = m.color;
+    el.prepend(badge(dowOf(day), m.total < m.goal ? 'off' : gold ? 'gold' : 'on'));
+    if (members.length > 1 && m.total === most) el.querySelector('[data-left]').append($('crown').content.cloneNode(true));
+    return el;
+  }));
+  openSheet('day-dialog');
 }
 
 function celebrate(m) {
@@ -538,7 +660,7 @@ function celebrate(m) {
 async function act(button, fn, args, done) {
   if (fn === 'add_water') drip();
   const focused = document.activeElement === button;
-  button.closest('dialog')?.close(); // tıklanırken kapatılan düğme formu göndermez, pencere açık kalırdı
+  if (button.form) button.closest('dialog')?.close(); // tıklanırken kapatılan düğme formu göndermez, pencere açık kalırdı
   button.disabled = true;
   try {
     await save(fn, { p_code: code, ...args });
@@ -554,21 +676,24 @@ async function act(button, fn, args, done) {
 for (const b of document.querySelectorAll('[data-ml]')) {
   b.addEventListener('click', () => act(b, 'add_water', { p_ml: Number(b.dataset.ml) }));
 }
+
 // ---------- Kendi miktarım ----------
 
 function renderCup() {
-  const ml = localStorage.getItem('su_cup');
-  $('cup').hidden = !ml;
-  $('cup').dataset.ml = ml;
-  $('cup').textContent = `+${Number(ml).toLocaleString('tr')} ml`;
-  $('other').classList.toggle('col-span-full', !ml);
+  const saved = localStorage.getItem('su_cup');
+  $('cup').hidden = !saved;
+  $('cup').dataset.ml = saved;
+  $('cup').textContent = `+${Number(saved).toLocaleString('tr')}`;
+  $('cup').setAttribute('aria-label', `+${ml(Number(saved))} ekle`);
+  $('other').textContent = saved ? '…' : 'Başka';
 }
 renderCup();
 $('other').onclick = () => {
   $('cup-ml').value = localStorage.getItem('su_cup') || '';
   $('cup-day').value = 'today';
-  $('cup-dialog').showModal();
+  openSheet('cup-dialog');
 };
+
 onSave($('cup-form'), async () => {
   const ml = Number($('cup-ml').value), yesterday = $('cup-day').value === 'yesterday';
   drip();
@@ -578,104 +703,196 @@ onSave($('cup-form'), async () => {
   return yesterday && `Düne ${ml.toLocaleString('tr')} ml eklendi.`;
 });
 
-// ---------- Rozetler ve son 7 gün (benim ya da arkadaşımın) ----------
+// ---------- Geçmiş ve profil ----------
 
-const litres = (ml) => (ml / 1000).toLocaleString('tr', { maximumFractionDigits: 1 });
+const litres = (n) => (n / 1000).toLocaleString('tr', { maximumFractionDigits: 1 });
 const sum = (days) => days.reduce((n, d) => n + d.total, 0);
-
-function renderWeek(days) {
+const hits = (days) => days.filter((d) => d.total >= d.goal).length;
+function weekText(days) {
   const week = days.slice(-7), before = sum(days.slice(0, -7)); // arkadaş yeni katıldıysa 14 günden az gelir
-  $('week').replaceChildren(...week.map((d) => {
+  return `Toplam ${litres(sum(week))} litre, ${hits(week)} gün hedef tamam.`
+    + (before ? ` Önceki 7 günde ${litres(before)} litre.` : '');
+}
+
+function renderWeek(ul, p, detail) {
+  ul.dataset.color = p.color;
+  ul.replaceChildren(...p.week.slice(-7).map((d) => {
     const li = $('week-day').content.firstElementChild.cloneNode(true);
     const date = new Date(d.day + 'T12:00');
     li.querySelector('[data-text]').textContent =
       `${date.toLocaleDateString('tr', { weekday: 'long' })}: ${amount(d)}${d.total >= d.goal ? ', hedef tamam' : ''}`;
-    li.querySelector('[data-fill]').style.height = Math.min(percent(d), 100) + '%';
-    li.querySelector('[data-litre]').textContent = litres(d.total);
+    showAnimal(li.querySelector('[data-animal]'), dowOf(d.day), percent(d));
     li.querySelector('[data-label]').textContent = date.toLocaleDateString('tr', { weekday: 'short' });
+    if (detail) li.querySelector('[data-litre]').textContent = litres(d.total);
     return li;
   }));
-  $('week-text').textContent = `Toplam ${litres(sum(week))} litre, ${week.filter((d) => d.total >= d.goal).length} gün hedef tamam.`
-    + (before ? ` Önceki 7 günde ${litres(before)} litre.` : '');
 }
 
-let friendId = null; // null: kendi rozetlerim açık
-function openBadges(p, title, id = null) {
-  friendId = id;
-  $('badges-title').textContent = title;
-  $('badges-streak').textContent = `Seri: ${p.streak} gün, en iyi: ${p.best} gün`;
-  $('badges-help').hidden = Boolean(id);
-  $('remove').hidden = !id || !state?.founder;
-  $('badges-dialog').dataset.color = p.color;
-  renderWeek(p.week);
-  $('badge-list').replaceChildren(...[1, 2, 3, 4, 5, 6, 0].map((dow) => {
+function renderBadges(ul, p) {
+  ul.dataset.color = p.color;
+  ul.replaceChildren(...[1, 2, 3, 4, 5, 6, 0].map((dow) => {
     const { n = 0, gold = 0 } = p.badges[dow] ?? {};
     const li = $('badge-item').content.firstElementChild.cloneNode(true);
     li.prepend(badge(dow, gold ? 'gold' : n ? 'on' : 'off'));
     li.querySelector('[data-name]').textContent = ANIMALS[dow].name;
-    li.querySelector('[data-count]').textContent = n ? `x${n}${gold ? `, ${gold} altın` : ''}` : 'Henüz yok';
+    li.querySelector('[data-count]').textContent = n ? `${n} kez${gold ? `, ${gold} altın` : ''}` : 'Henüz yok';
     return li;
   }));
-  for (const li of document.querySelectorAll('[data-streak]')) {
-    const won = p.best >= Number(li.dataset.streak);
-    li.classList.toggle('won', won);
-    li.querySelector('[data-state]').textContent = won ? 'Kazanıldı' : `En iyi: ${p.best}`;
-  }
-  if (!$('badges-dialog').open) $('badges-dialog').showModal();
-  $('badges-dialog').scrollTop = 0;
 }
 
-$('badges').onclick = $('profile-badges').onclick = async () => {
+const STREAKS = [7, 30, 100];
+function renderStreaks(ul, p) {
+  ul.replaceChildren(...STREAKS.map((days) => {
+    const li = $('streak-item').content.firstElementChild.cloneNode(true), won = p.best >= days;
+    li.classList.toggle('won', won);
+    li.querySelector('strong').textContent = days;
+    li.querySelector('[data-state]').textContent = won ? 'Kazanıldı' : 'Sırada';
+    return li;
+  }));
+}
+
+function renderProfile() {
+  const week = profile.week.slice(-7), done = hits(week), won = STREAKS.filter((days) => profile.best >= days).length;
+  $('week-sum').textContent = done ? `${done} gün hedefini tutturdun, güzel gidiyor.` : 'Su ekledikçe hayvanların dolar.';
+  renderWeek($('week'), profile);
+  $('week-total').textContent = `${litres(sum(week))} litre`;
+  $('week-text').textContent = weekText(profile.week);
+  $('week-rows').replaceChildren(...week.toReversed().map((d) => row(dayLabel(d.day), amount(d))));
+  renderBadges($('badge-list'), profile);
+  $('streaks-won').textContent = won ? `${won} / ${STREAKS.length}` : 'İlki 7 günde';
+  $('streaks-text').textContent = streakText(profile, 'Serin');
+  renderStreaks($('streak-list'), profile);
+
+  $('profile-animal').dataset.color = profile.color;
+  showAnimal($('profile-animal'), dowOf(week.at(-1).day), 100);
+  $('my-name').textContent = profile.username;
+  $('my-streak').textContent = streakText(profile, 'Serin') || 'Hedefini tutturduğun gün serin başlar.';
+  if (!coloring) $('color-form').elements.color.value = profile.color;
+  $('goal-value').textContent = ml(profile.goal);
+  const others = profile.rooms.filter((r) => r.code !== code);
+  $('rooms-count').textContent = `${profile.rooms.length} oda`;
+  $('no-rooms').hidden = others.length > 0;
+  $('other-rooms').replaceChildren(...others.map(roomLink));
+}
+
+async function refreshProfile() {
   try {
     await fetchProfile();
   } catch (e) {
     return toast(e.message);
   }
   if (!profile) return sessionEnded();
-  openBadges(profile, 'Rozetlerim ve haftam');
+  if (profile.username) renderProfile();
+}
+
+$('week-open').onclick = () => openSheet('week-dialog');
+$('feed-open').onclick = () => openSheet('feed-dialog');
+$('streaks-open').onclick = () => openSheet('streaks-dialog');
+
+// Sunucu hedefi ve rengi birlikte ister
+async function saveProfile(change) {
+  const next = { goal: profile.goal, color: profile.color, ...change };
+  await save('update_profile', { p_goal: next.goal, p_color: next.color });
+  if (!profile) return; // bu sırada oturum yenileniyor, profil zaten baştan yüklenir
+  Object.assign(profile, next);
+  renderProfile();
+}
+
+let coloring = false;
+$('color-form').onchange = async () => {
+  if (coloring) return; // süren kayıt bitince son seçilene bakılır
+  coloring = true;
+  const picked = () => $('color-form').elements.color.value;
+  try {
+    while (profile && picked() !== profile.color) await saveProfile({ color: picked() });
+  } catch (e) {
+    toast(writeError(e));
+  }
+  coloring = false;
+  if (profile?.username) renderProfile(); // kaydedilemediyse eski renge döner
+  load();
 };
+
+$('goal-open').onclick = () => {
+  if (!profile) return;
+  $('edit-goal').value = profile.goal;
+  openSheet('goal-dialog');
+};
+onSave($('goal-form'), async () => {
+  await saveProfile({ goal: Number($('edit-goal').value) });
+  return 'Kaydedildi.';
+});
+
+// ---------- Arkadaş ----------
+
+let friendId = null;
+function renderFriend() {
+  const m = state.members.find((x) => x.id === friendId);
+  if (!m) return; // odadan ayrıldıysa pencere son haliyle kalır, dürtünce sunucu söyler
+  $('friend-title').textContent = m.name;
+  $('friend-dialog').dataset.color = m.color;
+  $('friend-total').textContent = `${amount(m)}, %${percent(m)}`;
+  showAnimal($('friend-animal'), dowOf(state.today), percent(m));
+  const drink = state.feed.find((d) => d.name === m.name && !d.mine), heart = $('friend-heart');
+  heart.hidden = !drink;
+  if (!drink) return;
+  heart.disabled = drink.cheered;
+  heart.textContent = `Son ${ml(drink.ml)}'ye kalp gönder${drink.cheered ? 'din' : ''}`;
+  heart.onclick = () => act(heart, 'send_cheer', { p_drink: drink.id }, 'Kalbin gönderildi.');
+}
 
 async function openFriend(id) {
   const room = code;
+  friendId = id;
+  $('nudge-form').reset();
+  $('friend-streak').textContent = streakText({ streak: state.members.find((m) => m.id === id).streak }, 'Serisi');
+  $('friend-more').open = false;
+  $('friend-wait').textContent = 'Yükleniyor…';
+  $('friend-wait').hidden = false;
+  $('friend-detail').hidden = true;
+  $('remove').hidden = !state.founder;
+  renderFriend();
+  openSheet('friend-dialog');
   try {
     const friend = await rpc('get_friend', { p_code: room, p_member: id });
-    if (room === code) openBadges(friend, friend.name, id);
+    if (room !== code || id !== friendId) return;
+    $('friend-streak').textContent = streakText(friend, 'Serisi');
+    renderWeek($('friend-week'), friend, true);
+    $('friend-week-text').textContent = weekText(friend.week);
+    renderBadges($('friend-badges'), friend);
+    renderStreaks($('friend-streaks'), friend);
+    $('friend-wait').hidden = true;
+    $('friend-detail').hidden = false;
   } catch (e) {
-    toast(e.message);
+    if (id === friendId) $('friend-wait').textContent = e.message;
   }
 }
 
 $('remove').onclick = () => {
-  $('remove-title').textContent = `${$('badges-title').textContent} odadan çıkarılsın mı?`;
-  $('badges-dialog').close();
-  $('remove-dialog').showModal();
+  $('remove-title').textContent = `${$('friend-title').textContent} odadan çıkarılsın mı?`;
+  $('friend-dialog').close();
+  openSheet('remove-dialog');
 };
 $('remove-confirm').onclick = () => act($('remove-confirm'), 'remove_member', { p_member: friendId }, 'Odadan çıkarıldı.');
 
-// ---------- Profilim ----------
-
-$('edit').onclick = $('home-profile').onclick = async () => {
-  try {
-    await fetchProfile();
-  } catch (e) {
-    return toast(e.message);
-  }
-  if (!profile) return sessionEnded();
-  if ($('edit-dialog').open) return; // çift dokunuş yazılanları silmesin
-  $('edit-title').textContent = profile.username;
-  $('edit-streak').textContent = `Seri: ${profile.streak} gün, en iyi: ${profile.best} gün`;
-  $('edit-goal').value = profile.goal;
-  $('edit-form').elements.color.value = profile.color;
-  $('edit-dialog').showModal();
-};
-onSave($('edit-form'), async () => {
-  await save('update_profile', { p_goal: Number($('edit-goal').value), p_color: $('edit-form').elements.color.value });
-  return 'Kaydedildi.';
+for (const b of document.querySelectorAll('[data-message]')) {
+  b.onclick = () => { // gönderilemezse yazı kutuda kalır
+    if ($('nudge-send').disabled) return;
+    $('nudge-text').value = b.textContent;
+    $('nudge-form').requestSubmit($('nudge-send'));
+  };
+}
+onSave($('nudge-form'), async () => {
+  const name = $('friend-title').textContent;
+  await save('send_nudge', { p_code: code, p_to: friendId, p_message: $('nudge-text').value });
+  return `${name} dürtüldü.`;
 });
+
+// ---------- Hesap ayarları ----------
 
 $('change-pass').onclick = () => {
   $('pass-form').reset();
-  $('pass-dialog').showModal();
+  openSheet('pass-dialog');
 };
 onSave($('pass-form'), async () => {
   const { recovery } = await renew('change_password', { p_old: $('old-pass').value, p_password: $('new-pass').value });
@@ -687,14 +904,18 @@ onSave($('pass-form'), async () => {
 });
 
 $('change-user').onclick = () => {
+  if (!profile) return;
   $('new-user').value = profile.username;
-  $('user-dialog').showModal();
+  openSheet('user-dialog');
 };
 onSave($('user-form'), async () => {
-  profile.username = await save('change_username', { p_username: $('new-user').value });
-  localStorage.setItem('su_user', profile.username);
-  $('edit-title').textContent = profile.username;
-  if (!code) showEntry();
+  const username = await save('change_username', { p_username: $('new-user').value });
+  localStorage.setItem('su_user', username);
+  if (profile) {
+    profile.username = username;
+    renderProfile();
+    if (!code) showEntry();
+  }
   return 'Kullanıcı adın değişti.';
 });
 
@@ -707,7 +928,7 @@ function signOut() {
 
 $('delete-account').onclick = () => {
   $('account-form').reset();
-  $('account-dialog').showModal();
+  openSheet('account-dialog');
 };
 onSave($('account-form'), async () => {
   checkStatus('delete_account', await save('delete_account', { p_password: $('account-pass').value }));
@@ -726,40 +947,25 @@ $('logout').onclick = async () => {
   }
 };
 
-// ---------- Dürtme ----------
-
-let nudgeTo;
-function openNudge(id) {
-  nudgeTo = state.members.find((m) => m.id === id);
-  $('nudge-title').textContent = `${nudgeTo.name} dürtülsün mü?`;
-  $('nudge-text').value = '';
-  $('nudge-dialog').showModal();
-}
-for (const b of document.querySelectorAll('[data-message]')) {
-  b.onclick = () => { $('nudge-text').value = b.textContent; };
-}
-onSave($('nudge-form'), async () => {
-  await save('send_nudge', { p_code: code, p_to: nudgeTo.id, p_message: $('nudge-text').value });
-  return `${nudgeTo.name} dürtüldü.`;
-});
+// ---------- Oda ayarları ----------
 
 $('undo').onclick = () => act($('undo'), 'undo_water', {}, state.undo < state.today && 'Düne eklediğin su geri alındı.');
 
 $('settings').onclick = () => {
   $('room-name').value = state.name || '';
-  $('settings-dialog').showModal();
+  openSheet('room-dialog');
 };
 onSave($('name-form'), async () => {
   await save('rename_room', { p_code: code, p_name: $('room-name').value });
   return 'Odanın adı kaydedildi.';
 });
 $('delete').onclick = () => {
-  $('settings-dialog').close();
-  $('delete-dialog').showModal();
+  $('room-dialog').close();
+  openSheet('delete-dialog');
 };
 $('quit').onclick = () => {
-  $('settings-dialog').close();
-  $('quit-dialog').showModal();
+  $('room-dialog').close();
+  openSheet('quit-dialog');
 };
 async function exit(fn, text) {
   try {
@@ -773,7 +979,7 @@ async function exit(fn, text) {
 $('delete-confirm').onclick = () => exit('delete_room', 'Oda silindi.');
 $('quit-confirm').onclick = () => exit('leave_room', 'Odadan ayrıldın.');
 
-$('invite').onclick = async () => {
+for (const b of document.querySelectorAll('[data-invite]')) b.onclick = async () => {
   const link = location.href;
   try {
     if (navigator.share && matchMedia('(pointer: coarse)').matches) {
@@ -795,8 +1001,18 @@ $('link-form').onsubmit = (e) => {
   if (!hash) return toast('Bu bir SipSync linki değil.');
   $('link').value = '';
   if (hash === location.hash) return toast('Zaten bu odanın katılma sayfasındasın.');
-  location.hash = hash;
+  go(hash);
 };
+
+function roomLink(r) {
+  const a = document.createElement('a'), name = document.createElement('span');
+  a.className = 'btn btn-soft w-full';
+  a.href = '#/room/' + r.code;
+  name.className = 'line-clamp-2 wrap-anywhere';
+  name.textContent = r.name || r.names.join(', ') || 'Yalnız olduğun oda';
+  a.append(name);
+  return a;
+}
 
 function showEntry() {
   $('entry-title').textContent = code ? (state?.name ? `Odaya katıl: ${state.name}` : 'Odaya katıl') : `Merhaba ${profile.username}`;
@@ -806,24 +1022,15 @@ function showEntry() {
     : 'Bir oda kur ve linkini arkadaşına gönder. Kim ne kadar içti anında görün.';
   $('entry-submit').textContent = code ? 'Katıl' : 'Yeni oda kur';
   $('rooms').hidden = Boolean(code);
-  $('rooms').replaceChildren(...profile.rooms.map((r) => {
-    const a = document.createElement('a');
-    a.className = 'btn btn-soft w-full py-2';
-    a.href = '#/room/' + r.code;
-    const name = document.createElement('span');
-    name.className = 'line-clamp-2 wrap-anywhere';
-    name.textContent = r.name || r.names.join(', ') || 'Yalnız olduğun oda';
-    a.append(name);
-    return a;
-  }));
-  show('entry');
+  $('rooms').replaceChildren(...profile.rooms.map(roomLink));
+  showTab();
 }
 
 $('entry-submit').onclick = async () => {
   if (code) return act($('entry-submit'), 'join_room', {});
   $('entry-submit').disabled = true;
   try {
-    location.hash = '#/room/' + (await rpc('create_room'));
+    await go('#/room/' + (await rpc('create_room')));
   } catch (err) {
     toast(writeError(err));
     if (err.lost) route(); // oda yine de kurulmuşsa listede görünsün
@@ -885,11 +1092,16 @@ function fillQuiet() { // saat silinirse son kaydedilene döner
   $('quiet-to').value ||= localStorage.getItem('su_quiet_to') || '08:00';
 }
 fillQuiet();
-$('quiet-times').hidden = !$('quiet').checked;
+function quietRow() {
+  const clock = (id) => $(id).value.replace(':', '.');
+  $('quiet-times').hidden = !$('quiet').checked;
+  $('quiet-value').textContent = $('quiet').checked ? `${clock('quiet-from')} - ${clock('quiet-to')}` : 'Kapalı';
+}
+quietRow();
 for (const id of ['quiet', 'quiet-from', 'quiet-to']) {
   $(id).onchange = () => {
     fillQuiet();
-    $('quiet-times').hidden = !$('quiet').checked;
+    quietRow();
     localStorage.setItem('su_quiet', $('quiet').checked ? '1' : '0');
     localStorage.setItem('su_quiet_from', $('quiet-from').value);
     localStorage.setItem('su_quiet_to', $('quiet-to').value);
@@ -902,7 +1114,7 @@ async function remind(title, text) {
   if ($('alert').open) text += `\n\n${$('alert-title').textContent}: ${$('alert-text').textContent}`;
   $('alert-title').textContent = title;
   $('alert-text').textContent = text;
-  if (!$('alert').open) $('alert').showModal();
+  openSheet('alert');
   if (isQuiet()) return; // gece gelen dürtme sessizce ekranda bekler
   beep();
   if (!pushOn && !pushOff() && !document.hasFocus() && window.Notification?.permission === 'granted') {
@@ -931,7 +1143,7 @@ async function syncPush() {
   await rpc('save_push', {
     p_code: room, p_endpoint: endpoint, p_p256dh: keys.p256dh, p_auth: keys.auth,
     // Kapalıyken cihaz kayıtlı kalır ama bütün gün sessizdir
-    p_every: pushOff() ? null : Number($('interval').value) || null,
+    p_every: pushOff() ? null : Number(interval.value) || null,
     p_quiet_from: pushOff() ? '00:00' : $('quiet').checked ? $('quiet-from').value : null,
     p_quiet_to: pushOff() ? '24:00' : $('quiet').checked ? $('quiet-to').value : null,
   });
@@ -960,16 +1172,24 @@ function reminderNote() {
   $('push').textContent = pushOn ? 'Bildirimleri kapat' : 'Bildirimleri aç';
   $('push').classList.toggle('btn-main', !pushOn);
   $('push').classList.toggle('btn-soft', pushOn);
-  $('reminder-note').textContent = pushOn ? 'Dürtme ve hatırlatma telefon kilitliyken de gelir.'
+  $('push-value').textContent = pushOn ? 'Açık' : 'Kapalı';
+  const note = pushOn ? 'Dürtme ve hatırlatma telefon kilitliyken de gelir.'
     : !window.PushManager ? 'Bildirim için siteyi ana ekrana ekle, oradan açıp giriş yap.'
     : Notification.permission === 'denied' ? 'Bildirim izni kapalı. Tarayıcı ayarlarından açabilirsin. Şimdilik yalnızca sayfa açıkken uyarırım.'
     : pushOff() ? 'Bildirimler bu cihazda kapalı. Yalnızca uygulama açıkken uyarırım.'
     : 'Telefon kilitliyken de haber vermem için bildirimleri aç.';
+  for (const p of document.querySelectorAll('[data-push-note]')) p.textContent = note;
 }
 
-$('interval').value = localStorage.getItem('su_interval') || '0';
-$('interval').onchange = async () => {
-  localStorage.setItem('su_interval', $('interval').value);
+const { interval } = $('reminder-form').elements;
+interval.value = localStorage.getItem('su_interval') || '0';
+function intervalRow() {
+  $('interval-value').textContent = $('reminder-form').querySelector(':checked')?.closest('label').textContent.trim() ?? '';
+}
+intervalRow();
+$('reminder-form').onchange = () => {
+  localStorage.setItem('su_interval', interval.value);
+  intervalRow();
   restartReminder();
   syncPush().catch(() => toast('Hatırlatma kaydedilemedi. Tekrar dene.'));
 };
@@ -1002,10 +1222,21 @@ addEventListener('online', refresh);
 
 if (navigator.serviceWorker) {
   navigator.serviceWorker.register('sw.js');
-  navigator.serviceWorker.onmessage = (e) => { location.hash = '#/room/' + e.data; }; // tıklanan dürtmenin odası
+  navigator.serviceWorker.onmessage = (e) => { go('#/room/' + e.data); }; // tıklanan dürtmenin odası
 }
 addEventListener('hashchange', () => { if (profile !== undefined) route(); });
 // Ana ekrandan açılınca doğrudan son odaya gir
 const installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
 if (installed && lastRoom && !location.hash) history.replaceState(null, '', '#/room/' + lastRoom);
+
+for (const pair of document.querySelectorAll('.pair')) {
+  for (const color of ['mor', 'pembe']) {
+    const svg = animalSvg(new Date().getDay());
+    svg.dataset.color = color;
+    fillAnimal(svg, 100);
+    pair.append(svg);
+  }
+}
+showAnimal($('message-animal'), new Date().getDay(), 0);
+syncHistory(); // yenilenen sayfada açık pencere yoktur
 boot();

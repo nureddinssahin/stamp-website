@@ -23,6 +23,8 @@ npm test       # veritabanı güvenlik testleri
 npm run css    # index.html, app.js veya src/input.css'te stil değişince
 ```
 
+Yazı tipi Grandstander `fonts/` klasöründedir (SIL Open Font License, `fonts/OFL.txt`).
+
 ## Güvenlik
 
 - Hesap yalnızca kullanıcı adı ve şifredir. Şifre bcrypt ile, oturum anahtarı ve kurtarma kodu SHA-256 özetiyle saklanır.
@@ -40,6 +42,6 @@ npm run css    # index.html, app.js veya src/input.css'te stil değişince
 - Odadan çıkarılan kişi davet linkini biliyorsa yeniden katılabilir.
 - Hesabını silen kişi arkadaşlarının geçmişinden de çıkar, birlikte kazanılan altın rozetler normale dönebilir.
 - Su eklenince kişinin diğer odaları en geç 30 saniyede güncellenir.
-- Telefon kilitliyken bildirim için her cihazda "Bildirimleri aç" düğmesine basılmalıdır.
+- Telefon kilitliyken bildirim için her cihazda Profil > Bildirimler penceresinden "Bildirimleri aç" düğmesine basılmalıdır.
 - iPhone'da bildirim için site ana ekrana eklenmelidir. Ana ekrandaki uygulama Safari'den ayrı veri tutar,
   orada bir kez daha giriş yapılır.

@@ -1,49 +1,51 @@
 'use strict';
 // Haftanın günü -> hayvan (0 = Pazar, Postgres'teki dow ile aynı). Çizimler 200x200, y 10-194 arası.
-// body: yalnızca dolgu şekilleri; hem silüet hem suyun kırpma maskesi olarak kullanılır.
+// body: yalnızca dolgu şekilleri; hem silüet hem suyun kırpma maskesi olarak kullanılır. beak: gagası var, ağzı çizilmez.
 const ANIMALS = [
-  { name: 'Baykuş', eyes: [[76, 78], [124, 78]],
-    body: '<ellipse cx="100" cy="110" rx="60" ry="76"/><path d="M42 92 44 12 94 40Z"/><path d="M158 92 156 12 106 40Z"/><path d="M48 84C18 108 18 150 40 168 54 150 56 118 56 100Z"/><path d="M152 84C182 108 182 150 160 168 146 150 144 118 144 100Z"/><ellipse cx="78" cy="185" rx="17" ry="8"/><ellipse cx="122" cy="185" rx="17" ry="8"/>',
-    detail: '<ellipse class="light" cx="100" cy="138" rx="34" ry="38"/><path class="beak" d="M92 90h16l-8 15Z"/>' },
-  { name: 'Kedi', eyes: [[80, 70], [120, 70]],
-    body: '<ellipse cx="100" cy="72" rx="50" ry="42"/><path d="M52 66 54 11 94 36Z"/><path d="M148 66 146 11 106 36Z"/><path d="M100 88C146 92 156 146 152 180Q151 192 138 192H62Q49 192 48 180C44 146 54 92 100 88Z"/><path d="M140 192C192 194 202 146 180 118 172 108 159 117 166 128 178 148 168 168 140 168Z"/>',
-    detail: '<ellipse class="light" cx="100" cy="148" rx="28" ry="34"/><path class="line" d="M95 84h10l-5 6ZM100 90q-5 8-11 4M100 90q5 8 11 4M58 80l-22-5M58 88l-22 4M142 80l22-5M142 88l22 4"/>' },
-  { name: 'Balina', eyes: [[50, 122]],
-    body: '<path d="M8 126C8 82 50 62 94 64 132 66 152 86 158 108 166 100 168 90 165 78 152 74 142 62 141 44 154 44 166 50 172 60 178 49 188 43 199 43 199 60 191 73 181 78 190 126 160 190 90 190 38 190 8 166 8 126Z"/><path d="M70 56C70 38 60 30 45 33 48 14 68 10 76 26 84 10 104 14 107 33 92 30 82 38 82 56Z"/>',
-    detail: '<path class="light" d="M12 144C40 160 90 164 128 152 116 178 100 188 78 189 40 188 16 170 12 144Z"/><path class="line" d="M14 140q22 12 40 4"/>' },
-  { name: 'Penguen', eyes: [[82, 62], [118, 62]],
-    body: '<path d="M100 12C142 12 150 52 154 92 160 146 150 188 100 188 50 188 40 146 46 92 50 52 58 12 100 12Z"/><path d="M50 82C22 102 12 138 24 154 40 148 52 128 56 110Z"/><path d="M150 82C178 102 188 138 176 154 160 148 148 128 144 110Z"/><ellipse cx="74" cy="187" rx="21" ry="7"/><ellipse cx="126" cy="187" rx="21" ry="7"/>',
-    detail: '<ellipse class="light" cx="100" cy="132" rx="38" ry="48"/><path class="beak" d="M88 74h24l-12 15Z"/>' },
-  { name: 'Tavşan', eyes: [[82, 94], [118, 94]],
-    body: '<ellipse cx="76" cy="50" rx="15" ry="40" transform="rotate(-7 76 50)"/><ellipse cx="124" cy="50" rx="15" ry="40" transform="rotate(7 124 50)"/><ellipse cx="100" cy="98" rx="45" ry="37"/><ellipse cx="100" cy="154" rx="46" ry="38"/><ellipse cx="66" cy="183" rx="25" ry="10"/><ellipse cx="134" cy="183" rx="25" ry="10"/>',
-    detail: '<ellipse class="light" cx="76" cy="52" rx="6" ry="26" transform="rotate(-7 76 52)"/><ellipse class="light" cx="124" cy="52" rx="6" ry="26" transform="rotate(7 124 52)"/><ellipse class="light" cx="100" cy="158" rx="26" ry="25"/><path class="line" d="M95 106h10l-5 6ZM100 112v6M66 110l-20-3M66 116l-19 4M134 110l20-3M134 116l19 4"/>' },
-  { name: 'Ayı', eyes: [[80, 62], [120, 62]],
-    body: '<circle cx="58" cy="32" r="21"/><circle cx="142" cy="32" r="21"/><ellipse cx="100" cy="68" rx="55" ry="47"/><ellipse cx="100" cy="142" rx="55" ry="50"/><ellipse cx="44" cy="134" rx="16" ry="32" transform="rotate(20 44 134)"/><ellipse cx="156" cy="134" rx="16" ry="32" transform="rotate(-20 156 134)"/><ellipse cx="62" cy="181" rx="25" ry="13"/><ellipse cx="138" cy="181" rx="25" ry="13"/>',
-    detail: '<circle class="light" cx="58" cy="32" r="10"/><circle class="light" cx="142" cy="32" r="10"/><ellipse class="light" cx="100" cy="86" rx="23" ry="17"/><ellipse class="light" cx="100" cy="146" rx="32" ry="31"/><path class="line" d="M93 78h14l-7 8ZM100 86v6q-6 5-10 1M100 92q6 5 10 1"/>' },
-  { name: 'Kaplumbağa', eyes: [[30, 86]],
-    body: '<path d="M44 152C44 70 76 24 116 24 156 24 188 70 188 152Z"/><ellipse cx="36" cy="92" rx="30" ry="28"/><path d="M14 106C20 138 40 156 66 156V104Z"/><rect x="58" y="140" width="38" height="52" rx="15"/><rect x="136" y="140" width="38" height="52" rx="15"/><path d="M184 134l15 20h-24Z"/>',
-    detail: '<path class="light" d="M116 46l28 18v32l-28 18-28-18V64Z"/><path class="line" d="M116 46V25M144 64l20-12M144 96l38 14M88 64 70 54M88 96l-38 12M116 114v38M46 152h142M9 102q9 7 18 2"/>' },
+  { name: 'Baykuş', eyes: [[75, 84], [125, 84]], mouth: [100, 112], cheeks: [[52, 106], [148, 106]], beak: true,
+    body: '<ellipse cx="100" cy="108" rx="66" ry="80"/><path d="M38 84Q34 18 50 18 72 24 92 40Z"/><path d="M162 84Q166 18 150 18 128 24 108 40Z"/><ellipse cx="76" cy="187" rx="18" ry="8"/><ellipse cx="124" cy="187" rx="18" ry="8"/>',
+    detail: '<circle class="light" cx="75" cy="84" r="25"/><circle class="light" cx="125" cy="84" r="25"/><ellipse class="light" cx="100" cy="150" rx="34" ry="28"/><path class="beak" d="M92 98Q100 94 108 98 106 110 100 112 94 110 92 98Z"/>' },
+  { name: 'Kedi', eyes: [[74, 88], [126, 88]], mouth: [100, 98], cheeks: [[56, 104], [144, 104]],
+    body: '<ellipse cx="100" cy="84" rx="64" ry="53"/><path d="M42 72Q36 12 52 14 74 20 92 38Z"/><path d="M158 72Q164 12 148 14 126 20 108 38Z"/><path d="M100 108C146 108 152 160 150 178Q149 193 134 193H66Q51 193 50 178C48 160 54 108 100 108Z"/><path d="M144 190C186 194 200 158 186 136 177 125 165 133 170 145 176 162 162 170 142 168Z"/>',
+    detail: '<ellipse class="light" cx="100" cy="164" rx="26" ry="24"/>' },
+  { name: 'Balina', eyes: [[46, 122], [98, 122]], mouth: [72, 130], cheeks: [[30, 138], [114, 138]],
+    body: '<path d="M12 122C12 74 54 54 96 54 140 54 164 84 166 114 172 106 174 98 172 90 158 88 148 78 148 62 162 59 173 65 180 76 185 64 194 58 200 61 201 78 193 88 184 93 190 152 150 188 92 188 44 188 12 162 12 122Z"/><path d="M78 46Q77 28 61 26 60 11 76 11 85 14 87 21 89 14 98 11 114 11 113 26 97 28 96 46Z"/>',
+    detail: '<path class="light" d="M15 146C56 166 120 166 168 140 152 174 126 188 92 188 52 188 24 172 15 146Z"/>' },
+  { name: 'Penguen', eyes: [[78, 80], [122, 80]], mouth: [100, 100], cheeks: [[62, 98], [138, 98]], beak: true,
+    body: '<path d="M100 12C150 12 162 62 163 112 164 166 144 190 100 190 56 190 36 166 37 112 38 62 50 12 100 12Z"/><path d="M42 96C18 112 12 142 22 154 36 150 46 136 50 122Z"/><path d="M158 96C182 112 188 142 178 154 164 150 154 136 150 122Z"/><ellipse cx="74" cy="189" rx="20" ry="7"/><ellipse cx="126" cy="189" rx="20" ry="7"/>',
+    detail: '<path class="light" d="M100 62C88 44 54 50 54 84 54 104 62 112 60 132 58 164 76 180 100 180 124 180 142 164 140 132 138 112 146 104 146 84 146 50 112 44 100 62Z"/><path class="beak" d="M89 89Q100 84 111 89 107 101 100 102 93 101 89 89Z"/>' },
+  { name: 'Tavşan', eyes: [[76, 106], [124, 106]], mouth: [100, 114], cheeks: [[58, 120], [142, 120]],
+    body: '<ellipse cx="74" cy="46" rx="17" ry="40" transform="rotate(-8 74 46)"/><ellipse cx="126" cy="46" rx="17" ry="40" transform="rotate(8 126 46)"/><ellipse cx="100" cy="104" rx="59" ry="46"/><ellipse cx="100" cy="162" rx="45" ry="32"/><ellipse cx="66" cy="184" rx="22" ry="10"/><ellipse cx="134" cy="184" rx="22" ry="10"/>',
+    detail: '<ellipse class="light" cx="74" cy="48" rx="7" ry="26" transform="rotate(-8 74 48)"/><ellipse class="light" cx="126" cy="48" rx="7" ry="26" transform="rotate(8 126 48)"/><ellipse class="light" cx="100" cy="168" rx="22" ry="19"/>' },
+  { name: 'Ayı', eyes: [[70, 82], [130, 82]], mouth: [100, 100], cheeks: [[52, 100], [148, 100]],
+    body: '<circle cx="50" cy="38" r="23"/><circle cx="150" cy="38" r="23"/><ellipse cx="100" cy="80" rx="66" ry="56"/><ellipse cx="100" cy="150" rx="54" ry="42"/><ellipse cx="64" cy="183" rx="23" ry="11"/><ellipse cx="136" cy="183" rx="23" ry="11"/>',
+    detail: '<circle class="light" cx="50" cy="38" r="11"/><circle class="light" cx="150" cy="38" r="11"/><ellipse class="light" cx="100" cy="99" rx="26" ry="19"/><ellipse class="light" cx="100" cy="158" rx="28" ry="24"/><ellipse class="dot" cx="100" cy="90" rx="7" ry="5"/>' },
+  { name: 'Kaplumbağa', eyes: [[32, 104], [72, 104]], mouth: [52, 113], cheeks: [[19, 118], [85, 118]],
+    body: '<path d="M58 160C56 90 88 46 130 46 170 46 198 90 196 150Q196 160 186 160Z"/><ellipse cx="52" cy="106" rx="46" ry="40"/><rect x="66" y="140" width="40" height="52" rx="18"/><rect x="146" y="140" width="40" height="52" rx="18"/>',
+    detail: '<circle class="light" cx="136" cy="82" r="17"/><circle class="light" cx="170" cy="112" r="13"/><circle class="light" cx="126" cy="124" r="14"/><circle class="light" cx="158" cy="142" r="9"/>' },
 ];
 
 let animalCount = 0;
 function animalSvg(dow) {
-  const { body, detail, eyes } = ANIMALS[dow];
+  const { body, detail, eyes, cheeks, mouth: [mx, my], beak } = ANIMALS[dow];
   const id = 'animal-' + animalCount++;
-  const face = (cls, draw) => `<g class="${cls}">${eyes.map(([x, y]) => draw(x, y)).join('')}</g>`;
+  const face = (cls, eye, mouth) => `<g class="${cls}">${eyes.map(([x, y]) => eye(x, y)).join('')}${beak ? '' : mouth}</g>`;
   const t = document.createElement('template');
   t.innerHTML = `<svg class="animal" viewBox="0 0 200 200" aria-hidden="true">
     <clipPath id="${id}">${body}</clipPath><g class="animal-body">${body}</g>
-    <g clip-path="url(#${id})"><g class="animal-level"><path class="animal-water" d="M0 0Q50-10 100 0T200 0T300 0T400 0V220H0Z"/></g></g>
-    ${detail}
-    ${face('asleep', (x, y) => `<path d="M${x - 9} ${y}q9 8 18 0"/>`)}
-    ${face('awake', (x, y) => `<circle cx="${x}" cy="${y}" r="10"/><circle class="pupil" cx="${x}" cy="${y}" r="5.5"/>`)}
-    ${face('happy', (x, y) => `<path d="M${x - 9} ${y + 3}q9-11 18 0"/>`)}
+    <g clip-path="url(#${id})"><g class="animal-level"><path class="animal-water" d="M0 0Q50-9 100 0T200 0T300 0T400 0V220H0Z"/></g></g>
+    <g class="face">${detail}${cheeks.map(([x, y]) => `<ellipse class="cheek" cx="${x}" cy="${y}" rx="9" ry="6"/>`).join('')}
+    ${face('asleep', (x, y) => `<path d="M${x - 7} ${y}q7 6 14 0"/>`, `<path d="M${mx - 4} ${my + 1}q4 3 8 0"/>`)}
+    ${face('awake', (x, y) => `<circle class="dot" cx="${x}" cy="${y}" r="6.5"/><circle class="shine" cx="${x + 2.2}" cy="${y - 2.2}" r="2"/>`,
+    `<path d="M${mx - 7} ${my}q3.5 5 7 0 3.5 5 7 0"/>`)}
+    ${face('happy', (x, y) => `<path d="M${x - 8} ${y + 3}q8-10 16 0"/>`, `<path class="dot" d="M${mx - 8} ${my}q8 14 16 0Z"/>`)}</g>
   </svg>`;
   return t.content.firstElementChild;
 }
 
 function fillAnimal(svg, percent) {
   const p = Math.min(percent, 100);
-  svg.dataset.mood = p >= 100 ? 'happy' : p >= 50 ? 'awake' : 'asleep';
-  svg.querySelector('.animal-level').style.transform = `translateY(${p ? 192 - 1.92 * p : 210}px)`;
+  svg.dataset.mood = p >= 100 ? 'happy' : p >= 35 ? 'awake' : 'asleep';
+  svg.dataset.wet = p >= 50; // su yüzü örttü mü: koyu temada boş gövdenin üstünde açık renk yüz gerekir
+  svg.querySelector('.animal-level').style.transform = `translateY(${p > 0 ? 192 - 1.92 * p : 212}px)`;
 }

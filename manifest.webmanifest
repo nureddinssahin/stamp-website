@@ -3,8 +3,8 @@
   "short_name": "SipSync",
   "lang": "tr",
   "display": "standalone",
-  "background_color": "#f0f9ff",
-  "theme_color": "#f0f9ff",
+  "background_color": "#fff0b8",
+  "theme_color": "#fff0b8",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
