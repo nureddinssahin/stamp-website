@@ -1079,6 +1079,18 @@ async function drip() {
 $('sound').checked = localStorage.getItem('su_sound') !== '0';
 $('sound').onchange = () => localStorage.setItem('su_sound', $('sound').checked ? '1' : '0');
 
+const { theme } = $('theme-form').elements;
+theme.value = localStorage.getItem('su_theme') || '';
+function themeRow() {
+  $('theme-value').textContent = $('theme-form').querySelector(':checked')?.closest('label').textContent.trim() ?? '';
+}
+themeRow();
+$('theme-form').onchange = () => {
+  localStorage.setItem('su_theme', theme.value);
+  applyTheme();
+  themeRow();
+};
+
 function isQuiet() {
   if (!$('quiet').checked) return false;
   const now = new Date().toTimeString().slice(0, 5);

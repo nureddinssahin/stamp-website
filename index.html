@@ -7,14 +7,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <title>SipSync</title>
   <meta name="description" content="Arkadaşlarınla aynı odada su takibi. Kim ne kadar içti anında görün.">
-  <meta name="theme-color" content="#fff0b8" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#23203a" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#fff0b8">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="preload" href="fonts/grandstander-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/grandstander-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
+  <script src="theme.js"></script>
 </head>
 <body>
   <main class="mx-auto flex max-w-md flex-col">
@@ -135,6 +135,7 @@
       </fieldset>
 
       <h2 class="mt-6 text-xl">Ayarlar</h2>
+      <button class="row" data-open="theme-dialog"><span>Tema</span><span id="theme-value"></span></button>
       <button id="goal-open" class="row"><span>Günlük hedef</span><span id="goal-value"></span></button>
       <button class="row" data-open="reminder-dialog"><span>Hatırlatma</span><span id="interval-value"></span></button>
       <button class="row" data-open="push-dialog"><span>Bildirimler</span><span id="push-value"></span></button>
@@ -314,6 +315,20 @@
         <input id="edit-goal" class="field" type="number" inputmode="numeric" min="250" max="10000" step="1" required>
       </div>
       <button class="btn btn-main">Kaydet</button>
+    </form>
+  </dialog>
+
+  <dialog id="theme-dialog" aria-labelledby="theme-title">
+    <form id="theme-form">
+      <div class="head">
+        <h2 id="theme-title" tabindex="-1" autofocus>Tema</h2>
+        <button type="button" class="close" data-close aria-label="Kapat"></button>
+      </div>
+      <label class="row"><span>Telefona göre</span><input type="radio" name="theme" value="" class="check"></label>
+      <label class="row"><span>Sarı</span><input type="radio" name="theme" value="sari" class="check"></label>
+      <label class="row"><span>Açık turuncu</span><input type="radio" name="theme" value="turuncu" class="check"></label>
+      <label class="row"><span>Açık mavi</span><input type="radio" name="theme" value="mavi" class="check"></label>
+      <label class="row"><span>Koyu</span><input type="radio" name="theme" value="koyu" class="check"></label>
     </form>
   </dialog>
 

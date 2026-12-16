@@ -20,15 +20,16 @@
 
 @layer base {
   :root {
-    color-scheme: light dark;
+    color-scheme: light;
     --ground: #fff0b8; --ink: #33294f; --quiet: #62577f; --panel: #fffaf0; --empty: #fffaf0; --edge: #8d80a6;
     --button: #33294f; --on-button: #fff; --danger: #a3213f; --on-danger: #fff; --gold: #f0a818; --face: #2b2740;
     --tabs: calc(3.75rem + max(.5rem, env(safe-area-inset-bottom)));
   }
-  @media (prefers-color-scheme: dark) {
-    :root { --ground: #23203a; --ink: #fbf4ff; --quiet: #c5bbe0; --panel: #332e52; --empty: #3d3763; --edge: #8b81b3;
-      --button: #fbf4ff; --on-button: #23203a; --danger: #ffa0b2; --on-danger: #23203a; --gold: #f7bd45; }
-  }
+  /* data-theme: theme.js */
+  [data-theme="turuncu"] { --ground: #ffdcc2; --panel: #fff6ef; --empty: #fff6ef; --quiet: #5d5078; --edge: #83769c; }
+  [data-theme="mavi"] { --ground: #d2e8ff; --panel: #f6fbff; --empty: #f6fbff; --quiet: #55517a; --edge: #83769c; }
+  [data-theme="koyu"] { color-scheme: dark; --ground: #23203a; --ink: #fbf4ff; --quiet: #c5bbe0; --panel: #332e52; --empty: #3d3763; --edge: #8b81b3;
+    --button: #fbf4ff; --on-button: #23203a; --danger: #ffa0b2; --on-danger: #23203a; --gold: #f7bd45; }
   body { @apply bg-ground font-sans font-medium text-ink; -webkit-tap-highlight-color: transparent; }
   /* vw sınırı: yazı büyütülünce uzun sözcükler ortadan bölünmesin */
   h1, h2 { @apply text-[min(1.875rem,11vw)] leading-tight font-bold text-balance wrap-anywhere; }
@@ -136,7 +137,7 @@ dialog[open]::backdrop { opacity: 1; }
 [data-color="mor"] { --water: #8f86f5; }
 [data-color="pembe"] { --water: #ff8fa8; }
 [data-color="turuncu"] { --water: #ff9a62; }
-@media (prefers-color-scheme: dark) {
+[data-theme="koyu"] {
   [data-color="mavi"] { --water: #639fee; }
   [data-color="turkuaz"] { --water: #3fb3ad; }
   [data-color="yesil"] { --water: #7cb964; }
@@ -161,7 +162,7 @@ dialog[open]::backdrop { opacity: 1; }
 .live .animal-water { animation: wave 5s linear infinite; }
 .live .animal[data-mood="happy"] { animation: hop .55s ease-in-out 3; }
 .ghost :is(.face, .animal-level) { display: none; }
-@media (prefers-color-scheme: dark) { .animal[data-wet="false"] { --face: #fbf4ff; --shine: #23203a; } }
+[data-theme="koyu"] .animal[data-wet="false"] { --face: #fbf4ff; --shine: #23203a; }
 
 .badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr)); gap: 1rem .5rem; margin-top: 1rem; text-align: center; }
 .badge { flex: none; }
