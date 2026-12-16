@@ -1080,7 +1080,7 @@ $('sound').checked = localStorage.getItem('su_sound') !== '0';
 $('sound').onchange = () => localStorage.setItem('su_sound', $('sound').checked ? '1' : '0');
 
 const { theme } = $('theme-form').elements;
-theme.value = localStorage.getItem('su_theme') || '';
+if (localStorage.getItem('su_theme')) theme.value = localStorage.getItem('su_theme'); // theme.value = '' hiçbir şeyi seçmez
 function themeRow() {
   $('theme-value').textContent = $('theme-form').querySelector(':checked')?.closest('label').textContent.trim() ?? '';
 }
