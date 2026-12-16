@@ -39,7 +39,7 @@ async function sendApns(j: Record<string, string>) {
     redirect: 'error',
     headers: {
       authorization: 'bearer ' + await apnsToken(),
-      'apns-topic': 'com.gluglu.app',
+      'apns-topic': 'com.glublu.app',
       'apns-push-type': 'alert',
       'apns-priority': '10',
       'apns-expiration': String(Math.floor(Date.now() / 1000) + 1800),

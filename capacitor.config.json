@@ -1,6 +1,6 @@
 {
-  "appId": "com.gluglu.app",
-  "appName": "GluGlu",
+  "appId": "com.glublu.app",
+  "appName": "GluBlu",
   "webDir": "www",
   "backgroundColor": "#fff0b8",
   "plugins": { "PushNotifications": { "presentationOptions": ["alert", "sound"] } }

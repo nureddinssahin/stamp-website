@@ -37,7 +37,7 @@ jobs:
           xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" -b
           xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/App.app
           mkdir -p ekran
-          xcrun simctl launch --console-pty "$ID" com.gluglu.app > ekran/log.txt 2>&1 &
+          xcrun simctl launch --console-pty "$ID" com.glublu.app > ekran/log.txt 2>&1 &
           sleep 25
           xcrun simctl io "$ID" screenshot ekran/acilis.png
           grep -a "YOKLAMA" ekran/log.txt | head -8 | while read -r l; do echo "::notice::$l"; done
@@ -76,7 +76,7 @@ jobs:
           trap 'rm -f "$KEY"' EXIT
           AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
           xcodebuild archive -project ios/App/App.xcodeproj -scheme App -configuration Release \
-            -destination 'generic/platform=iOS' -archivePath build/GluGlu.xcarchive \
+            -destination 'generic/platform=iOS' -archivePath build/GluBlu.xcarchive \
             DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" "${AUTH[@]}" -quiet
           cat > export.plist <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
@@ -87,4 +87,4 @@ jobs:
             <key>teamID</key><string>$TEAM</string>
           </dict></plist>
           PLIST
-          xcodebuild -exportArchive -archivePath build/GluGlu.xcarchive -exportOptionsPlist export.plist -exportPath build/out "${AUTH[@]}"
+          xcodebuild -exportArchive -archivePath build/GluBlu.xcarchive -exportOptionsPlist export.plist -exportPath build/out "${AUTH[@]}"

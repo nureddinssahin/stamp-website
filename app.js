@@ -326,7 +326,7 @@ function endIntro() {
 }
 
 const AUTH = {
-  register: { title: 'Hesap oluştur', submit: 'Hesap oluştur', text: 'GluGlu’da arkadaşlarınla su takibi yap. E‑posta istemiyoruz.', other: 'Zaten hesabım var', to: 'login' },
+  register: { title: 'Hesap oluştur', submit: 'Hesap oluştur', text: 'GluBlu’da arkadaşlarınla su takibi yap. E‑posta istemiyoruz.', other: 'Zaten hesabım var', to: 'login' },
   login: { title: 'Giriş yap', submit: 'Giriş yap', text: 'Odaların ve rozetlerin seni bekliyor.', other: 'Yeni hesap oluştur', to: 'register' },
   reset: { title: 'Şifreni yenile', submit: 'Yeni şifreyi kaydet', text: 'Sana verdiğimiz son kurtarma kodunu ve yeni şifreni yaz.', other: 'Girişe dön', to: 'login' },
 };
@@ -337,7 +337,7 @@ function showAuth(mode = localStorage.getItem('su_user') ? 'login' : 'register')
   $('auth-title').textContent = m.title;
   $('auth-text').textContent = mode === 'register' && profile
     ? `Merhaba ${profile.oldName}! Su kayıtların ve rozetlerin bu hesaba bağlanacak.`
-    : mode === 'register' && code ? 'Arkadaşın seni GluGlu’da birlikte su takibine davet etti. Katılmak için hesap oluştur.' : m.text;
+    : mode === 'register' && code ? 'Arkadaşın seni GluBlu’da birlikte su takibine davet etti. Katılmak için hesap oluştur.' : m.text;
   $('auth-submit').textContent = m.submit;
   $('auth-other').textContent = m.other;
   $('auth-pass-label').textContent = mode === 'reset' ? 'Yeni şifre' : 'Şifre';
@@ -1102,9 +1102,9 @@ $('quit-confirm').onclick = () => exit('leave_room', 'Odadan ayrıldın.');
 for (const b of document.querySelectorAll('[data-invite]')) b.onclick = async () => {
   const link = native ? native.site + location.hash : location.href;
   try {
-    if (native) await native.share('GluGlu odama katıl:', link);
+    if (native) await native.share('GluBlu odama katıl:', link);
     else if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-      await navigator.share({ title: 'GluGlu', text: 'GluGlu odama katıl:', url: link });
+      await navigator.share({ title: 'GluBlu', text: 'GluBlu odama katıl:', url: link });
     } else {
       await navigator.clipboard.writeText(link);
       toast('Davet linki kopyalandı.');
@@ -1119,7 +1119,7 @@ for (const b of document.querySelectorAll('[data-invite]')) b.onclick = async ()
 $('link-form').onsubmit = (e) => {
   e.preventDefault();
   const hash = $('link').value.match(/#\/room\/[\w-]+/)?.[0];
-  if (!hash) return toast('Bu bir GluGlu linki değil.');
+  if (!hash) return toast('Bu bir GluBlu linki değil.');
   $('link').value = '';
   if (hash === location.hash) return toast('Zaten bu odanın katılma sayfasındasın.');
   go(hash);
@@ -1367,7 +1367,7 @@ function reminderNote() {
   $('push-value').textContent = pushOn ? 'Açık' : 'Kapalı';
   const note = pushOn ? 'Dürtme ve hatırlatma telefon kilitliyken de gelir.'
     : !canPush ? 'Bildirim için siteyi ana ekrana ekle, oradan açıp giriş yap.'
-    : permission() === 'denied' ? `Bildirim izni kapalı. ${native ? 'iPhone’unun Ayarlar’ında GluGlu’ya girip' : 'Tarayıcı ayarlarından'} açabilirsin. Şimdilik yalnızca uygulama açıkken uyarırım.`
+    : permission() === 'denied' ? `Bildirim izni kapalı. ${native ? 'iPhone’unun Ayarlar’ında GluBlu’ya girip' : 'Tarayıcı ayarlarından'} açabilirsin. Şimdilik yalnızca uygulama açıkken uyarırım.`
     : pushOff() ? 'Bildirimler bu cihazda kapalı. Yalnızca uygulama açıkken uyarırım.'
     : 'Telefon kilitliyken de haber verebilmem için Profil’deki Bildirimler açık olmalı.';
   for (const p of document.querySelectorAll('[data-push-note]')) p.textContent = note;
