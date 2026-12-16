@@ -13,8 +13,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="preload" href="fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/nunito-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css">
-  <script src="theme.js"></script>
+  <link rel="stylesheet" href="styles.css?v=2">
+  <script src="theme.js?v=2"></script>
 </head>
 <body>
   <main class="mx-auto flex max-w-md flex-col">
@@ -33,7 +33,8 @@
       <form id="auth-form" class="mt-5 space-y-4">
         <div>
           <label for="auth-user" class="label">Kullanıcı adı</label>
-          <input id="auth-user" class="field" required maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false">
+          <input id="auth-user" class="field" required maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="auth-user-hint">
+          <p id="auth-user-hint" class="note mt-2">3-20 karakter, boşluk kullanma.</p>
         </div>
         <div id="auth-code-box">
           <label for="auth-code" class="label">Kurtarma kodu</label>
@@ -113,7 +114,7 @@
       </div>
       <div id="days-box">
         <h2 class="group-title">Önceki günler</h2>
-        <p id="no-days" class="note px-4.5">Gün bitince herkesin ne kadar içtiği burada görünür.</p>
+        <p id="no-days" class="note px-4.5">Odaya katıldığın günden başlayarak, biten her gün burada görünür.</p>
         <ul id="days" class="card empty:hidden"></ul>
         <button id="days-more" class="btn mt-1 w-full text-base" aria-controls="days"></button>
       </div>
@@ -218,6 +219,7 @@
     <p id="friend-total" class="text-center text-xl font-bold tabular-nums"></p>
     <p id="friend-streak" class="note text-center"></p>
     <form id="nudge-form" class="mt-4">
+      <p class="note mb-2 text-center">Hazır mesajlar dokununca hemen gider.</p>
       <div class="flex gap-2">
         <button type="button" class="btn btn-soft flex-1 px-2 text-base text-balance" data-message>Hadi iç artık!</button>
         <button type="button" class="btn btn-soft flex-1 px-2 text-base text-balance" data-message>Su molası!</button>
@@ -385,7 +387,7 @@
     <form id="name-form" class="mb-4" hidden>
       <label for="room-name" class="label">Odanın adı</label>
       <div class="flex flex-wrap gap-2">
-        <input id="room-name" class="field flex-1 basis-32" maxlength="30" autocomplete="off" placeholder="Örneğin Ev arkadaşları">
+        <input id="room-name" class="field flex-1 basis-32" maxlength="30" autocomplete="off" placeholder="Ev arkadaşları">
         <button id="name-save" class="btn btn-soft">Kaydet</button>
       </div>
     </form>
@@ -506,7 +508,7 @@
 
   <script src="vendor/supabase.js"></script>
   <script src="config.js"></script>
-  <script src="animals.js"></script>
-  <script src="app.js"></script>
+  <script src="animals.js?v=2"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>

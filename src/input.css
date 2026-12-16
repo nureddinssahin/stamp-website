@@ -73,7 +73,11 @@
   .switch::before { content: ""; display: block; width: 1.25rem; height: 1.25rem; margin: .25rem; border-radius: 50%; background: var(--edge); transition: translate .2s; }
   .switch:checked { background: var(--button); border-color: var(--button); }
   .switch:checked::before { background: var(--on-button); translate: 1.25rem; }
-  .check { width: 1.5rem; height: 1.5rem; flex: none; accent-color: var(--ink); }
+  .check { appearance: none; flex: none; width: 1.5rem; height: 1.5rem; border: 2px solid var(--edge); border-radius: 50%; background: var(--panel); }
+  .check:checked { border: .4375rem solid var(--button); }
+  .check[type="checkbox"] { border-radius: .5rem; }
+  .check[type="checkbox"]:checked { border-width: 2px; background: var(--button); }
+  .check[type="checkbox"]:checked::before { content: ""; display: block; width: .4375rem; height: .75rem; margin: .0625rem auto 0; border: solid var(--on-button); border-width: 0 .1875rem .1875rem 0; rotate: 45deg; }
 }
 
 #undo:empty { visibility: hidden; } /* yeri kalır, geri alınca düğmeler kaymaz */
@@ -88,7 +92,8 @@ nav { position: fixed; inset: auto 0 0; display: grid; grid-template-columns: re
 nav button { display: grid; justify-items: center; align-content: center; gap: .125rem; font-size: .875rem; line-height: 1.1; font-weight: 700; color: var(--quiet); }
 nav svg { width: 1.625rem; height: 1.625rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 nav [aria-current] { color: var(--ink); }
-nav [aria-current] svg { fill: color-mix(in srgb, currentColor 22%, transparent); }
+nav [aria-current] svg { fill: currentColor; }
+nav [data-tab="gecmis"][aria-current] path { stroke: var(--ground); }
 /* Yatay telefon ve açık klavye: sekmeler yer kaplamasın, sayfanın sonunda dursun */
 @media (max-height: 28rem) {
   nav { position: static; }
@@ -101,7 +106,6 @@ nav [aria-current] svg { fill: color-mix(in srgb, currentColor 22%, transparent)
   overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
 .line { --w: 55; --r: .715; --me: min(var(--w) * 1cqw, 100cqh - 6.5rem, 16rem); position: relative; isolation: isolate;
   display: flex; justify-content: center; align-items: flex-end; width: max-content; min-width: 100%; padding-inline: .5rem; }
-.line[data-n="1"]:not(:has(#alone:not([hidden]))) { --w: 50; --r: .7; }
 .line[data-n="2"] { --w: 46; --r: .56; }
 .line[data-n="3"] { --w: 44; --r: .52; }
 .who::before, .pair::before { content: ""; position: absolute; z-index: -1; inset: auto 4% 4.75rem; height: 1.25rem;
@@ -113,7 +117,6 @@ nav [aria-current] svg { fill: color-mix(in srgb, currentColor 22%, transparent)
 #mine b::after, .line[data-n="1"] [data-friend] b::after { content: " ml"; font-size: .6em; font-weight: 700; color: var(--quiet); }
 .line:not([data-n="1"]) .who:not(#mine) b { font-size: min(1.375rem, 6.4cqw); line-height: 2.3rem; }
 .who .tag span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-inline: .125rem; font-size: .95rem; color: var(--quiet); }
-#alone b { line-height: 1.5rem; }
 #alone .tag span { overflow: visible; white-space: normal; line-height: 1.05; }
 @media (pointer: fine) { #stage { scrollbar-width: thin; scrollbar-color: var(--edge) transparent; } }
 /* Giriş ekranlarındaki küçük ikili */
@@ -121,7 +124,7 @@ nav [aria-current] svg { fill: color-mix(in srgb, currentColor 22%, transparent)
 .pair::before { inset: auto 15% -.5rem; height: 1.25rem; }
 .pair .animal { width: 7.5rem; }
 .pair .animal + .animal { width: 5.5rem; }
-@media (max-height: 44rem) { .pair { margin-bottom: 1.25rem; } .pair .animal { width: 5.5rem; } .pair .animal + .animal { width: 4rem; } }
+@media (max-height: 44rem) { .pair { margin-bottom: 1rem; } .pair .animal { width: 4.5rem; } .pair .animal + .animal { width: 3.25rem; } }
 
 /* ---------- Alt pencereler ---------- */
 /* --keyboard: telefon klavyesinin örttüğü yükseklik (app.js) */
@@ -130,6 +133,7 @@ dialog { position: fixed; inset: auto 0 var(--keyboard, 0px); margin: 0 auto; wi
   padding: 0 1.375rem max(1.5rem, env(safe-area-inset-bottom)); border-radius: 2rem 2rem 0 0; background: var(--ground); color: inherit;
   overflow: hidden auto; overscroll-behavior: contain; overflow-wrap: break-word;
   translate: 0 100%; transition: translate .3s cubic-bezier(.2, .9, .3, 1), overlay .3s allow-discrete, display .3s allow-discrete; }
+[data-theme="koyu"] dialog { box-shadow: 0 -1px #ffffff24; }
 dialog[open] { translate: 0 0; }
 dialog:not([open]) { pointer-events: none; } /* kapanırken altındaki düğmelere basılabilsin */
 dialog::backdrop { background: #0c122480; opacity: 0; transition: opacity .3s, overlay .3s allow-discrete, display .3s allow-discrete; }
@@ -170,7 +174,8 @@ dialog[open]::backdrop { opacity: 1; }
 .animal { display: block; width: 100%; overflow: visible; }
 /* Boş kısım: kişinin renginin açığı, zeminde kaybolmasın */
 .animal-body { fill: color-mix(in srgb, var(--water, var(--empty)) var(--tint), var(--empty)); }
-.ghost .animal-body { fill: color-mix(in srgb, var(--ink) 14%, var(--ground)); }
+@supports not (color: color-mix(in srgb, red, red)) { .animal-body { fill: var(--empty); } } /* iOS 16.1 ve öncesi: hep dolu görünmesin */
+.ghost .animal-body { fill: var(--panel); stroke: var(--edge); stroke-width: 3; stroke-dasharray: 7 8; }
 .animal-water { fill: var(--water); }
 .animal-level { transition: transform .9s cubic-bezier(.3, 1.3, .5, 1); }
 .animal .light { fill: #fff; opacity: .34; }
@@ -190,7 +195,6 @@ dialog[open]::backdrop { opacity: 1; }
 li > .badge { width: 2.5rem; }
 .badges .badge { width: 4rem; margin-inline: auto; }
 .badge[data-kind="gold"] { --water: var(--gold); }
-.badge[data-kind="off"] { opacity: .6; }
 .streak-badge { @apply rounded-3xl bg-panel px-1 py-4 text-center leading-tight text-quiet; }
 .streak-badge strong { @apply block text-3xl text-ink; }
 .streak-badge.won { background: var(--gold); color: #33294f; }

@@ -23,6 +23,8 @@ npm test       # veritabanı güvenlik testleri
 npm run css    # index.html, app.js veya src/input.css'te stil değişince
 ```
 
+Yayınlamadan önce `index.html` içindeki `?v=` sayılarını artır. Yoksa yeni sayfa telefonda kalan eski dosyalarla karışır ve açılmaz.
+
 Yazı tipi Nunito `fonts/` klasöründedir (SIL Open Font License, `fonts/OFL.txt`).
 
 ## Güvenlik

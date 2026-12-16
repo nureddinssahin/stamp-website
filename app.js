@@ -292,7 +292,7 @@ async function sessionEnded() {
 }
 
 const AUTH = {
-  register: { title: 'Hesap oluştur', submit: 'Hesap oluştur', text: 'Bir kullanıcı adı ve şifre yeter, e‑posta istemiyoruz.', other: 'Zaten hesabım var', to: 'login' },
+  register: { title: 'Hesap oluştur', submit: 'Hesap oluştur', text: 'SipSync’te arkadaşlarınla su takibi yap. E‑posta istemiyoruz.', other: 'Zaten hesabım var', to: 'login' },
   login: { title: 'Giriş yap', submit: 'Giriş yap', text: 'Odaların ve rozetlerin seni bekliyor.', other: 'Yeni hesap oluştur', to: 'register' },
   reset: { title: 'Şifreni yenile', submit: 'Yeni şifreyi kaydet', text: 'Sana verdiğimiz son kurtarma kodunu ve yeni şifreni yaz.', other: 'Girişe dön', to: 'login' },
 };
@@ -302,7 +302,8 @@ function showAuth(mode = localStorage.getItem('su_user') ? 'login' : 'register')
   const m = AUTH[mode];
   $('auth-title').textContent = m.title;
   $('auth-text').textContent = mode === 'register' && profile
-    ? `Merhaba ${profile.oldName}! Su kayıtların ve rozetlerin bu hesaba bağlanacak.` : m.text;
+    ? `Merhaba ${profile.oldName}! Su kayıtların ve rozetlerin bu hesaba bağlanacak.`
+    : mode === 'register' && code ? 'Arkadaşın seni SipSync’te birlikte su takibine davet etti. Katılmak için hesap oluştur.' : m.text;
   $('auth-submit').textContent = m.submit;
   $('auth-other').textContent = m.other;
   $('auth-pass-label').textContent = mode === 'reset' ? 'Yeni şifre' : 'Şifre';
@@ -310,6 +311,7 @@ function showAuth(mode = localStorage.getItem('su_user') ? 'login' : 'register')
   $('auth-code-box').hidden = mode !== 'reset';
   $('auth-code').required = mode === 'reset';
   $('auth-hint').hidden = mode === 'login';
+  $('auth-user-hint').hidden = mode !== 'register';
   $('auth-pass').minLength = mode === 'login' ? 0 : 8;
   $('auth-pass').autocomplete = mode === 'login' ? 'current-password' : 'new-password';
   if (!$('auth-user').value) $('auth-user').value = localStorage.getItem('su_user') || '';
@@ -360,9 +362,12 @@ $('recovery-copy').onclick = async () => {
 // ---------- Oda ----------
 
 function route() {
-  if (channel) db.removeChannel(channel);
-  channel = state = null;
+  const old = channel;
+  channel = state = null; // önce boşalt: eski kanalın kapanış mesajı bağlantı koptu sanılmasın
+  if (old) db.removeChannel(old);
+  live = true;
   stale = false;
+  showConnection();
   $('friends').replaceChildren();
   closeDialogs();
   syncHistory(); // kurtarma kodu penceresi açık kalmış olabilir
@@ -479,6 +484,8 @@ async function loadRoom(seq) {
       if (d.mine && old && d.cheers.length > old.cheers.length) toast(`${d.cheers.at(-1)} sana kalp gönderdi.`);
     }
   }
+  const mine = (s) => s.members.find((m) => m.id === s.me)?.total;
+  if (before?.me && !$('history').hidden && (before.today !== data.today || mine(before) !== mine(data))) refreshProfile();
   if (data.nudge && data.nudge.id > Number(localStorage.getItem('su_nudge_' + code) || 0)) {
     localStorage.setItem('su_nudge_' + code, data.nudge.id);
     remind(`${data.nudge.from} seni dürttü`, data.nudge.message || 'Bir bardak su içmeye ne dersin?');
@@ -523,13 +530,13 @@ function badge(dow, kind) {
 const percent = (m) => Math.floor((m.total / m.goal) * 100); // aşağı yuvarla: hedef dolmadan %100 görünmesin
 const amount = (m) => `${m.total.toLocaleString('tr')} / ${m.goal.toLocaleString('tr')} ml`;
 const ml = (n) => `${n.toLocaleString('tr')} ml`;
-const streakText = (p, whose) => (p.streak ? `${whose} ${p.streak} gün${p.best > p.streak ? `, en uzunu ${p.best} gün` : ''}`
-  : p.best ? `En uzun ${whose.toLocaleLowerCase('tr')} ${p.best} gün` : '');
+const streakText = (p) => (p.streak ? `${p.streak} günlük seri${p.best > p.streak ? `, en uzunu ${p.best} gün` : ''}`
+  : p.best ? `En uzun seri ${p.best} gün` : '');
 
 function render() {
   const me = state.members.find((m) => m.id === state.me), dow = dowOf(state.today), done = percent(me);
   $('today').textContent = new Date(state.today + 'T12:00').toLocaleDateString('tr', { weekday: 'long' });
-  $('room-streak').textContent = state.streak ? `Ortak seri ${state.streak} gün` : me.streak ? `Serin ${me.streak} gün` : '';
+  $('room-streak').textContent = state.streak ? `Ortak seri ${state.streak} gün` : me.streak ? `${me.streak} günlük seri` : '';
   $('my-head').textContent = done >= 100 ? 'Harikasın!' : done >= 35 ? 'Güzel gidiyor' : me.total ? 'Güzel başlangıç' : 'Hadi başlayalım';
   const left = done >= 100 ? `${ANIMALS[dow].name} rozeti senin!` : `Hedefe ${ml(me.goal - me.total)} kaldı`;
   if ($('my-left').textContent !== left) $('my-left').textContent = left; // ekran okuyucu yalnızca değişince okusun
@@ -599,8 +606,12 @@ function renderDays() {
   $('feed').hidden = state.feed.length === 0;
   $('feed-count').textContent = state.feed.length ? `${state.feed.length} kayıt` : 'Henüz yok';
   $('feed').replaceChildren(...short('feed', state.feed, 5).map((d) => {
-    const el = row(`${new Date(d.at).toLocaleTimeString('tr', { hour: '2-digit', minute: '2-digit' })} ${d.name}`,
-      `${d.ml.toLocaleString('tr')} ml`);
+    const el = row(d.name, ml(d.ml)), time = document.createElement('span');
+    time.className = 'block text-sm font-medium text-quiet';
+    time.textContent = new Date(d.at).toLocaleTimeString('tr', { hour: '2-digit', minute: '2-digit' }) + ' ';
+    el.classList.add('py-1.5');
+    el.querySelector('[data-left]').classList.add('text-base');
+    el.querySelector('[data-left]').prepend(time);
     const heart = $('heart').content.firstElementChild.cloneNode(true);
     heart.disabled = d.mine || d.cheered;
     heart.dataset.drink = d.id;
@@ -643,7 +654,8 @@ function openDay({ day, gold, members }) {
 function celebrate(m) {
   const animal = ANIMALS[dowOf(state.today)].name.toLocaleLowerCase('tr');
   const all = state.members.length > 1 && state.members.every((x) => x.total >= x.goal);
-  toast(all ? `Herkes tamamladı, ${animal} rozetiniz altın oldu!`
+  // Kendi hedefimi Bugün'deki başlık zaten söyler, mesaj üstünü örtmesin
+  if (all || m.id !== state.me || $('room').hidden || document.querySelector('dialog[open]')) toast(all ? `Herkes tamamladı, ${animal} rozetiniz altın oldu!`
     : m.id === state.me ? `Hedefini tamamladın, ${animal} rozeti senin!`
     : `${m.name} ${animal} rozetini kazandı!`);
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -746,7 +758,7 @@ function renderStreaks(ul, p) {
     const li = $('streak-item').content.firstElementChild.cloneNode(true), won = p.best >= days;
     li.classList.toggle('won', won);
     li.querySelector('strong').textContent = days;
-    li.querySelector('[data-state]').textContent = won ? 'Kazanıldı' : 'Sırada';
+    li.querySelector('[data-state]').textContent = won ? 'Kazanıldı' : `${days - p.streak} gün kaldı`;
     return li;
   }));
 }
@@ -760,13 +772,13 @@ function renderProfile() {
   $('week-rows').replaceChildren(...week.toReversed().map((d) => row(dayLabel(d.day), amount(d))));
   renderBadges($('badge-list'), profile);
   $('streaks-won').textContent = won ? `${won} / ${STREAKS.length}` : 'İlki 7 günde';
-  $('streaks-text').textContent = streakText(profile, 'Serin');
+  $('streaks-text').textContent = streakText(profile);
   renderStreaks($('streak-list'), profile);
 
   $('profile-animal').dataset.color = profile.color;
   showAnimal($('profile-animal'), dowOf(week.at(-1).day), 100);
   $('my-name').textContent = profile.username;
-  $('my-streak').textContent = streakText(profile, 'Serin') || 'Hedefini tutturduğun gün serin başlar.';
+  $('my-streak').textContent = streakText(profile) || 'Hedefini tutturduğun gün seri başlar.';
   if (!coloring) $('color-form').elements.color.value = profile.color;
   $('goal-value').textContent = ml(profile.goal);
   const others = profile.rooms.filter((r) => r.code !== code);
@@ -791,6 +803,11 @@ $('streaks-open').onclick = () => openSheet('streaks-dialog');
 
 // Sunucu hedefi ve rengi birlikte ister
 async function saveProfile(change) {
+  await fetchProfile(); // diğeri başka cihazda değişmiş olabilir
+  if (!profile) {
+    sessionEnded();
+    throw new Error(ERRORS.no_session);
+  }
   const next = { goal: profile.goal, color: profile.color, ...change };
   await save('update_profile', { p_goal: next.goal, p_color: next.color });
   if (!profile) return; // bu sırada oturum yenileniyor, profil zaten baştan yüklenir
@@ -845,7 +862,7 @@ async function openFriend(id) {
   const room = code;
   friendId = id;
   $('nudge-form').reset();
-  $('friend-streak').textContent = streakText({ streak: state.members.find((m) => m.id === id).streak }, 'Serisi');
+  $('friend-streak').textContent = streakText({ streak: state.members.find((m) => m.id === id).streak });
   $('friend-more').open = false;
   $('friend-wait').textContent = 'Yükleniyor…';
   $('friend-wait').hidden = false;
@@ -856,7 +873,7 @@ async function openFriend(id) {
   try {
     const friend = await rpc('get_friend', { p_code: room, p_member: id });
     if (room !== code || id !== friendId) return;
-    $('friend-streak').textContent = streakText(friend, 'Serisi');
+    $('friend-streak').textContent = streakText(friend);
     renderWeek($('friend-week'), friend, true);
     $('friend-week-text').textContent = weekText(friend.week);
     renderBadges($('friend-badges'), friend);
@@ -1009,7 +1026,7 @@ function roomLink(r) {
   a.className = 'btn btn-soft w-full';
   a.href = '#/room/' + r.code;
   name.className = 'line-clamp-2 wrap-anywhere';
-  name.textContent = r.name || r.names.join(', ') || 'Yalnız olduğun oda';
+  name.textContent = r.name || (r.names.length ? `Oda: ${r.names.join(', ')}` : 'Yalnız olduğun oda');
   a.append(name);
   return a;
 }
@@ -1019,9 +1036,9 @@ function showEntry() {
   const names = state?.members.map((m) => m.name).join(', ');
   $('entry-text').textContent = code ? (names ? `Odadakiler: ${names}` : 'Bu odada şu an kimse yok.')
     : profile.rooms.length ? 'Odalarından birine gir ya da yeni bir oda kur.'
-    : 'Bir oda kur ve linkini arkadaşına gönder. Kim ne kadar içti anında görün.';
+    : 'Bir oda kur, linkini arkadaşına gönder. Kimin ne kadar su içtiğini anında görün. Tek başına da kullanabilirsin.';
   $('entry-submit').textContent = code ? 'Katıl' : 'Yeni oda kur';
-  $('rooms').hidden = Boolean(code);
+  $('rooms').hidden = $('link-form').hidden = Boolean(code);
   $('rooms').replaceChildren(...profile.rooms.map(roomLink));
   showTab();
 }
@@ -1164,6 +1181,7 @@ async function syncPush() {
 }
 
 $('push').onclick = async () => {
+  if (!state?.me) return toast('Önce bir oda kur ya da bir odaya katıl.'); // cihaz odayla birlikte kaydedilir
   const closing = pushOn;
   $('push').disabled = true;
   localStorage.setItem('su_push_off', closing ? '1' : '0');
@@ -1189,7 +1207,7 @@ function reminderNote() {
     : !window.PushManager ? 'Bildirim için siteyi ana ekrana ekle, oradan açıp giriş yap.'
     : Notification.permission === 'denied' ? 'Bildirim izni kapalı. Tarayıcı ayarlarından açabilirsin. Şimdilik yalnızca sayfa açıkken uyarırım.'
     : pushOff() ? 'Bildirimler bu cihazda kapalı. Yalnızca uygulama açıkken uyarırım.'
-    : 'Telefon kilitliyken de haber vermem için bildirimleri aç.';
+    : 'Telefon kilitliyken de haber verebilmem için Profil’deki Bildirimler açık olmalı.';
   for (const p of document.querySelectorAll('[data-push-note]')) p.textContent = note;
 }
 
