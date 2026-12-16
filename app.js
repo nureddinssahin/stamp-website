@@ -325,7 +325,7 @@ function endIntro() {
 }
 
 const AUTH = {
-  register: { title: 'Hesap oluştur', submit: 'Hesap oluştur', text: 'SipSync’te arkadaşlarınla su takibi yap. E‑posta istemiyoruz.', other: 'Zaten hesabım var', to: 'login' },
+  register: { title: 'Hesap oluştur', submit: 'Hesap oluştur', text: 'GluGlu’da arkadaşlarınla su takibi yap. E‑posta istemiyoruz.', other: 'Zaten hesabım var', to: 'login' },
   login: { title: 'Giriş yap', submit: 'Giriş yap', text: 'Odaların ve rozetlerin seni bekliyor.', other: 'Yeni hesap oluştur', to: 'register' },
   reset: { title: 'Şifreni yenile', submit: 'Yeni şifreyi kaydet', text: 'Sana verdiğimiz son kurtarma kodunu ve yeni şifreni yaz.', other: 'Girişe dön', to: 'login' },
 };
@@ -336,7 +336,7 @@ function showAuth(mode = localStorage.getItem('su_user') ? 'login' : 'register')
   $('auth-title').textContent = m.title;
   $('auth-text').textContent = mode === 'register' && profile
     ? `Merhaba ${profile.oldName}! Su kayıtların ve rozetlerin bu hesaba bağlanacak.`
-    : mode === 'register' && code ? 'Arkadaşın seni SipSync’te birlikte su takibine davet etti. Katılmak için hesap oluştur.' : m.text;
+    : mode === 'register' && code ? 'Arkadaşın seni GluGlu’da birlikte su takibine davet etti. Katılmak için hesap oluştur.' : m.text;
   $('auth-submit').textContent = m.submit;
   $('auth-other').textContent = m.other;
   $('auth-pass-label').textContent = mode === 'reset' ? 'Yeni şifre' : 'Şifre';
@@ -1099,7 +1099,7 @@ for (const b of document.querySelectorAll('[data-invite]')) b.onclick = async ()
   const link = location.href;
   try {
     if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-      await navigator.share({ title: 'SipSync', text: 'SipSync odama katıl:', url: link });
+      await navigator.share({ title: 'GluGlu', text: 'GluGlu odama katıl:', url: link });
     } else {
       await navigator.clipboard.writeText(link);
       toast('Davet linki kopyalandı.');
@@ -1114,7 +1114,7 @@ for (const b of document.querySelectorAll('[data-invite]')) b.onclick = async ()
 $('link-form').onsubmit = (e) => {
   e.preventDefault();
   const hash = $('link').value.match(/#\/room\/[\w-]+/)?.[0];
-  if (!hash) return toast('Bu bir SipSync linki değil.');
+  if (!hash) return toast('Bu bir GluGlu linki değil.');
   $('link').value = '';
   if (hash === location.hash) return toast('Zaten bu odanın katılma sayfasındasın.');
   go(hash);

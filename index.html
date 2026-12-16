@@ -5,12 +5,12 @@
   <!-- connect-src: config.js'teki proje adresi, https ve wss olarak -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://jlsdvgrgvutyzvrxzwub.supabase.co wss://jlsdvgrgvutyzvrxzwub.supabase.co; base-uri 'none'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-  <title>SipSync</title>
+  <title>GluGlu</title>
   <meta name="description" content="Arkadaşlarınla aynı odada su takibi. Kim ne kadar içti anında görün.">
   <meta name="theme-color" content="#fff0b8">
-  <link rel="icon" href="icons/icon-192.png">
-  <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png?v=2">
+  <link rel="apple-touch-icon" href="icons/icon-192.png?v=2">
+  <link rel="manifest" href="manifest.webmanifest?v=2">
   <link rel="preload" href="fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/nunito-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css?v=2">
@@ -27,8 +27,11 @@
     </section>
 
     <section id="intro" class="flex flex-1 flex-col" hidden>
-      <button id="intro-skip" class="min-h-11 self-end px-2 font-semibold text-quiet">Atla</button>
-      <ul id="slides" tabindex="0" aria-label="SipSync tanıtımı">
+      <div class="flex items-center">
+        <p class="brand"><img src="icons/icon-192.png?v=2" alt=""><svg viewBox="322 942 614 202" role="img" aria-label="GluGlu"><path id="word" d="M427 1035A42 40 0 1 1 343 1035A42 40 0 1 1 427 1035V1083C427 1136 370 1130 352 1114M480 963V1079M533 1003V1045C533 1092 607 1092 607 1045V1003M736 1035A42 40 0 1 1 652 1035A42 40 0 1 1 736 1035V1083C736 1136 679 1130 661 1114M789 963V1079M842 1003V1045C842 1092 916 1092 916 1045V1003"/></svg></p>
+        <button id="intro-skip" class="ml-auto min-h-11 px-2 font-semibold text-quiet">Atla</button>
+      </div>
+      <ul id="slides" tabindex="0" aria-label="GluGlu tanıtımı">
         <li>
           <div id="intro-animal" class="live art mx-auto" data-color="mavi"></div>
           <h1>Su iç, hayvanın dolsun</h1>
@@ -53,7 +56,7 @@
     </section>
 
     <section id="auth" class="my-auto" hidden>
-      <div class="pair" aria-hidden="true"></div>
+      <p class="brand brand-big"><img src="icons/icon-192.png?v=2" alt=""><svg viewBox="322 942 614 202" role="img" aria-label="GluGlu"><use href="#word"/></svg></p>
       <h1 id="auth-title"></h1>
       <p id="auth-text" class="mt-1 text-lg leading-snug wrap-anywhere text-quiet"></p>
       <form id="auth-form" class="mt-5 space-y-4">

@@ -1,4 +1,4 @@
-# SipSync
+# GluGlu
 
 Arkadaşlarla aynı odada, canlı su takibi. Statik site (HTML, JS, Tailwind CSS) + Supabase.
 
