@@ -214,11 +214,15 @@ function closeDialogs() {
   for (const d of document.querySelectorAll('dialog[open]:not(#recovery-dialog)')) d.close(); // kod bir daha gösterilmez
 }
 
-// iPhone'da klavye sayfayı küçültmez, üstünü örter: pencereler üstünde kalsın
-if (window.visualViewport) visualViewport.onresize = () => {
-  const covered = document.documentElement.clientHeight - visualViewport.height * visualViewport.scale;
-  document.documentElement.style.setProperty('--keyboard', Math.max(0, Math.round(covered)) + 'px');
-};
+// iPhone'da klavye sayfayı küçültmez, üstünü örter. Çoğu zaman sayfayı kendisi de yukarı kaydırır (offsetTop):
+// pencere yalnızca klavyenin kalan kısmı kadar kalkar, yoksa ekranın tepesine fırlar.
+function fitKeyboard() {
+  const { clientHeight, style } = document.documentElement, { height, scale, offsetTop } = visualViewport;
+  const keyboard = Math.max(0, clientHeight - height * scale);
+  style.setProperty('--keyboard', Math.max(0, Math.round(keyboard - offsetTop)) + 'px');
+  style.setProperty('--visible', Math.round(clientHeight - keyboard) + 'px');
+}
+if (window.visualViewport) visualViewport.onresize = visualViewport.onscroll = fitKeyboard;
 
 // ---------- Hesap ----------
 

@@ -174,9 +174,9 @@ nav [data-tab="gecmis"][aria-current] path { stroke: var(--ground); }
 }
 
 /* ---------- Alt pencereler ---------- */
-/* --keyboard: telefon klavyesinin örttüğü yükseklik (app.js) */
+/* --keyboard: klavye yüzünden kalkması gereken yükseklik, --visible: klavyeden kalan yükseklik (app.js) */
 dialog { position: fixed; inset: auto 0 var(--keyboard, 0px); margin: 0 auto; width: 100%; max-width: 28rem;
-  max-height: calc(100dvh - var(--keyboard, 0px) - max(1.5rem, env(safe-area-inset-top)));
+  max-height: calc(var(--visible, 100dvh) - max(1.5rem, env(safe-area-inset-top)));
   padding: 0 1.375rem max(1.5rem, env(safe-area-inset-bottom)); border-radius: 2rem 2rem 0 0; background: var(--ground); color: inherit;
   overflow: hidden auto; overscroll-behavior: contain; overflow-wrap: break-word;
   translate: 0 100%; transition: translate .3s cubic-bezier(.2, .9, .3, 1), overlay .3s allow-discrete, display .3s allow-discrete; }

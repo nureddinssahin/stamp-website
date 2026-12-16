@@ -5,6 +5,7 @@ name: ios
 on:
   push:
     branches: [ios]
+    tags: ['ios-*'] # etiket itmek de yükler: git tag ios-1.0-2 && git push origin ios-1.0-2
   workflow_dispatch:
     inputs:
       yukle:
@@ -15,7 +16,7 @@ permissions:
   contents: read
 jobs:
   anahtar:
-    if: inputs.yukle
+    if: inputs.yukle || startsWith(github.ref, 'refs/tags/ios-')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -29,7 +30,7 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
   # Yüklerken yeniden çalışmaz: aynı kod ios dalına itilince denenmiştir
   simulator:
-    if: ${{ !inputs.yukle }}
+    if: ${{ !inputs.yukle && !startsWith(github.ref, 'refs/tags/ios-') }}
     runs-on: xcode-27
     timeout-minutes: 45
     steps:
@@ -40,7 +41,7 @@ jobs:
       - run: npm run ios
       - name: Yoklama (yalnızca bu simülatör derlemesine girer)
         run: |
-          echo "addEventListener('error', (e) => console.log('YOKLAMA hata ' + e.message)); addEventListener('securitypolicyviolation', (e) => console.log('YOKLAMA csp ' + e.violatedDirective + ' ' + e.blockedURI)); setTimeout(() => console.log('YOKLAMA güvenli=' + isSecureContext + ' uuid=' + typeof crypto.randomUUID + ' pano=' + Boolean(navigator.clipboard) + ' native=' + Boolean(window.native) + ' tanıtım=' + !document.getElementById('intro').hidden + ' mesaj=' + document.getElementById('message-text').textContent), 12000); setTimeout(() => { localStorage.setItem('su_theme', 'koyu'); applyTheme(); }, 11000);" >> ios/App/App/public/native.js
+          echo "addEventListener('error', (e) => console.log('YOKLAMA hata ' + e.message)); addEventListener('securitypolicyviolation', (e) => console.log('YOKLAMA csp ' + e.violatedDirective + ' ' + e.blockedURI)); setTimeout(() => console.log('YOKLAMA güvenli=' + isSecureContext + ' uuid=' + typeof crypto.randomUUID + ' pano=' + Boolean(navigator.clipboard) + ' native=' + Boolean(window.native) + ' tanıtım=' + !document.getElementById('intro').hidden + ' mesaj=' + document.getElementById('message-text').textContent), 12000); setTimeout(() => { localStorage.setItem('su_theme', 'koyu'); applyTheme(); }, 11000); setTimeout(() => { openSheet('cup-dialog'); document.getElementById('cup-ml').focus(); }, 30000); setTimeout(() => { const v = visualViewport, d = document.getElementById('cup-dialog').getBoundingClientRect(); console.log('YOKLAMA klavye=' + Math.round(document.documentElement.clientHeight - v.height) + ' kayma=' + Math.round(v.offsetTop) + ' alttan=' + Math.round(v.offsetTop + v.height - d.bottom) + ' üstten=' + Math.round(d.top - v.offsetTop)); }, 36000);" >> ios/App/App/public/native.js
       - name: Derle
         run: |
           xcodebuild -version
@@ -49,6 +50,7 @@ jobs:
       - name: Çalıştır ve görüntüle
         run: |
           ID=$(xcrun simctl list devices available -j | python3 -c "import sys,json; print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if d['name'].startswith('iPhone')][0])")
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false # ekran klavyesi çıksın
           xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" -b
           xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/App.app
           mkdir -p ekran
@@ -66,10 +68,20 @@ jobs:
           RENK=$(swift renk.swift ekran/acilis.png)
           echo "::notice::ÜST $RENK"
           [[ "$RENK" == *KOYU ]] || { echo "::error::Koyu temada ekranın üstü açık renkte"; exit 1; }
+          for i in $(seq 1 24); do grep -aq "YOKLAMA klavye" ekran/log.txt && break; sleep 5; done
+          xcrun simctl io "$ID" screenshot ekran/klavye.png
           grep -a "YOKLAMA" ekran/log.txt | head -8 | while read -r l; do echo "::notice::$l"; done
           # Açılmadıysa, betik hatası ya da CSP engeli varsa derleme kırılsın
           grep -aq "YOKLAMA güvenli=true.*native=true tanıtım=true" ekran/log.txt || { echo "::error::Uygulama açılmadı: $(tail -c 600 ekran/log.txt | tr '\n' ' ')"; exit 1; }
           ! grep -aqE "YOKLAMA (hata|csp)" ekran/log.txt
+          python3 - <<'PY'
+          import re
+          m = re.search(r'klavye=(-?\d+) kayma=(-?\d+) alttan=(-?\d+) üstten=(-?\d+)', open('ekran/log.txt', errors='replace').read())
+          if not m or int(m[1]) < 100:
+              print('::warning::Ekran klavyesi açılmadı, pencerenin klavyeyle konumu denenemedi')
+          elif abs(int(m[3])) > 3 or int(m[4]) < 15:
+              print('::error::Klavye açıkken pencere yanlış yerde: ' + m[0]); raise SystemExit(1)
+          PY
       - uses: actions/upload-artifact@v5
         if: always()
         with: { name: ekran, path: ekran }
