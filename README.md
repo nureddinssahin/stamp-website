@@ -1,11 +1,11 @@
 # SipSync
 
-Arkadaşlarla aynı odada, üyeliksiz ve canlı su takibi. Statik site (HTML, JS, Tailwind CSS) + Supabase.
+Arkadaşlarla aynı odada, canlı su takibi. Statik site (HTML, JS, Tailwind CSS) + Supabase.
 
 ## Kurulum
 
 1. [supabase.com](https://supabase.com) üzerinde ücretsiz bir proje aç.
-2. **SQL Editor**'e `supabase/` içindeki dosyaları sırayla (`schema.sql`, `002_gunler.sql`, `003_ozellikler.sql`, `004_rozetler.sql`, `005_bildirim.sql`, `006_akilli_hatirlatma.sql`, `007_ayrilma.sql`) yapıştırıp birer kez çalıştır.
+2. **SQL Editor**'e `supabase/` içindeki dosyaları sırayla (`schema.sql`, `002_gunler.sql`, `003_ozellikler.sql`, `004_rozetler.sql`, `005_bildirim.sql`, `006_akilli_hatirlatma.sql`, `007_ayrilma.sql`, `008_hesaplar.sql`) yapıştırıp birer kez çalıştır.
    Bildirimler için **Edge Functions**'ta `bright-responder` adıyla (`kick_push` bu adı çağırır) `supabase/functions/push/index.ts` dosyasını yayınla, JWT doğrulamasını kapat
    ve fonksiyonu bir kez çağır (imza anahtarını üretir).
 3. **Realtime > Settings** altında "Allow public access" açık olsun.
@@ -24,7 +24,8 @@ npm run css    # index.html, app.js veya src/input.css'te stil değişince
 
 ## Güvenlik
 
-- Tarayıcı rastgele bir `user_token` üretir ve `localStorage`'da saklar. Veritabanında yalnızca SHA-256 özeti durur.
+- Hesap yalnızca kullanıcı adı ve şifredir. Şifre bcrypt ile, oturum anahtarı ve kurtarma kodu SHA-256 özetiyle saklanır.
+- 10 yanlış denemeden sonra hesap 15 dakika kilitlenir.
 - Tablolar RLS ile tamamen kapalıdır. Her yazma, token'ı doğrulayan bir veritabanı fonksiyonundan geçer.
 - Canlı kanal yalnızca "değişti" der, veri taşımaz. Sahte mesaj kimsenin verisini değiştiremez.
 - Oda linkini bilen herkes odayı görebilir ve katılabilir.
@@ -32,8 +33,8 @@ npm run css    # index.html, app.js veya src/input.css'te stil değişince
 ## Bilinen sınırlar
 
 - Oda, kurucusu silene kadar kalır. Bütün günler saklanır, ekranda son 30 gün görünür.
-- Kurucunun tarayıcı verisi silinirse oda yalnızca Supabase panelinden silinebilir.
-- Tarayıcı verisi silinirse token kaybolur. Kişi odaya yeni biri olarak katılır.
+- E-posta olmadığı için şifresini ve kurtarma kodunu kaybeden kişi hesabını geri alamaz.
+- Su eklenince kişinin diğer odaları en geç 30 saniyede güncellenir.
 - Telefon kilitliyken bildirim için her cihazda "Bildirimleri aç" düğmesine basılmalıdır.
-- iPhone'da bildirim için site ana ekrana eklenmelidir. Ana ekrandaki uygulama Safari'den ayrı veri tutar:
-  Ayarlar'daki kişisel linki uygulamaya yapıştırınca aynı kişi olarak devam edilir. Link gizli kimliği taşır, paylaşılmamalıdır.
+- iPhone'da bildirim için site ana ekrana eklenmelidir. Ana ekrandaki uygulama Safari'den ayrı veri tutar,
+  orada bir kez daha giriş yapılır.

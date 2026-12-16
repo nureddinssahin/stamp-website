@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>SipSync</title>
-  <meta name="description" content="Arkadaşlarınla aynı odada su takibi. Üyelik yok, link yeter.">
+  <meta name="description" content="Arkadaşlarınla aynı odada su takibi. Kim ne kadar içti anında görün.">
   <meta name="theme-color" content="#f0f9ff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#020617" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="icons/icon-192.png">
@@ -17,43 +17,51 @@
 
     <p id="message" class="my-auto text-center text-lg" role="status">Yükleniyor…</p>
 
+    <section id="auth" class="my-auto" hidden>
+      <p class="mb-3 text-lg font-bold text-sky-700 dark:text-sky-400">SipSync</p>
+      <h1 id="auth-title" class="text-4xl font-bold tracking-tight text-balance"></h1>
+      <p id="auth-text" class="mt-3 text-lg wrap-anywhere text-slate-600 dark:text-slate-300"></p>
+      <form id="auth-form" class="mt-8 space-y-5">
+        <div>
+          <label for="auth-user" class="mb-2 block font-medium">Kullanıcı adı</label>
+          <input id="auth-user" class="field" required maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false">
+        </div>
+        <div id="auth-code-box">
+          <label for="auth-code" class="mb-2 block font-medium">Kurtarma kodu</label>
+          <input id="auth-code" class="field" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false">
+        </div>
+        <div>
+          <label for="auth-pass" class="mb-2 block font-medium">Şifre</label>
+          <input id="auth-pass" class="field" type="password" required maxlength="72">
+          <p id="auth-hint" class="mt-2 text-sm text-slate-600 dark:text-slate-400">En az 8 karakter.</p>
+        </div>
+        <button id="auth-submit" class="btn btn-main w-full text-lg"></button>
+      </form>
+      <button id="auth-other" class="btn btn-soft mt-3 w-full"></button>
+      <button id="auth-forgot" class="btn mt-1 w-full">Şifremi unuttum</button>
+    </section>
+
     <section id="entry" class="my-auto" hidden>
       <p class="mb-3 text-lg font-bold text-sky-700 dark:text-sky-400">SipSync</p>
       <h1 id="entry-title" class="text-4xl font-bold tracking-tight text-balance"></h1>
       <p id="entry-text" class="mt-3 text-lg wrap-anywhere text-slate-600 dark:text-slate-300"></p>
-      <form id="entry-form" class="mt-8 space-y-5">
-        <div>
-          <label for="name" class="mb-2 block font-medium">Adın</label>
-          <input id="name" class="field" required maxlength="30" autocomplete="given-name">
-        </div>
-        <div>
-          <label for="goal" class="mb-2 block font-medium">Günlük hedefin (isteğe bağlı)</label>
-          <div class="flex gap-2">
-            <input id="goal" class="field" type="number" inputmode="decimal" step="any" placeholder="2500">
-            <select id="unit" class="field max-w-32" aria-label="Hedef birimi">
-              <option value="1">ml</option>
-              <option value="200">bardak</option>
-            </select>
-          </div>
-          <p class="mt-2 text-sm text-slate-600 dark:text-slate-400">1 bardak 200 ml sayılır. Boş bırakırsan hedefin 2500 ml olur.</p>
-        </div>
-        <button id="entry-submit" class="btn btn-main w-full text-lg"></button>
-      </form>
-      <a id="last-room" class="btn btn-soft mt-3 w-full" hidden>Son odama dön</a>
+      <div id="rooms" class="mt-8 space-y-3"></div>
+      <button id="entry-submit" class="btn btn-main mt-3 w-full text-lg"></button>
       <form id="link-form" class="mt-8">
         <label for="link" class="mb-2 block font-medium">Linkin var mı?</label>
         <div class="flex gap-2">
           <input id="link" class="field" required autocomplete="off" placeholder="Buraya yapıştır">
           <button class="btn btn-soft">Gir</button>
         </div>
-        <p class="mt-2 text-sm text-slate-600 dark:text-slate-400">Davet linkiyle odaya katılırsın. Ayarlar’daki kişisel linkinle kaldığın yerden devam edersin.</p>
+        <p class="mt-2 text-sm text-slate-600 dark:text-slate-400">Davet linkiyle odaya katılırsın.</p>
       </form>
+      <button id="home-profile" class="btn btn-soft mt-8 w-full">Profilim</button>
     </section>
 
     <section id="room" hidden>
       <header class="flex items-center justify-between gap-3">
         <div>
-          <h1 class="text-2xl font-bold tracking-tight">SipSync</h1>
+          <h1 class="text-2xl font-bold tracking-tight"><a href="#/">SipSync</a></h1>
           <p id="today" class="text-slate-600 tabular-nums dark:text-slate-300"></p>
         </div>
         <div class="flex shrink-0 gap-2">
@@ -72,7 +80,7 @@
               <h2 id="my-name" class="text-lg font-semibold wrap-anywhere"></h2>
               <p id="my-streak" class="tabular-nums"></p>
             </div>
-            <button id="edit" class="btn btn-soft">Düzenle</button>
+            <button id="edit" class="btn btn-soft">Profilim</button>
           </div>
           <div id="my-animal" class="live mx-auto mt-4 size-56"></div>
           <div class="mt-4 flex items-end justify-between gap-3">
@@ -179,10 +187,9 @@
 
   <dialog id="edit-dialog" class="card m-auto w-[calc(100%-2.5rem)] max-w-sm p-6 text-inherit backdrop:bg-slate-950/60" aria-labelledby="edit-title">
     <form id="edit-form" method="dialog" class="grid gap-4">
-      <h2 id="edit-title" class="text-2xl font-bold wrap-anywhere">Bilgilerim</h2>
       <div>
-        <label for="edit-name" class="mb-2 block font-medium">Adın</label>
-        <input id="edit-name" class="field" required maxlength="30">
+        <h2 id="edit-title" class="text-2xl font-bold wrap-anywhere"></h2>
+        <p id="edit-streak" class="mt-1 text-slate-600 tabular-nums dark:text-slate-300"></p>
       </div>
       <div>
         <label for="edit-goal" class="mb-2 block font-medium">Günlük hedefin (ml)</label>
@@ -218,7 +225,35 @@
         </div>
       </fieldset>
       <button class="btn btn-main">Kaydet</button>
+      <button id="profile-badges" type="button" class="btn btn-soft">Rozetlerim</button>
+      <div class="grid grid-cols-2 gap-3">
+        <button id="change-pass" type="button" class="btn btn-soft px-2">Şifre değiştir</button>
+        <button id="logout" type="button" class="btn btn-soft px-2">Çıkış yap</button>
+      </div>
+      <button class="btn btn-soft" value="cancel" formnovalidate>Kapat</button>
+    </form>
+  </dialog>
+
+  <dialog id="pass-dialog" class="card m-auto w-[calc(100%-2.5rem)] max-w-sm p-6 text-inherit backdrop:bg-slate-950/60" aria-labelledby="pass-title">
+    <form id="pass-form" method="dialog" class="grid gap-4">
+      <h2 id="pass-title" class="text-2xl font-bold">Şifre değiştir</h2>
+      <div>
+        <label for="new-pass" class="mb-2 block font-medium">Yeni şifren</label>
+        <input id="new-pass" class="field" type="password" required minlength="8" maxlength="72" autocomplete="new-password">
+        <p class="mt-2 text-sm text-slate-600 dark:text-slate-400">En az 8 karakter. Diğer cihazlarından çıkış yapılır, yeni bir kurtarma kodu alırsın.</p>
+      </div>
+      <button class="btn btn-main">Değiştir</button>
       <button class="btn btn-soft" value="cancel" formnovalidate>Vazgeç</button>
+    </form>
+  </dialog>
+
+  <dialog id="recovery-dialog" class="card m-auto w-[calc(100%-2.5rem)] max-w-sm p-6 text-inherit backdrop:bg-slate-950/60" aria-labelledby="recovery-title">
+    <form id="recovery-form" method="dialog" class="grid gap-4">
+      <h2 id="recovery-title" class="text-2xl font-bold">Kurtarma kodun</h2>
+      <p class="text-slate-600 dark:text-slate-300">Şifreni unutursan hesabını yalnızca bu kodla geri alabilirsin. Kod bir daha gösterilmez, şimdi bir yere kaydet.</p>
+      <p id="recovery" class="rounded-2xl bg-sky-100 p-4 text-center font-mono text-lg font-bold select-all dark:bg-slate-800"></p>
+      <button id="recovery-copy" type="button" class="btn btn-main">Kodu kopyala</button>
+      <button class="btn btn-soft">Kaydettim</button>
     </form>
   </dialog>
 
@@ -264,8 +299,7 @@
       </label>
     </div>
 
-    <button id="personal" class="btn btn-soft mt-4 w-full">Kişisel linkimi kopyala</button>
-    <p class="mt-2 text-sm text-slate-600 dark:text-slate-400">Ana ekrandaki uygulamada veya başka cihazda aynı kişi olarak devam etmek için. Kimseyle paylaşma, linki açan senin yerine geçer.</p>
+    <a href="#/" class="btn btn-soft mt-4 w-full">Odalarım</a>
     <button id="quit" class="btn mt-4 w-full text-red-700 hover:bg-red-100 dark:text-red-400 dark:hover:bg-slate-800">Odadan ayrıl</button>
     <button id="delete" class="btn w-full text-red-700 hover:bg-red-100 dark:text-red-400 dark:hover:bg-slate-900" hidden>Odayı sil</button>
     <form method="dialog" class="mt-2"><button class="btn btn-soft w-full">Kapat</button></form>
@@ -273,7 +307,7 @@
 
   <dialog id="quit-dialog" class="card m-auto w-[calc(100%-2.5rem)] max-w-sm p-6 text-inherit backdrop:bg-slate-950/60" aria-labelledby="quit-title">
     <h2 id="quit-title" class="text-2xl font-bold">Odadan ayrılıyor musun?</h2>
-    <p class="mt-2 text-slate-600 dark:text-slate-300">Önceki günlerin odada görünmeye devam eder. Bu cihazdan davet linkiyle kaldığın yerden dönebilirsin. Kurucuysan kuruculuk sıradaki kişiye geçer.</p>
+    <p class="mt-2 text-slate-600 dark:text-slate-300">Önceki günlerin odada görünmeye devam eder. Davet linkiyle kaldığın yerden dönebilirsin. Kurucuysan kuruculuk sıradaki kişiye geçer.</p>
     <form method="dialog" class="mt-6 grid gap-3">
       <button class="btn btn-soft">Vazgeç</button>
       <button id="quit-confirm" class="btn bg-red-700 text-white hover:bg-red-800">Odadan ayrıl</button>

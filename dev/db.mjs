@@ -1,24 +1,33 @@
 // Gerçek schema.sql'i bellekteki Postgres'te, Supabase'in "anon" rolüyle çalıştırır.
 import { PGlite } from '@electric-sql/pglite';
+import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 import { readFile } from 'node:fs/promises';
 
-export async function openDb() {
-  const db = await PGlite.create();
+// beforeAccounts: hesap sistemine geçişi denemek için eski şemada veri oluşturur
+export async function openDb(beforeAccounts) {
+  const db = await PGlite.create({ extensions: { pgcrypto } });
   // Supabase'in varsayılan yetkilerini taklit et: anon her şeye erişebilir, kısıtlayan schema.sql
   await db.exec(`create role anon; create role authenticated; create role service_role bypassrls;
-    create schema net; create schema cron;
+    create schema extensions; create extension pgcrypto schema extensions; create schema net; create schema cron;
     create function net.http_post(url text, timeout_milliseconds int) returns bigint language sql as 'select 1::bigint';
     create function cron.schedule(text, text, text) returns bigint language sql as 'select 1::bigint';
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-  for (const file of ['schema.sql', '002_gunler.sql', '003_ozellikler.sql', '004_rozetler.sql', '005_bildirim.sql', '006_akilli_hatirlatma.sql', '007_ayrilma.sql'])
-    await db.exec((await readFile(new URL('../supabase/' + file, import.meta.url), 'utf8'))
-      .replace(/^create extension .*$/gm, '')); // pg_net ve pg_cron yalnızca Supabase'de var
-  await db.exec('set role anon');
   const rpc = async (fn, args) => {
     if (!/^\w+$/.test(fn) || !Object.keys(args).every((k) => /^\w+$/.test(k))) throw new Error('bad_rpc');
     const named = Object.keys(args).map((k, i) => `${k} => $${i + 1}`).join(', ');
     return (await db.query(`select public.${fn}(${named}) as r`, Object.values(args))).rows[0]?.r ?? null;
   };
+  for (const file of ['schema.sql', '002_gunler.sql', '003_ozellikler.sql', '004_rozetler.sql', '005_bildirim.sql',
+    '006_akilli_hatirlatma.sql', '007_ayrilma.sql', '008_hesaplar.sql']) {
+    if (file === '008_hesaplar.sql' && beforeAccounts) {
+      await db.exec('set role anon');
+      await beforeAccounts(db, rpc);
+    }
+    await db.exec('reset role');
+    await db.exec((await readFile(new URL('../supabase/' + file, import.meta.url), 'utf8'))
+      .replace(/^create extension .*$/gm, '')); // pg_net ve pg_cron yalnızca Supabase'de var
+  }
+  await db.exec('set role anon');
   return { db, rpc };
 }
