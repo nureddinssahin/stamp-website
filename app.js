@@ -95,8 +95,8 @@ function toast(text) {
 }
 
 function show(id, message, retry = false) {
-  for (const view of ['message', 'auth', 'entry', 'room', 'history', 'profile']) $(view).hidden = view !== id;
-  $('tabs').hidden = id === 'message' || id === 'auth';
+  for (const view of ['message', 'intro', 'auth', 'entry', 'room', 'history', 'profile']) $(view).hidden = view !== id;
+  $('tabs').hidden = ['message', 'intro', 'auth'].includes(id);
   if (message) $('message-text').textContent = message;
   $('retry').hidden = !retry;
 }
@@ -291,6 +291,39 @@ async function sessionEnded() {
   toast(ERRORS.no_session);
 }
 
+// ---------- Tanıtım ----------
+
+// iPhone'da ana ekran uygulaması Safari'nin kayıtlarını görmez: oraya ekleyen kişi tanıtımı zaten izledi
+const isNew = () => !profile && !installed && !localStorage.getItem('su_user') && !localStorage.getItem('su_intro');
+const slide = () => Math.round($('slides').scrollLeft / $('slides').clientWidth);
+function showIntro() {
+  show('intro');
+  if (!$('intro-week').children.length) $('intro-week').append(...[1, 2, 3, 4, 5, 6, 0].map((dow, i) => {
+    const svg = badge(dow, i === 3 ? 'gold' : 'on');
+    svg.dataset.color = ['mavi', 'pembe', 'yesil', 'mor', 'turuncu', 'turkuaz', 'mor'][i];
+    return svg;
+  }));
+  $('slides').scrollLeft = 0;
+  showSlide();
+  showAnimal($('intro-animal'), new Date().getDay(), 0);
+  setTimeout(() => showAnimal($('intro-animal'), new Date().getDay(), 70), 500);
+}
+function showSlide() {
+  [...$('dots').children].forEach((dot, i) => dot.classList.toggle('on', i === slide()));
+  $('intro-next').textContent = slide() === $('slides').children.length - 1 ? 'Başlayalım' : 'Devam';
+}
+$('slides').onscroll = showSlide;
+$('intro-next').onclick = () => {
+  if (slide() === $('slides').children.length - 1) return endIntro();
+  $('slides').scrollTo({ left: (slide() + 1) * $('slides').clientWidth,
+    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+};
+$('intro-skip').onclick = endIntro;
+function endIntro() {
+  localStorage.setItem('su_intro', '1');
+  showAuth();
+}
+
 const AUTH = {
   register: { title: 'Hesap oluştur', submit: 'Hesap oluştur', text: 'SipSync’te arkadaşlarınla su takibi yap. E‑posta istemiyoruz.', other: 'Zaten hesabım var', to: 'login' },
   login: { title: 'Giriş yap', submit: 'Giriş yap', text: 'Odaların ve rozetlerin seni bekliyor.', other: 'Yeni hesap oluştur', to: 'register' },
@@ -374,7 +407,7 @@ function route() {
   code = location.hash.match(/^#\/room\/([\w-]+)/)?.[1] ?? null;
   if (code) history.replaceState(history.state, '', '#/room/' + code); // eski kişisel linkteki kimliği adresten siler
   loadSeq++;
-  if (!profile?.username) return showAuth();
+  if (!profile?.username) return isNew() ? showIntro() : showAuth();
   renderProfile();
   if (!code) {
     showEntry();

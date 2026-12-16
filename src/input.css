@@ -126,6 +126,31 @@ nav [data-tab="gecmis"][aria-current] path { stroke: var(--ground); }
 .pair .animal + .animal { width: 5.5rem; }
 @media (max-height: 44rem) { .pair { margin-bottom: 1rem; } .pair .animal { width: 4.5rem; } .pair .animal + .animal { width: 3.25rem; } }
 
+/* ---------- Tanıtım ---------- */
+#slides { display: flex; flex: 1; margin-inline: -1.375rem; overflow: auto hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
+#slides > li { display: flex; flex: none; flex-direction: column; justify-content: center; width: 100%; padding: .5rem 1.375rem; scroll-snap-align: center; scroll-snap-stop: always; text-align: center; }
+#slides .art { margin-bottom: 1.75rem; }
+#slides .pair .animal { width: min(10.5rem, 26vh); }
+#slides .pair .animal + .animal { width: min(7.5rem, 18vh); }
+#intro-animal { width: min(11rem, 28vh); }
+#intro-week { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; max-width: 19rem; margin-inline: auto; }
+#intro-week .badge { width: min(4rem, 11vh); }
+.fact { margin-top: 1.25rem; padding: .75rem 1rem; border-radius: 1.25rem; background: var(--panel); text-wrap: balance; }
+#dots { display: flex; justify-content: center; gap: .5rem; padding-block: 1rem; }
+#dots i { width: .5rem; height: .5rem; border-radius: 9rem; background: color-mix(in srgb, var(--ink) 25%, transparent); transition: width .2s; }
+#dots .on { width: 1.5rem; background: var(--ink); }
+@media (max-height: 38rem) {
+  #slides .art { margin-bottom: .75rem; }
+  #slides .pair .animal { width: 5.5rem; }
+  #slides .pair .animal + .animal { width: 4rem; }
+  #intro-animal { width: 6.5rem; }
+  #intro-week { gap: .375rem .75rem; }
+  #intro-week .badge { width: 3rem; }
+  #slides h2, #slides h1 { font-size: 1.5rem; }
+  #slides .fact { margin-top: .75rem; font-size: .9375rem; }
+  #dots { padding-block: .5rem; }
+}
+
 /* ---------- Alt pencereler ---------- */
 /* --keyboard: telefon klavyesinin örttüğü yükseklik (app.js) */
 dialog { position: fixed; inset: auto 0 var(--keyboard, 0px); margin: 0 auto; width: 100%; max-width: 28rem;
