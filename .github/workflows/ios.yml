@@ -14,7 +14,22 @@ on:
 permissions:
   contents: read
 jobs:
+  anahtar:
+    if: inputs.yukle
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - run: node dev/asc-check.mjs
+        env:
+          ASC_KEY: ${{ secrets.ASC_KEY }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+  # Yüklerken yeniden çalışmaz: aynı kod ios dalına itilince denenmiştir
   simulator:
+    if: ${{ !inputs.yukle }}
     runs-on: xcode-27
     timeout-minutes: 45
     steps:
@@ -48,8 +63,7 @@ jobs:
         if: always()
         with: { name: ekran, path: ekran }
   yukle:
-    if: github.event_name == 'workflow_dispatch' && inputs.yukle
-    needs: simulator
+    needs: anahtar
     runs-on: xcode-27
     timeout-minutes: 45
     steps:
@@ -66,19 +80,36 @@ jobs:
           TEAM: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           KEY="$RUNNER_TEMP/asc.p8"
-          printf '%s' "$ASC_KEY" > "$KEY"
+          printf '%s\n' "$ASC_KEY" | tr -d '\r' > "$KEY"
           trap 'rm -f "$KEY"' EXIT
-          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
-          xcodebuild archive -project ios/App/App.xcodeproj -scheme App -configuration Release \
+          TEAM=$(tr -d '[:space:]' <<< "$TEAM")
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY"
+            -authenticationKeyID "$(tr -d '[:space:]' <<< "$ASC_KEY_ID")" -authenticationKeyIssuerID "$(tr -d '[:space:]' <<< "$ASC_ISSUER_ID")")
+          run() { "$@" > xcode.log 2>&1 || { grep -a "error:" xcode.log | sort -u | head -5 | sed 's/^/::error::/'; tail -40 xcode.log; exit 1; }; }
+
+          # Geliştirme imzası kayıtlı bir iPhone ister. Onun yerine imzasız arşivlenir, yetkiler geçici imzayla eklenir,
+          # dışa aktarırken App Store imzası atılır.
+          run xcodebuild archive -project ios/App/App.xcodeproj -scheme App -configuration Release \
             -destination 'generic/platform=iOS' -archivePath build/GluBlu.xcarchive \
-            DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" "${AUTH[@]}" -quiet
-          cat > export.plist <<PLIST
+            DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" CODE_SIGNING_ALLOWED=NO
+          codesign --force --sign - --entitlements ios/App/App/App.entitlements build/GluBlu.xcarchive/Products/Applications/App.app
+
+          plist() { cat <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <plist version="1.0"><dict>
             <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>upload</string>
+            <key>destination</key><string>$1</string>
             <key>signingStyle</key><string>automatic</string>
             <key>teamID</key><string>$TEAM</string>
           </dict></plist>
           PLIST
-          xcodebuild -exportArchive -archivePath build/GluBlu.xcarchive -exportOptionsPlist export.plist -exportPath build/out "${AUTH[@]}"
+          }
+          plist export > export.plist
+          plist upload > upload.plist
+          run xcodebuild -exportArchive -archivePath build/GluBlu.xcarchive -exportOptionsPlist export.plist -exportPath build/out "${AUTH[@]}"
+          # Bildirim ve davet linki yetkileri imzada yoksa sessizce çalışmazlar: yüklemeden önce bak
+          unzip -q build/out/*.ipa -d build/ipa
+          codesign -d --entitlements - --xml build/ipa/Payload/App.app > yetki.plist 2>/dev/null
+          grep -q "aps-environment" yetki.plist && grep -q "applinks:www.stampapp.online" yetki.plist || { echo "::error::İmzada bildirim ya da davet linki yetkisi yok"; exit 1; }
+          run xcodebuild -exportArchive -archivePath build/GluBlu.xcarchive -exportOptionsPlist upload.plist -exportPath build/up "${AUTH[@]}"
+          echo "::notice::App Store Connect'e yüklendi, sürüm $GITHUB_RUN_NUMBER"
