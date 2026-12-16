@@ -235,7 +235,23 @@ function fitKeyboard() {
   style.setProperty('--pan', Math.round(scale > 1 ? 0 : offsetTop) + 'px');
   style.setProperty('--visible', Math.round(clientHeight - keyboard) + 'px');
 }
-if (window.visualViewport) visualViewport.onresize = visualViewport.onscroll = fitKeyboard;
+// iPhone kaydırmayı her zaman haber vermez: klavye açılıp kapanırken yer bir buçuk saniye boyunca her karede ölçülür
+let followUntil = 0, following = false;
+function followKeyboard() {
+  fitKeyboard();
+  followUntil = performance.now() + 1500;
+  if (following) return;
+  following = true;
+  (function step() {
+    fitKeyboard();
+    following = performance.now() < followUntil;
+    if (following) requestAnimationFrame(step);
+  })();
+}
+if (window.visualViewport) {
+  visualViewport.onresize = visualViewport.onscroll = followKeyboard;
+  for (const type of ['focusin', 'focusout']) document.addEventListener(type, followKeyboard);
+}
 
 // ---------- Hesap ----------
 
