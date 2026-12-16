@@ -39,7 +39,11 @@ async function user(name, goal = 2000) {
 }
 async function roomOf(...tokens) {
   const c = await rpc('create_room', { p_token: tokens[0] });
-  for (const t of tokens.slice(1)) await rpc('join_room', { p_code: c, p_token: t });
+  for (const t of tokens.slice(1)) {
+    // Bellekteki saat kaba: katılma sırası (kuruculuk) eşitliğe düşmesin
+    await root(`update members set created_at = created_at - interval '1 second' where room_code = '${c}'`);
+    await rpc('join_room', { p_code: c, p_token: t });
+  }
   return c;
 }
 // Bir odanın saatini bir gün ileri alır
@@ -133,7 +137,7 @@ test('su bütün odalarda ortaktır', async () => {
   assert.deepEqual([await total(r1), await total(r2)], [300, 300]);
   await rpc('undo_water', { p_code: r2, p_token: t });
   assert.equal(await total(r1), 0);
-  assert.deepEqual((await profile(t)).rooms, [{ code: r1, names: [] }, { code: r2, names: ['komsu'] }]);
+  assert.deepEqual((await profile(t)).rooms, [{ code: r1, name: null, names: [] }, { code: r2, name: null, names: ['komsu'] }]);
 });
 
 test('yanlış token ve üye id reddedilir', async () => {
@@ -151,7 +155,7 @@ test('tablolara ve iç fonksiyonlara doğrudan erişim yok', async () => {
     'select * from cheers', 'select * from push_keys', 'select * from push_subs', 'update drinks set ml = 1', 'delete from drinks',
     `insert into rooms values ('x')`, `select require_member('${code}', '${A}')`, `select require_account('${A}')`,
     `select set_password('${A}', 'abcdefgh')`, `select open_session('${A}', '${A}')`, 'select claim_push()', 'select kick_push()',
-    `select init_push_keys('a','b')`])
+    `select init_push_keys('a','b')`, `select two_weeks('${A}')`, `select last_drink('${A}')`])
     await assert.rejects(db.query(sql), /permission denied/, sql);
 });
 
@@ -300,4 +304,126 @@ test('odayı yalnızca kurucu siler, su kaydı kalır', async () => {
   await rpc('delete_room', { p_code: code, p_token: A });
   assert.equal(await room(code, A), null);
   assert.equal((await profile(A)).streak, 1);
+});
+
+test('arkadaş profili yalnızca aynı odadakine açık', async () => {
+  const P = await user('profilP', 500), Q = await user('profilQ'), X = await user('profilX');
+  const c = await roomOf(P, Q), other = await roomOf(X);
+  const id = (await room(c, P)).me;
+  await drink(c, P);
+  const friend = (t, m = id, r = c) => rpc('get_friend', { p_code: r, p_member: m, p_token: t });
+  const f = await friend(Q);
+  assert.deepEqual(Object.keys(f).sort(), ['badges', 'best', 'color', 'name', 'streak', 'week']);
+  assert.deepEqual([f.name, f.streak, f.week.length], ['profilP', 1, 14]);
+  assert.deepEqual(f.week.at(-1), { day: (await room(c, P)).today, total: 500, goal: 500 });
+  assert.deepEqual((await profile(P)).week, f.week);
+  await assert.rejects(friend(X), /not_member/);
+  await assert.rejects(friend(X, id, other), /bad_target/);
+  await rpc('leave_room', { p_code: c, p_token: P });
+  await assert.rejects(friend(Q), /bad_target/);
+  await assert.rejects(friend(P, (await room(c, Q)).me), /not_member/);
+});
+
+test('kurucu odaya ad verir ve üye çıkarır, başkası yapamaz', async () => {
+  const F = await user('kurucuF'), G = await user('uyeG'), H = await user('uyeH');
+  const c = await roomOf(F, G, H), other = await roomOf(H);
+  const rename = (t, n) => rpc('rename_room', { p_code: c, p_name: n, p_token: t });
+  const remove = (t, m) => rpc('remove_member', { p_code: c, p_member: m, p_token: t });
+  const [f, g] = (await room(c, F)).members.map((m) => m.id);
+  await rename(F, '  Bizim ev ');
+  assert.equal((await room(c, G)).name, 'Bizim ev');
+  assert.equal((await profile(G)).rooms[0].name, 'Bizim ev');
+  await assert.rejects(rename(G, 'x'), /not_founder/);
+  await assert.rejects(rename(crypto.randomUUID(), 'x'), /not_member/);
+  await assert.rejects(rename(F, 'x'.repeat(31)), /check constraint/);
+  await rename(F, ' ');
+  assert.equal((await room(c, F)).name, null);
+  await assert.rejects(remove(G, f), /not_founder/);
+  await assert.rejects(remove(F, f), /bad_target/); // kendini çıkaramaz
+  await assert.rejects(remove(F, (await room(other, H)).me), /bad_target/); // başka odanın üyesi
+  await remove(F, g);
+  assert.equal((await room(c, G)).me, null);
+  await assert.rejects(drink(c, G), /not_member/);
+  await assert.rejects(remove(F, g), /bad_target/);
+  await rpc('join_room', { p_code: c, p_token: G });
+  assert.equal((await room(c, G)).me, g);
+});
+
+test('kullanıcı adı değişir, alınmış ve geçersiz ad reddedilir', async () => {
+  const t = await user('eskiad'), o = await user('doluad');
+  const change = (n, tok = t) => rpc('change_username', { p_username: n, p_token: tok });
+  assert.equal(await change(' YeniAd '), 'YeniAd');
+  assert.equal(await change('yeniad'), 'yeniad'); // kendi adının harflerini değiştirebilir
+  assert.equal((await profile(t)).username, 'yeniad');
+  assert.equal(await login('eskiad', PASS, crypto.randomUUID()), 'bad');
+  assert.equal(await login('yeniad', PASS, crypto.randomUUID()), 'ok');
+  await assert.rejects(change('DoluAd'), /taken/);
+  for (const n of ['ab', '<b>x</b>', null]) await assert.rejects(change(n), /bad_username/);
+  await assert.rejects(change('baska', crypto.randomUUID()), /no_session/);
+  assert.equal((await profile(o)).username, 'doluad');
+});
+
+test('hesap silme: şifre şart, başkasının kaydına dokunmaz, boş oda kalmaz', async () => {
+  const S = await user('silinenS'), K = await user('kalanK');
+  const both = await roomOf(S, K), alone = await roomOf(S);
+  await drink(both, S); await drink(both, K, 300);
+  const del = (p, t = S) => rpc('delete_account', { p_password: p, p_token: t });
+  await assert.rejects(del(PASS, crypto.randomUUID()), /no_session/);
+  for (const p of ['yanlis-sifre', null]) assert.equal(await del(p), 'bad');
+  for (let i = 0; i < 8; i++) await del('yanlis');
+  assert.equal(await del(PASS), 'locked');
+  assert.equal((await profile(S)).username, 'silinenS');
+  await root(`update accounts set fails = 0 where username = 'silinenS'`);
+  assert.equal(await del(PASS), 'ok');
+  assert.equal(await profile(S), null);
+  assert.equal(await room(alone, K), null);
+  const r = await room(both, K);
+  assert.deepEqual([r.founder, r.members.map((m) => [m.name, m.total])], [true, [['kalanK', 300]]]);
+  await register('silinenS', crypto.randomUUID()); // ad yeniden alınabilir
+});
+
+test('düne su ekleme: yalnızca dünü değiştirir, seriyi onarır, geri alınır', async () => {
+  const t = await user('unutmus', 500);
+  const c = await roomOf(t);
+  const yesterday = (ml) => rpc('add_water', { p_code: c, p_token: t, p_ml: ml, p_yesterday: true });
+  assert.equal((await room(c, t)).undo, null);
+  await drink(c, t, 400);
+  await nextDay(c);
+  await root(`update drinks set created_at = created_at - interval '1 day' where account_id = (select id from accounts where username = 'unutmus')`);
+  assert.equal((await room(c, t)).undo, null); // dün eklenen dünkü su geri alınamaz
+  await rpc('update_profile', { p_goal: 900, p_color: 'mavi', p_token: t });
+  await yesterday(100);
+  let r = await room(c, t);
+  assert.deepEqual([r.members[0].total, r.members[0].streak, r.undo === r.days[0].day], [0, 1, true]);
+  assert.deepEqual([r.days[0].members[0].total, r.days[0].members[0].goal], [500, 500]); // dünkü hedef geçerli
+  await rpc('undo_water', { p_code: c, p_token: t });
+  await rpc('undo_water', { p_code: c, p_token: t });
+  r = await room(c, t);
+  assert.deepEqual([r.days[0].members[0].total, r.members[0].streak, r.undo], [400, 0, null]);
+  for (const ml of [0, 2001, null]) await assert.rejects(yesterday(ml));
+  for (let i = 0; i < 9; i++) await yesterday(2000);
+  await assert.rejects(yesterday(2000), /daily_limit/);
+});
+
+test('hedef dolunca arkadaşa bir kez bildirim gider, dürtme sayılmaz', async () => {
+  const V = await user('varanV', 500), W = await user('bekleyenW', 500);
+  const c = await roomOf(V, W);
+  await roomOf(V, W); // ikinci ortak oda ikinci bildirim doğurmaz
+  const claim = () => admin('select title, body, code from public.claim_push()');
+  await rpc('save_push', { p_code: c, p_token: W, p_endpoint: 'https://fcm.googleapis.com/fcm/send/w', p_p256dh: 'k', p_auth: 'a',
+    p_every: null, p_quiet_from: null, p_quiet_to: null });
+  await claim();
+  await drink(c, V, 400);
+  assert.deepEqual(await claim(), []);
+  await drink(c, V, 100);
+  assert.deepEqual(await claim(), [{ title: 'varanV hedefini tamamladı', body: 'Sıra sende! Herkes tamamlayınca rozet altın olur.', code: c }]);
+  assert.equal((await room(c, W)).nudge, null);
+  await rpc('undo_water', { p_code: c, p_token: V }); await drink(c, V, 100);
+  assert.deepEqual(await claim(), []);
+  await rpc('send_nudge', { p_code: c, p_token: V, p_to: (await room(c, W)).me }); // too_fast'e takılmaz
+  assert.equal((await claim())[0].title, 'varanV seni dürttü');
+  await root('delete from nudges');
+  await drink(c, W); await drink(c, V, 100);
+  await rpc('undo_water', { p_code: c, p_token: V }); await rpc('undo_water', { p_code: c, p_token: V }); await drink(c, V, 100);
+  assert.deepEqual(await claim(), []); // arkadaş zaten tamamlamış
 });

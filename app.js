@@ -6,7 +6,8 @@ const db = url && key ? supabase.createClient(url, key, { auth: { persistSession
 const ERRORS = {
   not_member: 'Bu odada kayıtlı değilsin.',
   no_room: 'Böyle bir oda yok, silinmiş olabilir.',
-  not_founder: 'Odayı yalnızca kuran kişi silebilir.',
+  not_founder: 'Bunu yalnızca odayı kuran kişi yapabilir.',
+  bad_target: 'Bu kişi artık odada değil.',
   room_full: 'Oda dolu. En fazla 20 kişi katılabilir.',
   daily_limit: 'Günlük üst sınıra ulaştın.',
   no_session: 'Önce giriş yap.',
@@ -117,6 +118,12 @@ $('auth-form').onsubmit = async (e) => {
   $('auth-submit').disabled = false;
 };
 
+for (const box of document.querySelectorAll('[data-peek]')) {
+  const input = $(box.dataset.peek);
+  box.onchange = () => { input.type = box.checked ? 'text' : 'password'; };
+  box.form.addEventListener('reset', () => { input.type = 'password'; });
+}
+
 function showRecovery(recovery) {
   $('recovery').textContent = recovery;
   $('recovery-dialog').showModal();
@@ -174,7 +181,9 @@ async function load() {
   if (!data.me) {
     if ($('entry').hidden) {
       await fetchProfile().catch(() => {}); // başka cihazda şifre değiştiyse oturum kapanmıştır
-      profile ? showEntry() : showAuth();
+      if (!profile) showAuth();
+      else if (before?.me) leave('Artık bu odada değilsin.'); // kurucu çıkardı ya da başka cihazdan ayrıldı
+      else showEntry();
     }
     return;
   }
@@ -243,6 +252,8 @@ const amount = (m) => `${m.total.toLocaleString('tr')} / ${m.goal.toLocaleString
 
 function render() {
   const me = state.members.find((m) => m.id === state.me);
+  $('room-title').textContent = state.name || 'SipSync';
+  $('name-form').hidden = !state.founder;
   $('today').textContent = dayLabel(state.today);
   $('delete').hidden = !state.founder;
   $('mine').dataset.color = me.color;
@@ -255,7 +266,7 @@ function render() {
     ? 'Rozet senin!'
     : `Hedefe ${(me.goal - me.total).toLocaleString('tr')} ml kaldı`;
   showAnimal($('my-animal'), me);
-  $('undo').disabled = me.total === 0;
+  $('undo').disabled = !state.undo;
 
   const friends = state.members.filter((m) => m !== me);
   $('alone').hidden = friends.length > 0;
@@ -268,6 +279,7 @@ function render() {
       li = $('friend').content.firstElementChild.cloneNode(true);
       li.dataset.id = m.id;
       li.querySelector('[data-nudge]').onclick = () => openNudge(m.id);
+      li.querySelector('[data-open]').onclick = () => openFriend(m.id);
       $('friends').append(li);
     }
     li.dataset.color = m.color;
@@ -285,10 +297,24 @@ function row(left, right) {
   return el;
 }
 
+// Uzun listeler kısa başlar, düğmeyle açılır
+const opened = {};
+function short(id, list, limit) {
+  const more = $(id + '-more');
+  more.hidden = list.length <= limit;
+  more.textContent = opened[id] ? 'Daha az göster' : `Tümünü göster (${list.length})`;
+  more.setAttribute('aria-expanded', Boolean(opened[id]));
+  more.onclick = () => {
+    opened[id] = !opened[id];
+    renderDays();
+  };
+  return opened[id] ? list : list.slice(0, limit);
+}
+
 function renderDays() {
   $('no-feed').hidden = state.feed.length > 0;
   $('feed').hidden = state.feed.length === 0;
-  $('feed').replaceChildren(...state.feed.map((d) => {
+  $('feed').replaceChildren(...short('feed', state.feed, 5).map((d) => {
     const el = row(`${new Date(d.at).toLocaleTimeString('tr', { hour: '2-digit', minute: '2-digit' })} ${d.name}`,
       `${d.ml.toLocaleString('tr')} ml`);
     const heart = $('heart').content.firstElementChild.cloneNode(true);
@@ -302,7 +328,7 @@ function renderDays() {
     return el;
   }));
   $('no-days').hidden = state.days.length > 0;
-  $('days').replaceChildren(...state.days.map(({ day, gold, members }) => {
+  $('days').replaceChildren(...short('days', state.days, 3).map(({ day, gold, members }) => {
     const most = Math.max(...members.map((m) => m.total));
     const li = $('day').content.firstElementChild.cloneNode(true);
     li.querySelector('h3').textContent = dayLabel(day);
@@ -336,6 +362,7 @@ function celebrate(m) {
 
 async function act(button, fn, args, done) {
   if (fn === 'add_water') drip();
+  button.closest('dialog')?.close(); // tıklanırken kapatılan düğme formu göndermez, pencere açık kalırdı
   button.disabled = true;
   try {
     await rpc(fn, { p_code: code, ...args });
@@ -363,16 +390,64 @@ function renderCup() {
 renderCup();
 $('other').onclick = () => {
   $('cup-ml').value = localStorage.getItem('su_cup') || '';
+  $('cup-day').value = 'today';
   $('cup-dialog').showModal();
 };
 $('cup-form').onsubmit = (e) => {
   if (e.submitter?.value === 'cancel') return;
   localStorage.setItem('su_cup', Number($('cup-ml').value));
   renderCup();
-  act($('other'), 'add_water', { p_ml: Number($('cup-ml').value) });
+  const ml = Number($('cup-ml').value);
+  if ($('cup-day').value === 'today') act($('other'), 'add_water', { p_ml: ml });
+  else act($('other'), 'add_water', { p_ml: ml, p_yesterday: true }, `Düne ${ml.toLocaleString('tr')} ml eklendi.`);
 };
 
-// ---------- Rozetlerim ----------
+// ---------- Rozetler ve son 7 gün (benim ya da arkadaşımın) ----------
+
+const litres = (ml) => (ml / 1000).toLocaleString('tr', { maximumFractionDigits: 1 });
+const sum = (days) => days.reduce((n, d) => n + d.total, 0);
+
+function renderWeek(days) {
+  const week = days.slice(7), before = sum(days.slice(0, 7));
+  $('week').replaceChildren(...week.map((d) => {
+    const li = $('week-day').content.firstElementChild.cloneNode(true);
+    const date = new Date(d.day + 'T12:00');
+    li.querySelector('[data-text]').textContent =
+      `${date.toLocaleDateString('tr', { weekday: 'long' })}: ${amount(d)}${d.total >= d.goal ? ', hedef tamam' : ''}`;
+    li.querySelector('[data-fill]').style.height = Math.min(percent(d), 100) + '%';
+    li.querySelector('[data-litre]').textContent = litres(d.total);
+    li.querySelector('[data-label]').textContent = date.toLocaleDateString('tr', { weekday: 'short' });
+    return li;
+  }));
+  $('week-text').textContent = `Toplam ${litres(sum(week))} litre, ${week.filter((d) => d.total >= d.goal).length} gün hedef tamam.`
+    + (before ? ` Önceki 7 günde ${litres(before)} litre.` : '');
+}
+
+let friendId = null; // null: kendi rozetlerim açık
+function openBadges(p, title, id = null) {
+  friendId = id;
+  $('badges-title').textContent = title;
+  $('badges-streak').textContent = `Seri: ${p.streak} gün, en iyi: ${p.best} gün`;
+  $('badges-help').hidden = Boolean(id);
+  $('remove').hidden = !id || !state?.founder;
+  $('badges-dialog').dataset.color = p.color;
+  renderWeek(p.week);
+  $('badge-list').replaceChildren(...[1, 2, 3, 4, 5, 6, 0].map((dow) => {
+    const { n = 0, gold = 0 } = p.badges[dow] ?? {};
+    const li = $('badge-item').content.firstElementChild.cloneNode(true);
+    li.prepend(badge(dow, gold ? 'gold' : n ? 'on' : 'off'));
+    li.querySelector('[data-name]').textContent = ANIMALS[dow].name;
+    li.querySelector('[data-count]').textContent = n ? `x${n}${gold ? `, ${gold} altın` : ''}` : 'Henüz yok';
+    return li;
+  }));
+  for (const li of document.querySelectorAll('[data-streak]')) {
+    const won = p.best >= Number(li.dataset.streak);
+    li.classList.toggle('won', won);
+    li.querySelector('[data-state]').textContent = won ? 'Kazanıldı' : `En iyi: ${p.best}`;
+  }
+  if (!$('badges-dialog').open) $('badges-dialog').showModal();
+  $('badges-dialog').scrollTop = 0;
+}
 
 $('badges').onclick = $('profile-badges').onclick = async () => {
   try {
@@ -381,22 +456,25 @@ $('badges').onclick = $('profile-badges').onclick = async () => {
     return toast(e.message);
   }
   if (!profile) return route();
-  $('badge-list').dataset.color = profile.color;
-  $('badge-list').replaceChildren(...[1, 2, 3, 4, 5, 6, 0].map((dow) => {
-    const { n = 0, gold = 0 } = profile.badges[dow] ?? {};
-    const li = $('badge-item').content.firstElementChild.cloneNode(true);
-    li.prepend(badge(dow, gold ? 'gold' : n ? 'on' : 'off'));
-    li.querySelector('[data-name]').textContent = ANIMALS[dow].name;
-    li.querySelector('[data-count]').textContent = n ? `x${n}${gold ? `, ${gold} altın` : ''}` : 'Henüz yok';
-    return li;
-  }));
-  for (const li of document.querySelectorAll('[data-streak]')) {
-    const won = profile.best >= Number(li.dataset.streak);
-    li.classList.toggle('won', won);
-    li.querySelector('[data-state]').textContent = won ? 'Kazanıldı' : `En iyi: ${profile.best}`;
-  }
-  $('badges-dialog').showModal();
+  openBadges(profile, 'Rozetlerim ve haftam');
 };
+
+async function openFriend(id) {
+  const room = code;
+  try {
+    const friend = await rpc('get_friend', { p_code: room, p_member: id });
+    if (room === code) openBadges(friend, friend.name, id);
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+$('remove').onclick = () => {
+  $('remove-title').textContent = `${$('badges-title').textContent} odadan çıkarılsın mı?`;
+  $('badges-dialog').close();
+  $('remove-dialog').showModal();
+};
+$('remove-confirm').onclick = () => act($('remove-confirm'), 'remove_member', { p_member: friendId }, 'Odadan çıkarıldı.');
 
 // ---------- Profilim ----------
 
@@ -440,15 +518,60 @@ $('pass-form').onsubmit = async (e) => {
   }
 };
 
+$('change-user').onclick = () => {
+  $('new-user').value = profile.username;
+  $('user-dialog').showModal();
+};
+$('user-form').onsubmit = async (e) => {
+  if (e.submitter?.value === 'cancel') return;
+  e.preventDefault(); // ad alınmışsa pencere açık kalsın
+  try {
+    profile.username = await rpc('change_username', { p_username: $('new-user').value });
+    localStorage.setItem('su_user', profile.username);
+    $('edit-title').textContent = profile.username;
+    $('user-dialog').close();
+    toast('Kullanıcı adın değişti.');
+    channel?.send({ type: 'broadcast', event: 'changed', payload: {} });
+    code ? load() : showEntry();
+  } catch (err) {
+    toast(err.message);
+  }
+};
+
+function signOut() {
+  localStorage.removeItem('su_token');
+  localStorage.removeItem('su_last_room');
+  history.replaceState(null, '', location.pathname);
+  location.reload();
+}
+
+$('delete-account').onclick = () => {
+  $('account-form').reset();
+  $('account-dialog').showModal();
+};
+$('account-form').onsubmit = async (e) => {
+  if (e.submitter?.value === 'cancel') return;
+  e.preventDefault();
+  $('account-confirm').disabled = true;
+  try {
+    const status = await rpc('delete_account', { p_password: $('account-pass').value });
+    if (status === 'locked') throw new Error('Çok fazla yanlış deneme oldu. 15 dakika sonra tekrar dene.');
+    if (status !== 'ok') throw new Error('Şifre yanlış.');
+    await channel?.send({ type: 'broadcast', event: 'changed', payload: {} }).catch(() => {}); // hesap silindi, yine de çık
+    localStorage.removeItem('su_user');
+    signOut();
+  } catch (err) {
+    toast(err.message);
+  }
+  $('account-confirm').disabled = false;
+};
+
 $('logout').onclick = async () => {
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
     const sub = await reg?.pushManager?.getSubscription();
     await rpc('logout', { p_endpoint: sub?.endpoint ?? null }); // bu cihaza bildirim gelmesin
-    localStorage.removeItem('su_token');
-    localStorage.removeItem('su_last_room');
-    history.replaceState(null, '', location.pathname);
-    location.reload();
+    signOut();
   } catch (e) {
     toast(e.message);
   }
@@ -473,9 +596,16 @@ $('nudge-form').onsubmit = (e) => {
     `${friend.querySelector('[data-name]').textContent} dürtüldü.`);
 };
 
-$('undo').onclick = () => act($('undo'), 'undo_water', {});
+$('undo').onclick = () => act($('undo'), 'undo_water', {}, state.undo < state.today && 'Düne eklediğin su geri alındı.');
 
-$('settings').onclick = () => $('settings-dialog').showModal();
+$('settings').onclick = () => {
+  $('room-name').value = state.name || '';
+  $('settings-dialog').showModal();
+};
+$('name-form').onsubmit = (e) => {
+  e.preventDefault();
+  act($('name-save'), 'rename_room', { p_name: $('room-name').value }, 'Odanın adı kaydedildi.');
+};
 $('delete').onclick = () => {
   $('settings-dialog').close();
   $('delete-dialog').showModal();
@@ -522,7 +652,7 @@ $('link-form').onsubmit = (e) => {
 };
 
 function showEntry() {
-  $('entry-title').textContent = code ? 'Odaya katıl' : `Merhaba ${profile.username}`;
+  $('entry-title').textContent = code ? (state?.name ? `Odaya katıl: ${state.name}` : 'Odaya katıl') : `Merhaba ${profile.username}`;
   const names = state?.members.map((m) => m.name).join(', ');
   $('entry-text').textContent = code ? (names ? `Odadakiler: ${names}` : 'Bu odada şu an kimse yok.')
     : profile.rooms.length ? 'Odalarından birine gir ya da yeni bir oda kur.'
@@ -533,7 +663,7 @@ function showEntry() {
     const a = document.createElement('a');
     a.className = 'btn btn-soft w-full';
     a.href = '#/room/' + r.code;
-    a.textContent = r.names.join(', ') || 'Yalnız olduğun oda';
+    a.textContent = r.name || r.names.join(', ') || 'Yalnız olduğun oda';
     return a;
   }));
   show('entry');

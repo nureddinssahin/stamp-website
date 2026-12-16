@@ -32,8 +32,11 @@
         </div>
         <div>
           <label for="auth-pass" class="mb-2 block font-medium">Şifre</label>
-          <input id="auth-pass" class="field" type="password" required maxlength="72">
-          <p id="auth-hint" class="mt-2 text-sm text-slate-600 dark:text-slate-400">En az 8 karakter.</p>
+          <input id="auth-pass" class="field" type="password" required maxlength="72" autocapitalize="none" spellcheck="false">
+          <label class="mt-1 flex min-h-12 items-center gap-3">
+            <input type="checkbox" data-peek="auth-pass" class="size-6 accent-sky-700 dark:accent-sky-400"> Şifreyi göster
+          </label>
+          <p id="auth-hint" class="text-sm text-slate-600 dark:text-slate-400">En az 8 karakter.</p>
         </div>
         <button id="auth-submit" class="btn btn-main w-full text-lg"></button>
       </form>
@@ -60,8 +63,8 @@
 
     <section id="room" hidden>
       <header class="flex items-center justify-between gap-3">
-        <div>
-          <h1 class="text-2xl font-bold tracking-tight"><a href="#/">SipSync</a></h1>
+        <div class="min-w-0">
+          <h1 class="text-2xl font-bold tracking-tight wrap-anywhere"><a id="room-title" href="#/"></a></h1>
           <p id="today" class="text-slate-600 tabular-nums dark:text-slate-300"></p>
         </div>
         <div class="flex shrink-0 gap-2">
@@ -100,7 +103,7 @@
         </div>
       </article>
 
-      <button id="badges" class="btn btn-soft mt-3 w-full">Rozetlerim</button>
+      <button id="badges" class="btn btn-soft mt-3 w-full">Rozetlerim ve haftam</button>
 
       <div class="mt-8 flex items-baseline justify-between gap-3">
         <h2 class="text-lg font-semibold">Odadakiler</h2>
@@ -112,21 +115,28 @@
       <h2 class="mt-8 text-lg font-semibold">Bugünün akışı</h2>
       <p id="no-feed" class="mt-2 text-slate-600 dark:text-slate-300">Bugün henüz kimse su eklemedi.</p>
       <dl id="feed" class="card mt-3 px-4 py-2"></dl>
+      <button id="feed-more" class="btn btn-soft mt-3 w-full" aria-controls="feed"></button>
 
       <h2 class="mt-8 text-lg font-semibold">Önceki günler</h2>
       <p id="no-days" class="mt-2 text-slate-600 dark:text-slate-300">Gün bitince herkesin ne kadar içtiği burada görünür.</p>
       <ul id="days" class="mt-3 space-y-3"></ul>
+      <button id="days-more" class="btn btn-soft mt-3 w-full" aria-controls="days"></button>
 
     </section>
   </main>
 
   <template id="friend">
     <li class="card flex items-center gap-4 p-4">
-      <div class="live size-16 shrink-0" data-animal></div>
-      <div class="min-w-0 flex-1">
-        <p class="truncate font-semibold" data-name></p>
-        <p class="text-sm text-slate-600 tabular-nums dark:text-slate-300" data-total></p>
-      </div>
+      <button class="flex min-w-0 flex-1 items-center gap-4 text-left" data-open>
+        <span class="live block size-16 shrink-0" data-animal></span>
+        <span class="min-w-0 flex-1">
+          <span class="flex items-center gap-1 font-semibold">
+            <span class="truncate" data-name></span>
+            <svg viewBox="0 0 24 24" class="size-4 shrink-0 fill-none stroke-current stroke-3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+          </span>
+          <span class="block text-sm text-slate-600 tabular-nums dark:text-slate-300" data-total></span>
+        </span>
+      </button>
       <button class="btn btn-soft" data-nudge>Dürt</button>
     </li>
   </template>
@@ -152,6 +162,16 @@
     </button>
   </template>
   <template id="crown"><svg viewBox="0 0 24 24" class="mb-1 ml-2 inline size-5 fill-amber-500 dark:fill-amber-400" role="img" aria-label="Günün birincisi"><path d="M3 19h18l1.5-12-6 4L12 4 7.5 11l-6-4Z"/></svg></template>
+  <template id="week-day">
+    <li class="text-center text-sm tabular-nums">
+      <span class="sr-only" data-text></span>
+      <div aria-hidden="true">
+        <div class="flex h-20 items-end overflow-hidden rounded-lg bg-slate-200 dark:bg-slate-700"><div class="w-full bg-(--bar)" data-fill></div></div>
+        <p class="mt-1 font-semibold" data-litre></p>
+        <p class="text-slate-600 dark:text-slate-300" data-label></p>
+      </div>
+    </li>
+  </template>
   <template id="badge-item">
     <li class="text-center">
       <p class="mt-1 text-sm font-semibold" data-name></p>
@@ -160,8 +180,13 @@
   </template>
 
   <dialog id="badges-dialog" class="card m-auto w-[calc(100%-2.5rem)] max-w-sm p-6 text-inherit backdrop:bg-slate-950/60" aria-labelledby="badges-title">
-    <h2 id="badges-title" class="text-2xl font-bold">Rozetlerim</h2>
-    <p class="mt-2 text-slate-600 dark:text-slate-300">Hedefini tutturduğun gün o günün hayvanını kazanırsın. Odada herkes tutturursa rozet altın olur.</p>
+    <h2 id="badges-title" class="text-2xl font-bold wrap-anywhere"></h2>
+    <p id="badges-streak" class="mt-1 text-slate-600 tabular-nums dark:text-slate-300"></p>
+    <h3 class="mt-5 font-semibold">Son 7 gün (litre)</h3>
+    <ul id="week" class="mt-3 grid grid-cols-7 gap-2"></ul>
+    <p id="week-text" class="mt-3 text-sm text-slate-600 tabular-nums dark:text-slate-300"></p>
+    <h3 class="mt-6 font-semibold">Hayvan rozetleri</h3>
+    <p id="badges-help" class="mt-1 text-sm text-slate-600 dark:text-slate-300">Hedefini tutturduğun gün o günün hayvanını kazanırsın. Odada herkes tutturursa rozet altın olur.</p>
     <ul id="badge-list" class="mt-5 grid grid-cols-3 gap-x-2 gap-y-4"></ul>
     <h3 class="mt-6 font-semibold">Seri rozetleri</h3>
     <ul class="mt-3 grid grid-cols-3 gap-2">
@@ -169,7 +194,17 @@
       <li class="streak-badge" data-streak="30"><strong>30</strong><span>gün</span><small data-state></small></li>
       <li class="streak-badge" data-streak="100"><strong>100</strong><span>gün</span><small data-state></small></li>
     </ul>
-    <form method="dialog" class="mt-6"><button class="btn btn-soft w-full">Kapat</button></form>
+    <button id="remove" class="btn mt-6 w-full text-red-700 hover:bg-red-100 dark:text-red-400 dark:hover:bg-slate-800">Odadan çıkar</button>
+    <form method="dialog" class="mt-2"><button class="btn btn-soft w-full">Kapat</button></form>
+  </dialog>
+
+  <dialog id="remove-dialog" class="card m-auto w-[calc(100%-2.5rem)] max-w-sm p-6 text-inherit backdrop:bg-slate-950/60" aria-labelledby="remove-title">
+    <h2 id="remove-title" class="text-2xl font-bold wrap-anywhere"></h2>
+    <p class="mt-2 text-slate-600 dark:text-slate-300">Önceki günleri odada görünmeye devam eder. Davet linki ondaysa yeniden katılabilir.</p>
+    <form method="dialog" class="mt-6 grid gap-3">
+      <button class="btn btn-soft">Vazgeç</button>
+      <button id="remove-confirm" class="btn bg-red-700 text-white hover:bg-red-800">Odadan çıkar</button>
+    </form>
   </dialog>
 
   <dialog id="cup-dialog" class="card m-auto w-[calc(100%-2.5rem)] max-w-sm p-6 text-inherit backdrop:bg-slate-950/60" aria-labelledby="cup-title">
@@ -179,6 +214,13 @@
         <label for="cup-ml" class="mb-2 block font-medium">Miktar (ml)</label>
         <input id="cup-ml" class="field" type="number" inputmode="numeric" min="1" max="2000" step="1" placeholder="330" required>
         <p class="mt-2 text-sm text-slate-600 dark:text-slate-400">Bu miktar bir sonraki sefer için düğme olarak kalır.</p>
+      </div>
+      <div>
+        <label for="cup-day" class="mb-2 block font-medium">Hangi gün için?</label>
+        <select id="cup-day" class="field">
+          <option value="today">Bugün</option>
+          <option value="yesterday">Dün (eklemeyi unuttum)</option>
+        </select>
       </div>
       <button class="btn btn-main">Ekle</button>
       <button class="btn btn-soft" value="cancel" formnovalidate>Vazgeç</button>
@@ -225,12 +267,43 @@
         </div>
       </fieldset>
       <button class="btn btn-main">Kaydet</button>
-      <button id="profile-badges" type="button" class="btn btn-soft">Rozetlerim</button>
+      <button id="profile-badges" type="button" class="btn btn-soft">Rozetlerim ve haftam</button>
       <div class="grid grid-cols-2 gap-3">
+        <button id="change-user" type="button" class="btn btn-soft px-2">Ad değiştir</button>
         <button id="change-pass" type="button" class="btn btn-soft px-2">Şifre değiştir</button>
         <button id="logout" type="button" class="btn btn-soft px-2">Çıkış yap</button>
+        <button id="delete-account" type="button" class="btn px-2 text-red-700 hover:bg-red-100 dark:text-red-400 dark:hover:bg-slate-800">Hesabımı sil</button>
       </div>
       <button class="btn btn-soft" value="cancel" formnovalidate>Kapat</button>
+    </form>
+  </dialog>
+
+  <dialog id="user-dialog" class="card m-auto w-[calc(100%-2.5rem)] max-w-sm p-6 text-inherit backdrop:bg-slate-950/60" aria-labelledby="user-title">
+    <form id="user-form" method="dialog" class="grid gap-4">
+      <h2 id="user-title" class="text-2xl font-bold">Adını değiştir</h2>
+      <div>
+        <label for="new-user" class="mb-2 block font-medium">Yeni kullanıcı adın</label>
+        <input id="new-user" class="field" required minlength="3" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false">
+        <p class="mt-2 text-sm text-slate-600 dark:text-slate-400">Bundan sonra bu adla giriş yaparsın. Su kayıtların ve rozetlerin kalır.</p>
+      </div>
+      <button class="btn btn-main">Değiştir</button>
+      <button class="btn btn-soft" value="cancel" formnovalidate>Vazgeç</button>
+    </form>
+  </dialog>
+
+  <dialog id="account-dialog" class="card m-auto w-[calc(100%-2.5rem)] max-w-sm p-6 text-inherit backdrop:bg-slate-950/60" aria-labelledby="account-title">
+    <form id="account-form" method="dialog" class="grid gap-4">
+      <h2 id="account-title" class="text-2xl font-bold">Hesabın silinsin mi?</h2>
+      <p class="text-slate-600 dark:text-slate-300">Su kayıtların, rozetlerin ve oda üyeliklerin kalıcı olarak silinir. Arkadaşlarının geçmişinden de çıkarsın, birlikte kazandığınız altın rozetler normale dönebilir. Geri alınamaz.</p>
+      <div>
+        <label for="account-pass" class="mb-2 block font-medium">Onaylamak için şifreni yaz</label>
+        <input id="account-pass" class="field" type="password" required maxlength="72" autocomplete="current-password" autocapitalize="none" spellcheck="false">
+        <label class="mt-1 flex min-h-12 items-center gap-3">
+          <input type="checkbox" data-peek="account-pass" class="size-6 accent-sky-700 dark:accent-sky-400"> Şifreyi göster
+        </label>
+      </div>
+      <button class="btn btn-soft" value="cancel" formnovalidate>Vazgeç</button>
+      <button id="account-confirm" class="btn bg-red-700 text-white hover:bg-red-800">Hesabımı sil</button>
     </form>
   </dialog>
 
@@ -239,8 +312,11 @@
       <h2 id="pass-title" class="text-2xl font-bold">Şifre değiştir</h2>
       <div>
         <label for="new-pass" class="mb-2 block font-medium">Yeni şifren</label>
-        <input id="new-pass" class="field" type="password" required minlength="8" maxlength="72" autocomplete="new-password">
-        <p class="mt-2 text-sm text-slate-600 dark:text-slate-400">En az 8 karakter. Diğer cihazlarından çıkış yapılır, yeni bir kurtarma kodu alırsın.</p>
+        <input id="new-pass" class="field" type="password" required minlength="8" maxlength="72" autocomplete="new-password" autocapitalize="none" spellcheck="false">
+        <label class="mt-1 flex min-h-12 items-center gap-3">
+          <input type="checkbox" data-peek="new-pass" class="size-6 accent-sky-700 dark:accent-sky-400"> Şifreyi göster
+        </label>
+        <p class="text-sm text-slate-600 dark:text-slate-400">En az 8 karakter. Diğer cihazlarından çıkış yapılır, yeni bir kurtarma kodu alırsın.</p>
       </div>
       <button class="btn btn-main">Değiştir</button>
       <button class="btn btn-soft" value="cancel" formnovalidate>Vazgeç</button>
@@ -299,6 +375,13 @@
       </label>
     </div>
 
+    <form id="name-form" class="mt-4" hidden>
+      <label for="room-name" class="mb-2 block font-medium">Odanın adı</label>
+      <div class="flex gap-2">
+        <input id="room-name" class="field min-w-0" maxlength="30" autocomplete="off" placeholder="Örneğin Ev arkadaşları">
+        <button id="name-save" class="btn btn-soft">Kaydet</button>
+      </div>
+    </form>
     <a href="#/" class="btn btn-soft mt-4 w-full">Odalarım</a>
     <button id="quit" class="btn mt-4 w-full text-red-700 hover:bg-red-100 dark:text-red-400 dark:hover:bg-slate-800">Odadan ayrıl</button>
     <button id="delete" class="btn w-full text-red-700 hover:bg-red-100 dark:text-red-400 dark:hover:bg-slate-900" hidden>Odayı sil</button>
