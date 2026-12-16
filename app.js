@@ -174,6 +174,9 @@ function render() {
 
   const friends = state.members.filter((m) => m !== me);
   $('alone').hidden = friends.length > 0;
+  for (const li of [...$('friends').children]) {
+    if (!friends.some((m) => m.id === li.dataset.id)) li.remove(); // odadan ayrılmış
+  }
   for (const m of friends) {
     let li = $('friends').querySelector(`[data-id="${m.id}"]`);
     if (!li) {
@@ -352,15 +355,21 @@ $('delete').onclick = () => {
   $('settings-dialog').close();
   $('delete-dialog').showModal();
 };
-$('delete-confirm').onclick = async () => {
+$('quit').onclick = () => {
+  $('settings-dialog').close();
+  $('quit-dialog').showModal();
+};
+async function exit(fn, text) {
   try {
-    await rpc('delete_room', { p_code: code });
+    await rpc(fn, { p_code: code });
     channel?.send({ type: 'broadcast', event: 'changed', payload: {} });
-    leave('Oda silindi.');
+    leave(text);
   } catch (e) {
     toast(e.message);
   }
-};
+}
+$('delete-confirm').onclick = () => exit('delete_room', 'Oda silindi.');
+$('quit-confirm').onclick = () => exit('leave_room', 'Odadan ayrıldın.');
 
 $('invite').onclick = async () => {
   const link = location.href;

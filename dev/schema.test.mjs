@@ -179,6 +179,39 @@ test('bildirim: doğru cihaza bir kez, sessiz saatte değil, anahtar ve adresler
     await assert.rejects(db.query(sql), /permission denied/, sql);
 });
 
+test('ayrılma: geçmiş ve altın rozet kalır, yetki biter, kuruculuk geçer, aynı kişi dönebilir', async () => {
+  const [F, G] = [crypto.randomUUID(), crypto.randomUUID()];
+  const small = { p_goal: 500, p_tz: 'Europe/Istanbul' };
+  const c4 = await rpc('create_room', { ...small, p_name: 'F', p_token: F });
+  await rpc('join_room', { ...small, p_code: c4, p_name: 'G', p_token: G });
+  const read = (t) => rpc('get_room', { p_code: c4, p_token: t });
+  const drink = (t) => rpc('add_water', { p_code: c4, p_token: t, p_ml: 500 });
+  const founderId = (await read(F)).me;
+  await drink(F); await drink(G);
+  await db.exec(`reset role; update drinks set day = day - 1;
+    update members set created_at = created_at - interval '1 day'; set role anon`);
+  await drink(F);
+  const before = await read(G);
+  assert.equal(before.days[0].gold, true);
+  await assert.rejects(rpc('leave_room', { p_code: c4, p_token: crypto.randomUUID() }), /not_member/);
+  await rpc('leave_room', { p_code: c4, p_token: F });
+
+  const after = await read(G);
+  assert.deepEqual(after.members.map((m) => m.name), ['G']);
+  assert.deepEqual(after.feed, []);
+  assert.deepEqual([after.days, after.badges], [before.days, before.badges]);
+  assert.equal(after.founder, true);
+  assert.equal((await read(F)).me, null);
+  for (const [fn, args] of [['add_water', { p_ml: 200 }], ['delete_room', {}], ['leave_room', {}]])
+    await assert.rejects(rpc(fn, { p_code: c4, p_token: F, ...args }), /not_member/);
+  await assert.rejects(rpc('send_nudge', { p_code: c4, p_token: G, p_to: founderId }), /bad_target/);
+
+  await rpc('join_room', { ...small, p_goal: 1000, p_code: c4, p_name: 'F2', p_token: F });
+  const back = await read(F);
+  assert.deepEqual([back.me, back.founder, back.members.length], [founderId, true, 2]);
+  assert.deepEqual([back.members[0].name, back.members[0].total, back.members[0].goal], ['F2', 500, 1000]);
+});
+
 test('odayı yalnızca kurucu siler', async () => {
   assert.equal((await room(A)).founder, true);
   assert.equal((await room(B)).founder, false);

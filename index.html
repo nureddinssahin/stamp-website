@@ -266,8 +266,18 @@
 
     <button id="personal" class="btn btn-soft mt-4 w-full">Kişisel linkimi kopyala</button>
     <p class="mt-2 text-sm text-slate-600 dark:text-slate-400">Ana ekrandaki uygulamada veya başka cihazda aynı kişi olarak devam etmek için. Kimseyle paylaşma, linki açan senin yerine geçer.</p>
-    <button id="delete" class="btn mt-4 w-full text-red-700 hover:bg-red-100 dark:text-red-400 dark:hover:bg-slate-900" hidden>Odayı sil</button>
+    <button id="quit" class="btn mt-4 w-full text-red-700 hover:bg-red-100 dark:text-red-400 dark:hover:bg-slate-800">Odadan ayrıl</button>
+    <button id="delete" class="btn w-full text-red-700 hover:bg-red-100 dark:text-red-400 dark:hover:bg-slate-900" hidden>Odayı sil</button>
     <form method="dialog" class="mt-2"><button class="btn btn-soft w-full">Kapat</button></form>
+  </dialog>
+
+  <dialog id="quit-dialog" class="card m-auto w-[calc(100%-2.5rem)] max-w-sm p-6 text-inherit backdrop:bg-slate-950/60" aria-labelledby="quit-title">
+    <h2 id="quit-title" class="text-2xl font-bold">Odadan ayrılıyor musun?</h2>
+    <p class="mt-2 text-slate-600 dark:text-slate-300">Önceki günlerin odada görünmeye devam eder. Bu cihazdan davet linkiyle kaldığın yerden dönebilirsin. Kurucuysan kuruculuk sıradaki kişiye geçer.</p>
+    <form method="dialog" class="mt-6 grid gap-3">
+      <button class="btn btn-soft">Vazgeç</button>
+      <button id="quit-confirm" class="btn bg-red-700 text-white hover:bg-red-800">Odadan ayrıl</button>
+    </form>
   </dialog>
 
   <dialog id="delete-dialog" class="card m-auto w-[calc(100%-2.5rem)] max-w-sm p-6 text-inherit backdrop:bg-slate-950/60" aria-labelledby="delete-title">
