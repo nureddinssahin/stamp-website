@@ -32,6 +32,7 @@
   /* data-theme: theme.js */
   [data-theme="turuncu"] { --ground: #ffdcc2; --panel: #fff6ef; --empty: #fff6ef; --quiet: #5d5078; --edge: #83769c; --tint: 48%; }
   [data-theme="mavi"] { --ground: #d2e8ff; --panel: #f6fbff; --empty: #f6fbff; --quiet: #55517a; --edge: #83769c; --tint: 48%; }
+  [data-theme="beyaz"] { --ground: #f9f9fc; --panel: #fff; --empty: #fff; --quiet: #5f5878; --edge: #83769c; --tint: 40%; }
   [data-theme="koyu"] { color-scheme: dark; --ground: #23203a; --ink: #fbf4ff; --quiet: #c5bbe0; --panel: #332e52; --empty: #3d3763; --edge: #8b81b3;
     --button: #fbf4ff; --on-button: #23203a; --danger: #ffa0b2; --on-danger: #23203a; --gold: #f7bd45; --tint: 16%; }
   body { @apply bg-ground font-sans font-medium text-ink; -webkit-tap-highlight-color: transparent; }
