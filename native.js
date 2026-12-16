@@ -1,0 +1,39 @@
+'use strict';
+// Yalnızca iPhone uygulamasına girer (dev/ios.mjs ekler), web sitesi bu dosyayı yüklemez
+{
+  const [App, PushNotifications, Share, Haptics, SystemBars] = ['App', 'PushNotifications', 'Share', 'Haptics', 'SystemBars']
+    .map((name) => Capacitor.registerPlugin(name));
+
+  window.native = {
+    site: 'https://www.stampapp.online/', // davet linki uygulaması olmayanda da açılsın
+    permission: 'default',
+    async check() {
+      const { receive } = await PushNotifications.checkPermissions();
+      this.permission = receive === 'prompt' ? 'default' : receive;
+    },
+    async request() {
+      await PushNotifications.requestPermissions();
+      await this.check();
+    },
+    // Apple'ın bu cihaza verdiği bildirim adresi. Değişebilir, her açılışta yeniden istenir.
+    endpoint() {
+      return this.address ??= new Promise((done, fail) => {
+        PushNotifications.addListener('registration', ({ value }) => done('https://api.push.apple.com/3/device/' + value));
+        PushNotifications.addListener('registrationError', ({ error }) => fail(new Error(error)));
+        PushNotifications.register();
+      }).catch((e) => {
+        this.address = null;
+        throw e;
+      });
+    },
+    share: (text, url) => Share.share({ text, url }),
+    buzz: () => Haptics.impact({ style: 'LIGHT' }),
+    bars: (dark) => SystemBars.setStyle({ style: dark ? 'DARK' : 'LIGHT' }),
+    // Dokunulan davet linki ya da bildirim: open('#/room/...')
+    onOpen(open) {
+      const room = (code) => /^[\w-]+$/.test(code ?? '') && open('#/room/' + code);
+      App.addListener('appUrlOpen', ({ url }) => room(url.match(/#\/room\/([\w-]+)/)?.[1]));
+      PushNotifications.addListener('pushNotificationActionPerformed', ({ notification }) => room(notification.data?.code));
+    },
+  };
+}

@@ -1,6 +1,7 @@
 'use strict';
 const $ = (id) => document.getElementById(id);
 const { url, key } = window.SU_CONFIG;
+const { native } = window; // iPhone uygulaması, web'de yok (native.js)
 const db = url && key ? supabase.createClient(url, key, { auth: { persistSession: false } }) : null;
 
 const ERRORS = {
@@ -294,7 +295,7 @@ async function sessionEnded() {
 // ---------- Tanıtım ----------
 
 // iPhone'da ana ekran uygulaması Safari'nin kayıtlarını görmez: oraya ekleyen kişi tanıtımı zaten izledi
-const isNew = () => !profile && !installed && !localStorage.getItem('su_user') && !localStorage.getItem('su_intro');
+const isNew = () => !profile && (native || !installed) && !localStorage.getItem('su_user') && !localStorage.getItem('su_intro');
 const slide = () => Math.round($('slides').scrollLeft / $('slides').clientWidth);
 function showIntro() {
   show('intro');
@@ -729,7 +730,10 @@ function celebrate(m) {
 }
 
 async function act(button, fn, args, done) {
-  if (fn === 'add_water') drip();
+  if (fn === 'add_water') {
+    drip();
+    native?.buzz();
+  }
   const focused = document.activeElement === button;
   if (button.form) button.closest('dialog')?.close(); // tıklanırken kapatılan düğme formu göndermez, pencere açık kalırdı
   button.disabled = true;
@@ -1055,7 +1059,7 @@ onSave($('account-form'), async () => {
 $('logout').onclick = async () => {
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
-    const sub = await reg?.pushManager?.getSubscription();
+    const sub = native ? pushOn && { endpoint: await native.endpoint() } : await reg?.pushManager?.getSubscription();
     await rpc('logout', { p_endpoint: sub?.endpoint ?? null }); // bu cihaza bildirim gelmesin
     signOut();
   } catch (e) {
@@ -1096,16 +1100,17 @@ $('delete-confirm').onclick = () => exit('delete_room', 'Oda silindi.');
 $('quit-confirm').onclick = () => exit('leave_room', 'Odadan ayrıldın.');
 
 for (const b of document.querySelectorAll('[data-invite]')) b.onclick = async () => {
-  const link = location.href;
+  const link = native ? native.site + location.hash : location.href;
   try {
-    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    if (native) await native.share('GluGlu odama katıl:', link);
+    else if (navigator.share && matchMedia('(pointer: coarse)').matches) {
       await navigator.share({ title: 'GluGlu', text: 'GluGlu odama katıl:', url: link });
     } else {
       await navigator.clipboard.writeText(link);
       toast('Davet linki kopyalandı.');
     }
   } catch (e) {
-    if (e.name !== 'AbortError') toast('Link kopyalanamadı. Adres çubuğundan kopyalayabilirsin.');
+    if (!native && e.name !== 'AbortError') toast('Link kopyalanamadı. Adres çubuğundan kopyalayabilirsin.');
   }
 };
 
@@ -1285,10 +1290,10 @@ async function remind(title, text) {
 
 // Bu cihazı sunucuya kaydeder: dürtme ve hatırlatma uygulama kapalıyken de gelir
 let pushOn = false;
+const canPush = Boolean(native || window.PushManager);
+const permission = () => (native ?? Notification).permission;
 const pushOff = () => localStorage.getItem('su_push_off') === '1'; // bu cihazda elle kapatıldı
-async function syncPush() {
-  if (!state?.me || !window.PushManager || Notification.permission !== 'granted') return;
-  const room = code;
+async function webSubscription() {
   const reg = await navigator.serviceWorker.ready;
   let sub = await reg.pushManager.getSubscription();
   if (!sub) {
@@ -1298,7 +1303,13 @@ async function syncPush() {
       userVisibleOnly: true, applicationServerKey: Uint8Array.from(raw, (c) => c.charCodeAt(0)),
     });
   }
-  const { endpoint, keys } = sub.toJSON();
+  return sub.toJSON();
+}
+async function syncPush() {
+  const room = code;
+  await native?.check();
+  if (!state?.me || !canPush || permission() !== 'granted') return;
+  const { endpoint, keys } = native ? { endpoint: await native.endpoint(), keys: { p256dh: 'apns', auth: 'apns' } } : await webSubscription();
   await rpc('save_push', {
     p_code: room, p_endpoint: endpoint, p_p256dh: keys.p256dh, p_auth: keys.auth,
     // Kapalıyken cihaz kayıtlı kalır ama bütün gün sessizdir
@@ -1316,7 +1327,7 @@ $('push').onclick = async () => {
   $('push').disabled = true;
   localStorage.setItem('su_push_off', closing ? '1' : '0');
   try {
-    if (!closing) await Notification.requestPermission();
+    if (!closing) await (native ? native.request() : Notification.requestPermission());
     await syncPush();
     if (closing || pushOn) toast(closing ? 'Bildirimler kapatıldı.' : 'Bildirimler açıldı.');
   } catch {
@@ -1330,8 +1341,8 @@ $('push').onclick = async () => {
 // İlk sudan sonra bir kez: hatırlatma başta kapalı, Profil'de kalınca kimse bulmuyor
 function offerSetup() {
   if (localStorage.getItem('su_setup') || !state?.me || $('room').hidden || document.querySelector('dialog[open]')) return;
-  const push = Boolean(window.PushManager);
-  if (push ? Notification.permission === 'denied' || pushOff() || (pushOn && Number(interval.value))
+  const push = canPush;
+  if (push ? permission() === 'denied' || pushOff() || (pushOn && Number(interval.value))
     : installed || /Android/.test(navigator.userAgent)) return;
   localStorage.setItem('su_setup', '1');
   $('setup-title').textContent = push ? 'Hatırlatayım mı?' : 'Ana ekranına ekle';
@@ -1349,14 +1360,14 @@ $('setup-on').onclick = () => {
 };
 
 function reminderNote() {
-  $('push').hidden = !window.PushManager || Notification.permission === 'denied';
+  $('push').hidden = !canPush || permission() === 'denied';
   $('push').textContent = pushOn ? 'Bildirimleri kapat' : 'Bildirimleri aç';
   $('push').classList.toggle('btn-main', !pushOn);
   $('push').classList.toggle('btn-soft', pushOn);
   $('push-value').textContent = pushOn ? 'Açık' : 'Kapalı';
   const note = pushOn ? 'Dürtme ve hatırlatma telefon kilitliyken de gelir.'
-    : !window.PushManager ? 'Bildirim için siteyi ana ekrana ekle, oradan açıp giriş yap.'
-    : Notification.permission === 'denied' ? 'Bildirim izni kapalı. Tarayıcı ayarlarından açabilirsin. Şimdilik yalnızca sayfa açıkken uyarırım.'
+    : !canPush ? 'Bildirim için siteyi ana ekrana ekle, oradan açıp giriş yap.'
+    : permission() === 'denied' ? `Bildirim izni kapalı. ${native ? 'iPhone’unun Ayarlar’ında GluGlu’ya girip' : 'Tarayıcı ayarlarından'} açabilirsin. Şimdilik yalnızca uygulama açıkken uyarırım.`
     : pushOff() ? 'Bildirimler bu cihazda kapalı. Yalnızca uygulama açıkken uyarırım.'
     : 'Telefon kilitliyken de haber verebilmem için Profil’deki Bildirimler açık olmalı.';
   for (const p of document.querySelectorAll('[data-push-note]')) p.textContent = note;
@@ -1395,19 +1406,21 @@ const refresh = () => (profile === undefined ? boot() : load());
 setInterval(() => { if (!document.hidden) refresh(); }, 30000);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
+  native?.check().then(reminderNote); // izin Ayarlar'dan değişmiş olabilir
   refresh();
   checkReminder();
 });
 
 addEventListener('online', refresh);
 
-if (navigator.serviceWorker) {
+if (navigator.serviceWorker && !native) {
   navigator.serviceWorker.register('sw.js');
   navigator.serviceWorker.onmessage = (e) => { go('#/room/' + e.data); }; // tıklanan dürtmenin odası
 }
+native?.onOpen(go);
 addEventListener('hashchange', () => { if (profile !== undefined) route(); });
 // Ana ekrandan açılınca doğrudan son odaya gir
-const installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+const installed = native || navigator.standalone || matchMedia('(display-mode: standalone)').matches;
 if (installed && lastRoom && !location.hash) history.replaceState(null, '', '#/room/' + lastRoom);
 
 for (const pair of document.querySelectorAll('.pair')) {

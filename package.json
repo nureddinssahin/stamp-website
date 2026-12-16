@@ -4,9 +4,17 @@
   "scripts": {
     "start": "node dev/server.mjs",
     "test": "node --test dev/schema.test.mjs",
+    "ios": "node dev/ios.mjs && cap sync ios",
     "css": "tailwindcss -i src/input.css -o styles.css --minify"
   },
   "devDependencies": {
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/ios": "^9.2.0",
+    "@capacitor/push-notifications": "^9.0.2",
+    "@capacitor/share": "^9.0.2",
     "@electric-sql/pglite": "^0.6.3",
     "@tailwindcss/cli": "^4.3.5",
     "tailwindcss": "^4.3.5",

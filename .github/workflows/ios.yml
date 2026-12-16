@@ -1,0 +1,90 @@
+# iPhone uygulaması. Her itişte simülatörde derlenir ve ekran görüntüsü alınır.
+# App Store Connect'e yükleme: Actions > ios > Run workflow > "yukle" işaretle.
+# Gizli ayarlar (Settings > Secrets and variables > Actions): ASC_KEY (.p8 içi), ASC_KEY_ID, ASC_ISSUER_ID, APPLE_TEAM_ID
+name: ios
+on:
+  push:
+    branches: [ios]
+  workflow_dispatch:
+    inputs:
+      yukle:
+        description: App Store Connect'e yükle
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  simulator:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run ios
+      - name: Yoklama (yalnızca bu simülatör derlemesine girer)
+        run: |
+          echo "addEventListener('error', (e) => console.log('YOKLAMA hata ' + e.message)); addEventListener('securitypolicyviolation', (e) => console.log('YOKLAMA csp ' + e.violatedDirective + ' ' + e.blockedURI)); setTimeout(() => console.log('YOKLAMA güvenli=' + isSecureContext + ' uuid=' + typeof crypto.randomUUID + ' pano=' + Boolean(navigator.clipboard) + ' native=' + Boolean(window.native) + ' tanıtım=' + !document.getElementById('intro').hidden + ' mesaj=' + document.getElementById('message-text').textContent), 12000);" >> ios/App/App/public/native.js
+      - name: Derle
+        run: |
+          xcodebuild -version
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Çalıştır ve görüntüle
+        run: |
+          ID=$(xcrun simctl list devices available -j | python3 -c "import sys,json; print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if d['name'].startswith('iPhone')][0])")
+          xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/App.app
+          mkdir -p ekran
+          xcrun simctl launch --console-pty "$ID" com.gluglu.app > ekran/log.txt 2>&1 &
+          sleep 25
+          xcrun simctl io "$ID" screenshot ekran/acilis.png
+          grep -a "YOKLAMA" ekran/log.txt | head -8 | while read -r l; do echo "::notice::$l"; done
+          cat > oku.swift <<'SWIFT'
+          import Vision
+          import AppKit
+          let r = VNRecognizeTextRequest()
+          r.recognitionLanguages = ["tr-TR", "en-US"]
+          try VNImageRequestHandler(url: URL(fileURLWithPath: CommandLine.arguments[1])).perform([r])
+          print((r.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: " | "))
+          SWIFT
+          echo "::notice::EKRAN $(swift oku.swift ekran/acilis.png)"
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: ekran, path: ekran }
+  yukle:
+    if: github.event_name == 'workflow_dispatch' && inputs.yukle
+    needs: simulator
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run ios
+      - name: Arşivle ve yükle
+        env:
+          ASC_KEY: ${{ secrets.ASC_KEY }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          KEY="$RUNNER_TEMP/asc.p8"
+          printf '%s' "$ASC_KEY" > "$KEY"
+          trap 'rm -f "$KEY"' EXIT
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          xcodebuild archive -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath build/GluGlu.xcarchive \
+            DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" "${AUTH[@]}" -quiet
+          cat > export.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$TEAM</string>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath build/GluGlu.xcarchive -exportOptionsPlist export.plist -exportPath build/out "${AUTH[@]}"
