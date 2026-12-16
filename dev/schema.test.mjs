@@ -678,11 +678,15 @@ test('engelleme: görünmez olur, dürtmesi, bildirimi ve kalbi düşer, geri al
   assert.equal((await room(c, d)).members.length, 3); // diğerleri etkilenmez
   assert.equal((await room(c, b)).members.length, 3); // engellendiğini anlamaz
   await root("update nudges set created_at = created_at - interval '2 minutes'");
-  const count = async () => (await owner('select count(*)::int n from public.nudges'))[0].n, before = await count();
+  // Engellenen fark görmez: bekleme süresi ve kötü söz uyarısı aynen çalışır, ama ne bildirim gider ne de mesaj görünür
+  await assert.rejects(nudge('amk'), /rude/);
   await nudge('tekrar');
-  assert.equal(await count(), before);
+  await assert.rejects(nudge('tekrar'), /too_fast/);
+  assert.equal((await owner('select pushed from public.nudges order by id desc limit 1'))[0].pushed, true);
+  assert.equal((await room(c, a)).nudge, null);
   await rpc('send_cheer', { p_code: c, p_token: b, p_drink: r.feed[0].id });
-  assert.deepEqual((await room(c, d)).feed.find((f) => f.id === r.feed[0].id).cheers, []);
+  const heart = async (t) => (await room(c, t)).feed.find((f) => f.id === r.feed[0].id);
+  assert.deepEqual([(await heart(b)).cheered, (await heart(a)).cheers], [true, []]);
   await block(bId, false);
   r = await room(c, a);
   assert.deepEqual([r.members.length, r.blocked], [3, []]);
@@ -692,8 +696,8 @@ test('engelleme: görünmez olur, dürtmesi, bildirimi ve kalbi düşer, geri al
 
 test('kötü söz: ad, oda adı ve mesajda reddedilir, masum sözlere takılmaz', async () => {
   const rude = async (t) => (await owner(`select public.is_rude('${t}') r`))[0].r;
-  for (const t of ['amk', 'AMK!', 'Siktir git', 'SİKTİR', 'ŞEREFSİZ', 'o.rospu orospu', 'amk_123', 'piç', 'fuck you', 'sik']) assert.equal(await rude(t), true, t);
-  for (const t of ['Daha sık iç', 'SIK SIK İÇ', 'klasik müzik', 'pic', 'I got it', 'Hadi iç artık!', 'Su molası!', 'Birlikte içelim!', 'amca', 'aminoasit', 'sıkı dur', 'şişe', 'ayse.nur', 'götür'])
+  for (const t of ['amk', 'AMK!', 'Siktir git', 'SİKTİR', 'ŞEREFSİZ', 'o.rospu orospu', 'amk_123', 'piç', 'fuck you', 'sik', 'PIÇ', 'pic\u0327', 'oç', 'sikicem', 'yarak', 'amına', 'sik sikeyim']) assert.equal(await rude(t), true, t);
+  for (const t of ['Daha sık iç', 'SIK SIK İÇ', 'klasik müzik', 'pic', 'I got it', 'Hadi iç artık!', 'Su molası!', 'Birlikte içelim!', 'amca', 'aminoasit', 'sıkı dur', 'şişe', 'ayse.nur', 'götür', 'Limon sıktırdım', 'çok şıktır', 'sıkık', 'sik sik su ic', 'Amina', 'cunta', 'öç'])
     assert.equal(await rude(t), false, t);
   await assert.rejects(register('amk_123', crypto.randomUUID()), /rude/);
   const a = await user('kibar1'), b = await user('kibar2'), c = await roomOf(a, b), r = await room(c, a);

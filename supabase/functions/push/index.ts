@@ -19,17 +19,23 @@ const base64url = (data: string | ArrayBuffer) =>
     .replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 
 // Apple anahtarı 20 dakikadan sık yenileyeni, 60 dakikadan eskisini reddeder
-let apnsJwt = { value: '', at: 0 };
-async function apnsToken() {
+// Söz saklanır: aynı anda giden bildirimler tek anahtarı paylaşsın.
+let apnsJwt: { value?: Promise<string>; at: number } = { at: 0 };
+function apnsToken() {
   const now = Math.floor(Date.now() / 1000);
-  if (now - apnsJwt.at < 2400) return apnsJwt.value;
+  if (!apnsJwt.value || now - apnsJwt.at >= 2400) {
+    apnsJwt = { value: signApns(now), at: now };
+    apnsJwt.value!.catch(() => { apnsJwt = { at: 0 }; });
+  }
+  return apnsJwt.value!;
+}
+async function signApns(now: number) {
   const der = Uint8Array.from(atob(Deno.env.get('APNS_KEY')!.replace(/-----[^-]+-----|\s/g, '')), (c) => c.charCodeAt(0));
   const key = await crypto.subtle.importKey('pkcs8', der, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
   const head = base64url(JSON.stringify({ alg: 'ES256', kid: Deno.env.get('APNS_KEY_ID') }));
   const text = `${head}.${base64url(JSON.stringify({ iss: Deno.env.get('APNS_TEAM_ID'), iat: now }))}`;
   const sign = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(text));
-  apnsJwt = { value: `${text}.${base64url(sign)}`, at: now };
-  return apnsJwt.value;
+  return `${text}.${base64url(sign)}`;
 }
 
 async function sendApns(j: Record<string, string>) {
