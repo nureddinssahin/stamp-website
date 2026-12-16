@@ -41,7 +41,7 @@ jobs:
       - run: npm run ios
       - name: Yoklama (yalnızca bu simülatör derlemesine girer)
         run: |
-          echo "addEventListener('error', (e) => console.log('YOKLAMA hata ' + e.message)); addEventListener('securitypolicyviolation', (e) => console.log('YOKLAMA csp ' + e.violatedDirective + ' ' + e.blockedURI)); setTimeout(() => console.log('YOKLAMA güvenli=' + isSecureContext + ' uuid=' + typeof crypto.randomUUID + ' pano=' + Boolean(navigator.clipboard) + ' native=' + Boolean(window.native) + ' tanıtım=' + !document.getElementById('intro').hidden + ' mesaj=' + document.getElementById('message-text').textContent), 12000); setTimeout(() => { localStorage.setItem('su_theme', 'koyu'); applyTheme(); }, 11000); setTimeout(() => { window.iz = []; const not = (e) => iz.push(e.type[0] + Math.round(visualViewport.height) + '/' + Math.round(visualViewport.offsetTop) + '/' + document.documentElement.style.getPropertyValue('--keyboard')); visualViewport.addEventListener('resize', not); visualViewport.addEventListener('scroll', not); openSheet('cup-dialog'); document.getElementById('cup-ml').focus(); }, 30000); setTimeout(() => { const v = visualViewport, d = document.getElementById('cup-dialog').getBoundingClientRect(); console.log('YOKLAMA klavye=' + Math.round(document.documentElement.clientHeight - v.height) + ' kayma=' + Math.round(v.offsetTop) + ' alttan=' + Math.round(v.offsetTop + v.height - d.bottom) + ' üstten=' + Math.round(d.top - v.offsetTop) + ' değişken=' + document.documentElement.style.getPropertyValue('--keyboard') + ' kaydırma=' + scrollY + ' boy=' + innerHeight + ' iz=' + iz.slice(0, 12).join(',')); }, 36000);" >> ios/App/App/public/native.js
+          echo "addEventListener('error', (e) => console.log('YOKLAMA hata ' + e.message)); addEventListener('securitypolicyviolation', (e) => console.log('YOKLAMA csp ' + e.violatedDirective + ' ' + e.blockedURI)); setTimeout(() => console.log('YOKLAMA güvenli=' + isSecureContext + ' uuid=' + typeof crypto.randomUUID + ' pano=' + Boolean(navigator.clipboard) + ' native=' + Boolean(window.native) + ' tanıtım=' + !document.getElementById('intro').hidden + ' mesaj=' + document.getElementById('message-text').textContent), 12000); setTimeout(() => { localStorage.setItem('su_theme', 'koyu'); applyTheme(); }, 11000); setTimeout(() => { window.iz = []; const not = (e) => iz.push(e.type[0] + Math.round(visualViewport.height) + '/' + Math.round(visualViewport.offsetTop) + '/' + document.documentElement.style.getPropertyValue('--keyboard')); visualViewport.addEventListener('resize', not); visualViewport.addEventListener('scroll', not); openSheet('cup-dialog'); document.getElementById('cup-ml').focus(); }, 30000); setTimeout(() => { const v = visualViewport, d = document.getElementById('cup-dialog').getBoundingClientRect(); console.log('YOKLAMA klavye=' + Math.round(document.documentElement.clientHeight - v.height) + ' kayma=' + Math.round(v.offsetTop) + ' alttan=' + Math.round(v.offsetTop + v.height - d.bottom) + ' üstten=' + Math.round(d.top - v.offsetTop) + ' değişken=' + document.documentElement.style.getPropertyValue('--keyboard') + ' toplam=' + document.documentElement.clientHeight + ' kaydırma=' + scrollY + ' boy=' + innerHeight + ' iz=' + iz.slice(0, 12).join(',')); }, 36000);" >> ios/App/App/public/native.js
       - name: Derle
         run: |
           xcodebuild -version
@@ -74,13 +74,31 @@ jobs:
           # Açılmadıysa, betik hatası ya da CSP engeli varsa derleme kırılsın
           grep -aq "YOKLAMA güvenli=true.*native=true tanıtım=true" ekran/log.txt || { echo "::error::Uygulama açılmadı: $(tail -c 600 ekran/log.txt | tr '\n' ' ')"; exit 1; }
           ! grep -aqE "YOKLAMA (hata|csp)" ekran/log.txt
-          python3 - <<'PY'
-          import re
-          m = re.search(r'klavye=(-?\d+) kayma=(-?\d+) alttan=(-?\d+) üstten=(-?\d+)', open('ekran/log.txt', errors='replace').read())
+          # Konum sayıyla değil görüntüyle denetlenir: iPhone kaydırınca ölçüler başka noktaya göre veriliyor
+          cat > pencere.swift <<'SWIFT'
+          import AppKit
+          let r = NSBitmapImageRep(data: try Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1])))!
+          var best = (0, 0), start = -1
+          for y in 0...r.pixelsHigh { // sol kenarda pencere rengindeki (#23203a) en uzun dilim
+              var p = [0, 0, 0, 0]
+              if y < r.pixelsHigh { r.getPixel(&p, atX: 14, y: y) }
+              let same = abs(p[0] - 35) < 5 && abs(p[1] - 32) < 5 && abs(p[2] - 58) < 5
+              if same && start < 0 { start = y }
+              if !same && start >= 0 { if y - start > best.1 - best.0 { best = (start, y) }; start = -1 }
+          }
+          print(best.0, best.1, r.pixelsHigh)
+          SWIFT
+          PIKSEL=$(swift pencere.swift ekran/klavye.png)
+          PIKSEL="$PIKSEL" python3 - <<'PY'
+          import os, re
+          m = re.search(r'klavye=(-?\d+) .*toplam=(\d+)', open('ekran/log.txt', errors='replace').read())
           if not m or int(m[1]) < 100:
-              print('::warning::Ekran klavyesi açılmadı, pencerenin klavyeyle konumu denenemedi')
-          elif abs(int(m[3])) > 3 or int(m[4]) < 15:
-              print('::error::Klavye açıkken pencere yanlış yerde: ' + m[0]); raise SystemExit(1)
+              print('::warning::Ekran klavyesi açılmadı, pencerenin klavyeyle konumu denenemedi'); raise SystemExit
+          ust, alt, boy = map(int, os.environ['PIKSEL'].split())
+          olcek = boy / int(m[2]); beklenen = (int(m[2]) - int(m[1]))
+          print(f'::notice::PENCERE üst={ust / olcek:.0f} alt={alt / olcek:.0f} klavyenin üstü={beklenen}')
+          if abs(alt / olcek - beklenen) > 6 or ust / olcek < 20 or alt - ust < 200 * olcek:
+              print('::error::Klavye açıkken pencere yanlış yerde'); raise SystemExit(1)
           PY
       - uses: actions/upload-artifact@v5
         if: always()
