@@ -39,6 +39,8 @@
   body { @apply bg-ground font-sans font-medium text-ink; -webkit-tap-highlight-color: transparent; }
   /* vw sınırı: yazı büyütülünce uzun sözcükler ortadan bölünmesin */
   h1, h2 { @apply text-[min(1.875rem,11vw)] leading-tight font-bold tracking-[-.01em] text-balance wrap-anywhere; }
+  /* iPhone'da saatin arkası: kayan yazılar altından görünmesin */
+  body::before { content: ""; position: fixed; z-index: 20; inset: 0 0 auto; height: env(safe-area-inset-top); background: var(--ground); }
   [hidden] { display: none !important; }
   button, select, summary, [type="radio"], [type="checkbox"] { cursor: pointer; touch-action: manipulation; }
   button:disabled { cursor: default; opacity: .5; }
@@ -220,7 +222,10 @@ dialog[open]::backdrop { opacity: 1; }
 /* Boş kısım: kişinin renginin açığı, zeminde kaybolmasın */
 .animal-body { fill: color-mix(in srgb, var(--water, var(--empty)) var(--tint), var(--empty)); }
 @supports not (color: color-mix(in srgb, red, red)) { .animal-body { fill: var(--empty); } } /* iOS 16.1 ve öncesi: hep dolu görünmesin */
-.ghost .animal-body { fill: var(--panel); stroke: var(--edge); stroke-width: 3; stroke-dasharray: 7 8; }
+.ghost .animal-body { fill: var(--panel); stroke: var(--edge); stroke-width: 6; stroke-dasharray: 8 9; }
+/* İç içe şekillerin çizgilerini örter, yalnızca dış çizgi kalır */
+.ghost .animal-level[data-drink="su"] { transform: none !important; }
+.ghost .animal-water { fill: var(--panel); animation: none; }
 .animal-water { fill: var(--water); }
 [data-drink="cay"] { --water: #b84d62; }
 [data-drink="kahve"] { --water: #a0714f; }
@@ -235,7 +240,7 @@ dialog[open]::backdrop { opacity: 1; }
 .animal:not([data-mood="asleep"]) .asleep, .animal:not([data-mood="awake"]) .awake, .animal:not([data-mood="happy"]) .happy { display: none; }
 .live .animal-water { animation: wave 5s linear infinite; }
 .live .animal[data-mood="happy"] { animation: hop .55s ease-in-out 3; }
-.ghost :is(.face, .animal-level) { display: none; }
+.ghost :is(.face, .animal-level:not([data-drink="su"])) { display: none; }
 [data-theme="koyu"] .animal[data-wet="false"] { --face: #fbf4ff; --shine: #23203a; }
 
 .badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr)); gap: 1rem .5rem; padding-top: 1rem; text-align: center; }

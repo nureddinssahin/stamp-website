@@ -40,7 +40,7 @@ jobs:
       - run: npm run ios
       - name: Yoklama (yalnızca bu simülatör derlemesine girer)
         run: |
-          echo "addEventListener('error', (e) => console.log('YOKLAMA hata ' + e.message)); addEventListener('securitypolicyviolation', (e) => console.log('YOKLAMA csp ' + e.violatedDirective + ' ' + e.blockedURI)); setTimeout(() => console.log('YOKLAMA güvenli=' + isSecureContext + ' uuid=' + typeof crypto.randomUUID + ' pano=' + Boolean(navigator.clipboard) + ' native=' + Boolean(window.native) + ' tanıtım=' + !document.getElementById('intro').hidden + ' mesaj=' + document.getElementById('message-text').textContent), 12000);" >> ios/App/App/public/native.js
+          echo "addEventListener('error', (e) => console.log('YOKLAMA hata ' + e.message)); addEventListener('securitypolicyviolation', (e) => console.log('YOKLAMA csp ' + e.violatedDirective + ' ' + e.blockedURI)); setTimeout(() => console.log('YOKLAMA güvenli=' + isSecureContext + ' uuid=' + typeof crypto.randomUUID + ' pano=' + Boolean(navigator.clipboard) + ' native=' + Boolean(window.native) + ' tanıtım=' + !document.getElementById('intro').hidden + ' mesaj=' + document.getElementById('message-text').textContent), 12000); setTimeout(() => { localStorage.setItem('su_theme', 'koyu'); applyTheme(); }, 11000);" >> ios/App/App/public/native.js
       - name: Derle
         run: |
           xcodebuild -version
@@ -54,7 +54,18 @@ jobs:
           mkdir -p ekran
           xcrun simctl launch --console-pty "$ID" com.glublu.app > ekran/log.txt 2>&1 &
           for i in $(seq 1 60); do grep -aq "YOKLAMA güvenli" ekran/log.txt && break; sleep 5; done
+          sleep 4
           xcrun simctl io "$ID" screenshot ekran/acilis.png
+          # Koyu temada ekranın en üstü de koyu olmalı (#23203a)
+          cat > renk.swift <<'SWIFT'
+          import AppKit
+          let r = NSBitmapImageRep(data: try Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1])))!
+          let c = [2, 60, 110, r.pixelsHigh / 5].map { y in (0..<3).map { i in var p = [0, 0, 0, 0]; r.getPixel(&p, atX: 8, y: y); return p[i] } }
+          print(c.map { $0.map(String.init).joined(separator: ",") }.joined(separator: " "), c.allSatisfy { $0.allSatisfy { $0 < 90 } } ? "KOYU" : "ACIK")
+          SWIFT
+          RENK=$(swift renk.swift ekran/acilis.png)
+          echo "::notice::ÜST $RENK"
+          [[ "$RENK" == *KOYU ]] || { echo "::error::Koyu temada ekranın üstü açık renkte"; exit 1; }
           grep -a "YOKLAMA" ekran/log.txt | head -8 | while read -r l; do echo "::notice::$l"; done
           # Açılmadıysa, betik hatası ya da CSP engeli varsa derleme kırılsın
           grep -aq "YOKLAMA güvenli=true.*native=true tanıtım=true" ekran/log.txt || { echo "::error::Uygulama açılmadı: $(tail -c 600 ekran/log.txt | tr '\n' ' ')"; exit 1; }
