@@ -23,7 +23,7 @@ export async function openDb(before = {}) {
     return (await db.query(`select public.${fn}(${named}) as r`, Object.values(args))).rows[0]?.r ?? null;
   };
   for (const file of ['schema.sql', '002_gunler.sql', '003_ozellikler.sql', '004_rozetler.sql', '005_bildirim.sql',
-    '006_akilli_hatirlatma.sql', '007_ayrilma.sql', '008_hesaplar.sql', '009_gelistirmeler.sql']) {
+    '006_akilli_hatirlatma.sql', '007_ayrilma.sql', '008_hesaplar.sql', '009_gelistirmeler.sql', '010_icecekler.sql']) {
     if (before[file]) {
       await db.exec('set role anon');
       await before[file](db, rpc);

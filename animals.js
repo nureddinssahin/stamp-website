@@ -33,7 +33,7 @@ function animalSvg(dow) {
   const t = document.createElement('template');
   t.innerHTML = `<svg class="animal" viewBox="0 0 200 200" aria-hidden="true">
     <clipPath id="${id}">${body}</clipPath><g class="animal-body">${body}</g>
-    <g clip-path="url(#${id})"><g class="animal-level"><path class="animal-water" d="M0 0Q50-9 100 0T200 0T300 0T400 0V220H0Z"/></g></g>
+    <g clip-path="url(#${id})">${['kahve', 'cay', 'su'].map((k) => `<g class="animal-level" data-drink="${k}"><path class="animal-water" d="M0 0Q50-9 100 0T200 0T300 0T400 0V220H0Z"/></g>`).join('')}</g>
     <g class="face">${detail}${cheeks.map(([x, y]) => `<ellipse class="cheek" cx="${x}" cy="${y}" rx="9" ry="6"/>`).join('')}
     ${face('asleep', (x, y) => `<path d="M${x - 7} ${y}q7 6 14 0"/>`, `<path d="M${mx - 4} ${my + 1}q4 3 8 0"/>`)}
     ${face('awake', (x, y) => `<circle class="dot" cx="${x}" cy="${y}" r="6.5"/><circle class="shine" cx="${x + 2.2}" cy="${y - 2.2}" r="2"/>`,
@@ -43,9 +43,14 @@ function animalSvg(dow) {
   return t.content.firstElementChild;
 }
 
-function fillAnimal(svg, percent) {
+// Katmanlar: altta su, üstünde çay, en üstte kahve. Her katman kendinden alttakilerin arkasında başlar.
+function fillAnimal(svg, percent, { total = 0, mix } = {}) {
   const p = Math.min(percent, 100);
   svg.dataset.mood = p >= 100 ? 'happy' : p >= 35 ? 'awake' : 'asleep';
   svg.dataset.wet = p >= 50; // su yüzü örttü mü: koyu temada boş gövdenin üstünde açık renk yüz gerekir
-  svg.querySelector('.animal-level').style.transform = `translateY(${p > 0 ? 192 - 1.92 * p : 212}px)`;
+  const { cay = 0, kahve = 0 } = mix ?? {};
+  const level = (kind, share) => { svg.querySelector(`[data-drink="${kind}"]`).style.transform = `translateY(${p * share > 0 ? 192 - 1.92 * p * share : 212}px)`; };
+  level('kahve', kahve && 1);
+  level('cay', cay && 1 - kahve / total);
+  level('su', cay + kahve ? 1 - (cay + kahve) / total : 1);
 }

@@ -91,6 +91,9 @@ test('009 yayındaki veriye dokunmaz, yenilenmemiş sayfa çalışmaya devam ede
   assert.deepEqual([before.days[0].gold, before.members.map((m) => m.total)], [true, [300, 0]]);
   const { name, undo, ...after } = await room(c, a);
   assert.deepEqual([name, undo], [null, after.today]);
+  // 010 yalnızca boş 'mix' ve 'kind' ekler
+  for (const m of before.members) m.mix = null;
+  for (const d of before.feed) d.kind = null;
   assert.deepEqual(after, before);
   const { week, rooms, ...now } = await profile(a);
   const { rooms: oldRooms, ...was } = old;
@@ -193,7 +196,7 @@ test('tablolara ve iç fonksiyonlara doğrudan erişim yok', async () => {
 });
 
 test('hesap bilgisi odaya sızmaz', async () => {
-  assert.deepEqual(Object.keys((await room(code, B)).members[0]).sort(), ['color', 'goal', 'id', 'name', 'streak', 'total']);
+  assert.deepEqual(Object.keys((await room(code, B)).members[0]).sort(), ['color', 'goal', 'id', 'mix', 'name', 'streak', 'total']);
   const raw = (await admin('select pass_hash from public.accounts where username is not null'));
   assert.ok(raw.every((r) => r.pass_hash.startsWith('$2a$10$')));
 });
@@ -628,4 +631,22 @@ test('gönderici tek komutta bir kez çağrılır, eski dürtmeler her gün sili
   const { command } = (await db.query(`select command from cron.job where name = 'sipsync-temizlik'`)).rows[0];
   await root(command.replace(/;\s*$/, ''));
   assert.deepEqual(await left(), { n: goal, goal });
+});
+
+// ---------- 010: içecekler ----------
+
+test('çay ve kahve: hedefe sayılır, odaya ayrı bildirilir, eski çağrı su yazar', async () => {
+  const a = await user('cayci'), b = await user('arkadas10');
+  const c = await roomOf(a, b);
+  const add = (p_ml, p_kind, p_yesterday = false) => rpc('add_water', { p_code: c, p_token: a, p_ml, p_yesterday, p_kind });
+  assert.equal((await room(c, b)).members[0].mix, null);
+  await drink(c, a, 500);
+  await add(100, 'cay');
+  await add(150, 'cay');
+  await add(250, 'kahve');
+  await add(700, 'kahve', true); // dünkü bugüne karışmaz
+  const r = await room(c, b);
+  assert.deepEqual([r.members[0].total, r.members[0].mix, r.members[1].mix], [1000, { cay: 250, kahve: 250 }, null]);
+  assert.deepEqual(r.feed.map((d) => [d.ml, d.kind]), [[250, 'kahve'], [150, 'cay'], [100, 'cay'], [500, null]]);
+  await assert.rejects(add(100, 'bira'), /kind/);
 });

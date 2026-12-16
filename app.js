@@ -565,13 +565,13 @@ const dayLabel = (day) => new Date(day + 'T12:00').toLocaleDateString('tr', { da
 const dowOf = (day) => new Date(day + 'T12:00').getDay();
 
 // Kutudaki hayvanı güncelle, gün değiştiyse yenisini koy
-function showAnimal(box, dow, p) {
+function showAnimal(box, dow, p, member) {
   if (box.dataset.dow !== String(dow)) {
     box.dataset.dow = dow;
     box.replaceChildren(animalSvg(dow));
     box.getBoundingClientRect(); // ilk dolum da animasyonlu olsun
   }
-  fillAnimal(box.firstElementChild, p);
+  fillAnimal(box.firstElementChild, p, member);
 }
 
 function badge(dow, kind) {
@@ -602,7 +602,7 @@ function render() {
   $('mine').dataset.color = me.color;
   $('my-ml').textContent = me.total.toLocaleString('tr');
   $('my-total').textContent = `${amount(me)}, %${done}`;
-  showAnimal($('my-animal'), dow, done);
+  showAnimal($('my-animal'), dow, done, me);
 
   const last = state.undo === state.today && state.feed.find((d) => d.mine); // akış yeniden eskiye sıralı
   $('undo').disabled = !state.undo;
@@ -629,7 +629,7 @@ function render() {
     li.querySelector('[data-amount]').textContent = m.total.toLocaleString('tr');
     li.querySelector('[data-total]').textContent = amount(m);
     li.querySelector('[data-percent]').textContent = `%${percent(m)}`;
-    showAnimal(li.querySelector('[data-animal]'), dow, percent(m));
+    showAnimal(li.querySelector('[data-animal]'), dow, percent(m), m);
   }
   renderFriend();
 
@@ -665,7 +665,7 @@ function renderDays() {
   $('feed').hidden = state.feed.length === 0;
   $('feed-count').textContent = state.feed.length ? `${state.feed.length} kayıt` : 'Henüz yok';
   $('feed').replaceChildren(...short('feed', state.feed, 5).map((d) => {
-    const el = row(d.name, ml(d.ml)), time = document.createElement('span');
+    const el = row(d.name, ml(d.ml) + ({ cay: ' çay', kahve: ' kahve' }[d.kind] ?? '')), time = document.createElement('span');
     time.className = 'block text-sm font-medium text-quiet';
     time.textContent = new Date(d.at).toLocaleTimeString('tr', { hour: '2-digit', minute: '2-digit' }) + ' ';
     el.classList.add('py-1.5');
@@ -762,6 +762,11 @@ renderCup();
 
 // Adlı bardaklar bu cihazda durur: [{ name, ml }]
 const CUPS = 3;
+// Çay ve kahve adından anlaşılır; sunucuya yalnızca onlar yazılır, kalanı sudur
+function kindOf(name) {
+  const n = name.toLocaleLowerCase('tr').replaceAll('ı', 'i');
+  return /[çc]ay/.test(n) ? { p_kind: 'cay' } : /kahve|latte|espresso|americano|cappuccino|nescafe/.test(n) ? { p_kind: 'kahve' } : {};
+}
 const cups = () => JSON.parse(localStorage.getItem('su_cups')) ?? [];
 function saveCups(list) {
   localStorage.setItem('su_cups', JSON.stringify(list));
@@ -771,11 +776,12 @@ function renderCups() {
   $('cups').hidden = !cups().length;
   $('cups').replaceChildren(...cups().map((cup) => {
     const li = $('cup-item').content.firstElementChild.cloneNode(true), [add, remove] = li.children;
+    li.dataset.drink = kindOf(cup.name).p_kind ?? 'su';
     li.querySelector('[data-name]').textContent = cup.name;
     li.querySelector('[data-ml-text]').textContent = ml(cup.ml);
     add.onclick = () => {
       const yesterday = $('cup-day').value === 'yesterday';
-      act(add, 'add_water', { p_ml: cup.ml, p_yesterday: yesterday }, yesterday && `Düne ${ml(cup.ml)} eklendi.`);
+      act(add, 'add_water', { p_ml: cup.ml, p_yesterday: yesterday, ...kindOf(cup.name) }, yesterday && `Düne ${ml(cup.ml)} eklendi.`);
     };
     remove.setAttribute('aria-label', `${cup.name} bardağını sil`);
     remove.onclick = () => {
@@ -800,7 +806,7 @@ onSave($('cup-form'), async () => {
   const name = $('cup-name').value.trim(), rest = cups().filter((c) => c.name !== name);
   if (name && rest.length >= CUPS) throw new Error(`En fazla ${CUPS} bardak olur. Önce birini sil.`);
   drip();
-  await save('add_water', { p_code: code, p_ml: ml, p_yesterday: yesterday });
+  await save('add_water', { p_code: code, p_ml: ml, p_yesterday: yesterday, ...kindOf(name) });
   if (name) saveCups([...rest, { name, ml }]);
   else {
     localStorage.setItem('su_cup', ml);
@@ -943,7 +949,7 @@ function renderFriend() {
   $('friend-title').textContent = m.name;
   $('friend-dialog').dataset.color = m.color;
   $('friend-total').textContent = `${amount(m)}, %${percent(m)}`;
-  showAnimal($('friend-animal'), dowOf(state.today), percent(m));
+  showAnimal($('friend-animal'), dowOf(state.today), percent(m), m);
   const drink = state.feed.find((d) => d.name === m.name && !d.mine), heart = $('friend-heart');
   heart.hidden = !drink;
   if (!drink) return;
