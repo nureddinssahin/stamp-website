@@ -477,11 +477,10 @@ async function loadRoom(seq) {
     for (const m of data.members) {
       const old = before.members.find((x) => x.id === m.id);
       if (old && old.total < old.goal && m.total >= m.goal) celebrate(m);
-      if (old && m.id === data.me && m.total > old.total) restartReminder(); // yeni içti, ertele
-    }
-    for (const d of data.feed) {
-      const old = before.feed.find((x) => x.id === d.id);
-      if (d.mine && old && d.cheers.length > old.cheers.length) toast(`${d.cheers.at(-1)} sana kalp gönderdi.`);
+      if (old && m.id === data.me && m.total > old.total) { // yeni içti, ertele
+        restartReminder();
+        setTimeout(offerSetup, 1500); // önce su dolsun
+      }
     }
   }
   const mine = (s) => s.members.find((m) => m.id === s.me)?.total;
@@ -490,6 +489,33 @@ async function loadRoom(seq) {
     localStorage.setItem('su_nudge_' + code, data.nudge.id);
     remind(`${data.nudge.from} seni dürttü`, data.nudge.message || 'Bir bardak su içmeye ne dersin?');
   }
+  news();
+}
+
+// Uygulama kapalıyken olanlar da görülsün diye son görülen hali cihazda durur
+function news() {
+  const texts = [], list = (names) => new Intl.ListFormat('tr').format(names);
+  const read = (key) => JSON.parse(localStorage.getItem(key));
+
+  const others = state.members.filter((m) => m.id !== state.me), known = read('su_members_' + code);
+  const arrived = known ? others.filter((m) => !known.includes(m.id)) : []; // ilk açılışta herkes yeni sayılmasın
+  localStorage.setItem('su_members_' + code, JSON.stringify(others.map((m) => m.id)));
+  if (arrived.length) texts.push(`${arrived.length > 3 ? arrived.length + ' kişi' : list(arrived.map((m) => m.name))} geldi! İlk bardak birlikte?`);
+  for (const m of arrived) {
+    const li = $('friends').querySelector(`[data-id="${m.id}"]`);
+    li.classList.add('arrive');
+    li.onanimationend = () => li.classList.remove('arrive');
+  }
+
+  const saved = read('su_hearts_' + code), seen = saved?.day === state.today ? saved.seen : [];
+  const hearts = state.feed.filter((d) => d.mine).flatMap((d) => d.cheers.map((name) => ({ id: `${d.id} ${name}`, name })))
+    .filter((h) => !seen.includes(h.id));
+  if (hearts.length) {
+    localStorage.setItem('su_hearts_' + code, JSON.stringify({ day: state.today, seen: [...seen, ...hearts.map((h) => h.id)] }));
+    const from = [...new Set(hearts.map((h) => h.name))];
+    texts.push(`${from.length > 3 ? from.length + ' kişi' : list(from)} sana ${hearts.length > 1 ? hearts.length + ' ' : ''}kalp gönderdi.`);
+  }
+  if (texts.length) toast(texts.join('\n'));
 }
 
 function leave(text) {
@@ -700,7 +726,37 @@ function renderCup() {
   $('other').textContent = saved ? '…' : 'Başka';
 }
 renderCup();
+
+// Adlı bardaklar bu cihazda durur: [{ name, ml }]
+const CUPS = 3;
+const cups = () => JSON.parse(localStorage.getItem('su_cups')) ?? [];
+function saveCups(list) {
+  localStorage.setItem('su_cups', JSON.stringify(list));
+  renderCups();
+}
+function renderCups() {
+  $('cups').hidden = !cups().length;
+  $('cups').replaceChildren(...cups().map((cup) => {
+    const li = $('cup-item').content.firstElementChild.cloneNode(true), [add, remove] = li.children;
+    li.querySelector('[data-name]').textContent = cup.name;
+    li.querySelector('[data-ml-text]').textContent = ml(cup.ml);
+    add.onclick = () => {
+      const yesterday = $('cup-day').value === 'yesterday';
+      act(add, 'add_water', { p_ml: cup.ml, p_yesterday: yesterday }, yesterday && `Düne ${ml(cup.ml)} eklendi.`);
+    };
+    remove.setAttribute('aria-label', `${cup.name} bardağını sil`);
+    remove.onclick = () => {
+      saveCups(cups().filter((c) => c.name !== cup.name));
+      $('cup-title').focus();
+    };
+    return li;
+  }));
+}
 $('other').onclick = () => {
+  renderCups();
+  $('cup-name').value = '';
+  $('cup-ml').autofocus = !cups().length; // bardak varsa klavye üstlerini örtmesin
+  $('cup-title').autofocus = cups().length > 0;
   $('cup-ml').value = localStorage.getItem('su_cup') || '';
   $('cup-day').value = 'today';
   openSheet('cup-dialog');
@@ -708,10 +764,15 @@ $('other').onclick = () => {
 
 onSave($('cup-form'), async () => {
   const ml = Number($('cup-ml').value), yesterday = $('cup-day').value === 'yesterday';
+  const name = $('cup-name').value.trim(), rest = cups().filter((c) => c.name !== name);
+  if (name && rest.length >= CUPS) throw new Error(`En fazla ${CUPS} bardak olur. Önce birini sil.`);
   drip();
   await save('add_water', { p_code: code, p_ml: ml, p_yesterday: yesterday });
-  localStorage.setItem('su_cup', ml);
-  renderCup();
+  if (name) saveCups([...rest, { name, ml }]);
+  else {
+    localStorage.setItem('su_cup', ml);
+    renderCup();
+  }
   return yesterday && `Düne ${ml.toLocaleString('tr')} ml eklendi.`;
 });
 
@@ -1195,6 +1256,27 @@ $('push').onclick = async () => {
   }
   $('push').disabled = false;
   reminderNote();
+};
+
+// İlk sudan sonra bir kez: hatırlatma başta kapalı, Profil'de kalınca kimse bulmuyor
+function offerSetup() {
+  if (localStorage.getItem('su_setup') || !state?.me || $('room').hidden || document.querySelector('dialog[open]')) return;
+  const push = Boolean(window.PushManager);
+  if (push ? Notification.permission === 'denied' || pushOff() || (pushOn && Number(interval.value))
+    : installed || /Android/.test(navigator.userAgent)) return;
+  localStorage.setItem('su_setup', '1');
+  $('setup-title').textContent = push ? 'Hatırlatayım mı?' : 'Ana ekranına ekle';
+  $('setup-remind').hidden = !push;
+  $('setup-install').hidden = push;
+  $('setup-every').value = Number(interval.value) || 60;
+  $('setup-on').textContent = pushOn ? 'Hatırlat' : 'Bildirimleri aç';
+  openSheet('setup-dialog');
+}
+$('setup-on').onclick = () => {
+  $('setup-dialog').close();
+  interval.value = $('setup-every').value;
+  $('reminder-form').onchange();
+  if (!pushOn) $('push').click();
 };
 
 function reminderNote() {

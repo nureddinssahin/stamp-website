@@ -208,6 +208,12 @@
       <p class="text-sm leading-tight whitespace-pre-line text-quiet" data-count></p>
     </li>
   </template>
+  <template id="cup-item">
+    <li class="flex items-center gap-2">
+      <button type="button" class="btn btn-soft min-w-0 flex-1 justify-between gap-3"><span class="min-w-0 wrap-anywhere" data-name></span><span class="font-medium whitespace-nowrap text-quiet" data-ml-text></span></button>
+      <button type="button" class="close" data-remove></button>
+    </li>
+  </template>
   <template id="streak-item"><li class="streak-badge"><strong></strong>gün<small class="mt-1 block text-sm" data-state></small></li></template>
 
   <dialog id="friend-dialog" aria-labelledby="friend-title">
@@ -258,13 +264,22 @@
   <dialog id="cup-dialog" aria-labelledby="cup-title">
     <form id="cup-form" class="grid gap-4">
       <div class="head">
-      <h2 id="cup-title">Ne kadar içtin?</h2>
+      <h2 id="cup-title" tabindex="-1">Ne kadar içtin?</h2>
       <button type="button" class="close" data-close aria-label="Kapat"></button>
     </div>
+      <ul id="cups" class="grid gap-2" aria-label="Bardakların"></ul>
+      <div>
+      <div class="grid grid-cols-[repeat(auto-fit,minmax(min(8rem,100%),1fr))] gap-3">
       <div>
         <label for="cup-ml" class="label">Miktar (ml)</label>
-        <input id="cup-ml" autofocus class="field" type="number" inputmode="numeric" min="1" max="2000" step="1" placeholder="330" required>
-        <p class="note mt-2">Bu miktar bir sonraki sefer için düğme olarak kalır.</p>
+        <input id="cup-ml" class="field" type="number" inputmode="numeric" min="1" max="2000" step="1" placeholder="330" required>
+      </div>
+      <div>
+        <label for="cup-name" class="label">Adı (istersen)</label>
+        <input id="cup-name" class="field" maxlength="12" autocomplete="off" placeholder="Çay" aria-describedby="cup-note">
+      </div>
+      </div>
+        <p id="cup-note" class="note mt-2">Ad verirsen bardaklarına eklenir, sonra tek dokunuşla girersin.</p>
       </div>
       <div>
         <label for="cup-day" class="label">Hangi gün için?</label>
@@ -490,6 +505,37 @@
     </div>
       <p class="note">Odadaki herkesin bütün günleri kalıcı olarak silinir. Geri alınamaz.</p>
       <button id="delete-confirm" class="btn btn-danger mt-6 w-full">Odayı sil</button>
+    </form>
+  </dialog>
+
+  <dialog id="setup-dialog" aria-labelledby="setup-title">
+    <form id="setup-form" method="dialog">
+      <div class="head">
+        <h2 id="setup-title" tabindex="-1" autofocus></h2>
+        <button type="button" class="close" data-close aria-label="Kapat"></button>
+      </div>
+      <div id="setup-remind">
+        <p class="note">Bir süre su içmezsen haber veririm. Su ekledikçe süre baştan başlar, hedefin dolunca susarım.</p>
+        <label for="setup-every" class="label mt-4">Ne sıklıkla?</label>
+        <select id="setup-every" class="field">
+          <option value="30">30 dakikada bir</option>
+          <option value="60">Saatte bir</option>
+          <option value="90">1,5 saatte bir</option>
+          <option value="120">2 saatte bir</option>
+        </select>
+        <button id="setup-on" class="btn btn-main mt-5 w-full">Bildirimleri aç</button>
+        <button type="button" class="btn mt-1 w-full text-base" data-close>Şimdi değil</button>
+        <p class="note mt-1 text-center">İstediğin zaman Profil’den değiştirirsin.</p>
+      </div>
+      <div id="setup-install">
+        <p class="note">iPhone’da hatırlatma ve dürtme bildirimi ancak ana ekrandan açınca gelir.</p>
+        <ol class="mt-4 list-decimal space-y-2 pl-6 text-lg">
+          <li>Safari’de Paylaş düğmesine dokun.</li>
+          <li>“Ana Ekrana Ekle”yi seç.</li>
+          <li>Yeni simgeden aç ve bir kez giriş yap.</li>
+        </ol>
+        <button class="btn btn-main mt-5 w-full">Tamam</button>
+      </div>
     </form>
   </dialog>
 
