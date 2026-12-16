@@ -38,18 +38,12 @@ jobs:
           xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/App.app
           mkdir -p ekran
           xcrun simctl launch --console-pty "$ID" com.glublu.app > ekran/log.txt 2>&1 &
-          sleep 25
+          for i in $(seq 1 60); do grep -aq "YOKLAMA güvenli" ekran/log.txt && break; sleep 5; done
           xcrun simctl io "$ID" screenshot ekran/acilis.png
           grep -a "YOKLAMA" ekran/log.txt | head -8 | while read -r l; do echo "::notice::$l"; done
-          cat > oku.swift <<'SWIFT'
-          import Vision
-          import AppKit
-          let r = VNRecognizeTextRequest()
-          r.recognitionLanguages = ["tr-TR", "en-US"]
-          try VNImageRequestHandler(url: URL(fileURLWithPath: CommandLine.arguments[1])).perform([r])
-          print((r.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: " | "))
-          SWIFT
-          echo "::notice::EKRAN $(swift oku.swift ekran/acilis.png)"
+          # Açılmadıysa, betik hatası ya da CSP engeli varsa derleme kırılsın
+          grep -aq "YOKLAMA güvenli=true.*native=true tanıtım=true" ekran/log.txt || { echo "::error::Uygulama açılmadı: $(tail -c 600 ekran/log.txt | tr '\n' ' ')"; exit 1; }
+          ! grep -aqE "YOKLAMA (hata|csp)" ekran/log.txt
       - uses: actions/upload-artifact@v5
         if: always()
         with: { name: ekran, path: ekran }
