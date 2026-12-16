@@ -35,5 +35,5 @@ npm run css    # index.html, app.js veya src/input.css'te stil değişince
 - Kurucunun tarayıcı verisi silinirse oda yalnızca Supabase panelinden silinebilir.
 - Tarayıcı verisi silinirse token kaybolur. Kişi odaya yeni biri olarak katılır.
 - Telefon kilitliyken bildirim için her cihazda "Bildirimleri aç" düğmesine basılmalıdır.
-- iPhone'da bildirim için site ana ekrana eklenmelidir. Ana ekrandaki uygulama Safari'den ayrı veri tutar,
-  bu yüzden önce ana ekrana ekle, sonra odaya oradan katıl.
+- iPhone'da bildirim için site ana ekrana eklenmelidir. Ana ekrandaki uygulama Safari'den ayrı veri tutar:
+  Ayarlar'daki kişisel linki uygulamaya yapıştırınca aynı kişi olarak devam edilir. Link gizli kimliği taşır, paylaşılmamalıdır.

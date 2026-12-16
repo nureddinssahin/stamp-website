@@ -40,6 +40,14 @@
         <button id="entry-submit" class="btn btn-main w-full text-lg"></button>
       </form>
       <a id="last-room" class="btn btn-soft mt-3 w-full" hidden>Son odama dön</a>
+      <form id="link-form" class="mt-8">
+        <label for="link" class="mb-2 block font-medium">Linkin var mı?</label>
+        <div class="flex gap-2">
+          <input id="link" class="field" required autocomplete="off" placeholder="Buraya yapıştır">
+          <button class="btn btn-soft">Gir</button>
+        </div>
+        <p class="mt-2 text-sm text-slate-600 dark:text-slate-400">Davet linkiyle odaya katılırsın. Ayarlar’daki kişisel linkinle kaldığın yerden devam edersin.</p>
+      </form>
     </section>
 
     <section id="room" hidden>
@@ -256,6 +264,8 @@
       </label>
     </div>
 
+    <button id="personal" class="btn btn-soft mt-4 w-full">Kişisel linkimi kopyala</button>
+    <p class="mt-2 text-sm text-slate-600 dark:text-slate-400">Ana ekrandaki uygulamada veya başka cihazda aynı kişi olarak devam etmek için. Kimseyle paylaşma, linki açan senin yerine geçer.</p>
     <button id="delete" class="btn mt-4 w-full text-red-700 hover:bg-red-100 dark:text-red-400 dark:hover:bg-slate-900" hidden>Odayı sil</button>
     <form method="dialog" class="mt-2"><button class="btn btn-soft w-full">Kapat</button></form>
   </dialog>

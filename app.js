@@ -18,6 +18,8 @@ if (!token) {
   token = crypto.randomUUID();
   localStorage.setItem('su_token', token);
 }
+// Kişisel linkle gelinen odada, o linkteki kimlik geçerli
+const tokenFor = (room) => localStorage.getItem('su_token_' + room) ?? token;
 
 let code = null;
 let state = null;
@@ -25,7 +27,7 @@ let channel = null;
 let loadSeq = 0;
 
 async function rpc(fn, args) {
-  const { data, error } = await db.rpc(fn, { ...args, p_token: token });
+  const { data, error } = await db.rpc(fn, { ...args, p_token: tokenFor(args.p_code) });
   if (error) throw new Error(ERRORS[error.message] || 'Bağlantı kurulamadı. Tekrar dene.');
   return data;
 }
@@ -51,7 +53,12 @@ function route() {
   if (channel) db.removeChannel(channel);
   channel = state = null;
   $('friends').replaceChildren();
-  code = location.hash.match(/^#\/room\/([\w-]+)$/)?.[1] ?? null;
+  const [, room, personal] = location.hash.match(/^#\/room\/([\w-]+)(?:\/([0-9a-f-]{36}))?$/) ?? [];
+  code = room ?? null;
+  if (personal) {
+    localStorage.setItem('su_token_' + room, personal);
+    history.replaceState(null, '', '#/room/' + room); // gizli kimlik adres çubuğunda kalmasın
+  }
   loadSeq++;
   if (!db) return show('message', 'Kurulum eksik: config.js içine Supabase bilgilerini yaz.');
   if (!code) return showEntry();
@@ -369,7 +376,25 @@ $('invite').onclick = async () => {
   }
 };
 
+$('personal').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(`${location.origin}${location.pathname}#/room/${code}/${tokenFor(code)}`);
+    toast('Kişisel linkin kopyalandı.');
+  } catch {
+    toast('Link kopyalanamadı. Tekrar dene.');
+  }
+};
+
 // ---------- Oda kur / katıl ----------
+
+$('link-form').onsubmit = (e) => {
+  e.preventDefault();
+  const hash = $('link').value.match(/#\/room\/[\w-]+(\/[0-9a-f-]{36})?/)?.[0];
+  if (!hash) return toast('Bu bir SipSync linki değil.');
+  $('link').value = '';
+  if (hash === location.hash) return toast('Zaten bu odanın katılma sayfasındasın.');
+  location.hash = hash;
+};
 
 function showEntry() {
   $('entry-title').textContent = code ? 'Odaya katıl' : 'Suyu birlikte için';
@@ -524,7 +549,7 @@ $('push').onclick = async () => {
 function reminderNote() {
   $('push').hidden = pushOn || !window.PushManager || Notification.permission === 'denied';
   $('reminder-note').textContent = pushOn ? 'Dürtme ve hatırlatma telefon kilitliyken de gelir.'
-    : !window.PushManager ? 'Bildirim için siteyi ana ekrana ekle ve oradan aç. Şimdilik yalnızca sayfa açıkken uyarırım.'
+    : !window.PushManager ? 'Bildirim için aşağıdan kişisel linkini kopyala, siteyi ana ekrana ekle ve linki açılan uygulamaya yapıştır.'
     : Notification.permission === 'denied' ? 'Bildirim izni kapalı. Tarayıcı ayarlarından açabilirsin. Şimdilik yalnızca sayfa açıkken uyarırım.'
     : 'Telefon kilitliyken de haber vermem için bildirimleri aç.';
 }
@@ -560,4 +585,8 @@ document.addEventListener('visibilitychange', () => {
 
 navigator.serviceWorker?.register('sw.js');
 addEventListener('hashchange', route);
+// Ana ekrandan açılınca doğrudan son odaya gir
+const installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+const lastRoom = localStorage.getItem('su_last_room');
+if (installed && lastRoom && !location.hash) history.replaceState(null, '', '#/room/' + lastRoom);
 route();
