@@ -905,7 +905,7 @@ async function remind(title, text) {
   if (!$('alert').open) $('alert').showModal();
   if (isQuiet()) return; // gece gelen dürtme sessizce ekranda bekler
   beep();
-  if (!pushOn && !document.hasFocus() && window.Notification?.permission === 'granted') {
+  if (!pushOn && !pushOff() && !document.hasFocus() && window.Notification?.permission === 'granted') {
     // Android'de new Notification() çalışmaz, service worker şart
     const reg = await navigator.serviceWorker.ready;
     reg.showNotification(title, { body: text, icon: 'icons/icon-192.png', tag: 'su', renotify: true });
@@ -914,6 +914,7 @@ async function remind(title, text) {
 
 // Bu cihazı sunucuya kaydeder: dürtme ve hatırlatma uygulama kapalıyken de gelir
 let pushOn = false;
+const pushOff = () => localStorage.getItem('su_push_off') === '1'; // bu cihazda elle kapatıldı
 async function syncPush() {
   if (!state?.me || !window.PushManager || Notification.permission !== 'granted') return;
   const room = code;
@@ -929,32 +930,40 @@ async function syncPush() {
   const { endpoint, keys } = sub.toJSON();
   await rpc('save_push', {
     p_code: room, p_endpoint: endpoint, p_p256dh: keys.p256dh, p_auth: keys.auth,
-    p_every: Number($('interval').value) || null,
-    p_quiet_from: $('quiet').checked ? $('quiet-from').value : null,
-    p_quiet_to: $('quiet').checked ? $('quiet-to').value : null,
+    // Kapalıyken cihaz kayıtlı kalır ama bütün gün sessizdir
+    p_every: pushOff() ? null : Number($('interval').value) || null,
+    p_quiet_from: pushOff() ? '00:00' : $('quiet').checked ? $('quiet-from').value : null,
+    p_quiet_to: pushOff() ? '24:00' : $('quiet').checked ? $('quiet-to').value : null,
   });
-  pushOn = true;
+  pushOn = !pushOff();
   reminderNote();
 }
 
 $('push').onclick = async () => {
+  const closing = pushOn;
   $('push').disabled = true;
+  localStorage.setItem('su_push_off', closing ? '1' : '0');
   try {
-    await Notification.requestPermission();
+    if (!closing) await Notification.requestPermission();
     await syncPush();
-    if (pushOn) toast('Bildirimler açıldı.');
+    if (closing || pushOn) toast(closing ? 'Bildirimler kapatıldı.' : 'Bildirimler açıldı.');
   } catch {
-    toast('Bildirimler açılamadı. Tekrar dene.');
+    localStorage.setItem('su_push_off', closing ? '0' : '1');
+    toast(`Bildirimler ${closing ? 'kapatılamadı' : 'açılamadı'}. Tekrar dene.`);
   }
   $('push').disabled = false;
   reminderNote();
 };
 
 function reminderNote() {
-  $('push').hidden = pushOn || !window.PushManager || Notification.permission === 'denied';
+  $('push').hidden = !window.PushManager || Notification.permission === 'denied';
+  $('push').textContent = pushOn ? 'Bildirimleri kapat' : 'Bildirimleri aç';
+  $('push').classList.toggle('btn-main', !pushOn);
+  $('push').classList.toggle('btn-soft', pushOn);
   $('reminder-note').textContent = pushOn ? 'Dürtme ve hatırlatma telefon kilitliyken de gelir.'
     : !window.PushManager ? 'Bildirim için siteyi ana ekrana ekle, oradan açıp giriş yap.'
     : Notification.permission === 'denied' ? 'Bildirim izni kapalı. Tarayıcı ayarlarından açabilirsin. Şimdilik yalnızca sayfa açıkken uyarırım.'
+    : pushOff() ? 'Bildirimler bu cihazda kapalı. Yalnızca uygulama açıkken uyarırım.'
     : 'Telefon kilitliyken de haber vermem için bildirimleri aç.';
 }
 

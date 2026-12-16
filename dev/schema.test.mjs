@@ -293,6 +293,10 @@ test('bildirim: doğru cihaza bir kez, sessiz saatte ve hedef dolunca değil', a
   await rpc('save_push', { ...sub, p_quiet_from: '00:00', p_quiet_to: '23:59:59' });
   await due(); await nudge();
   assert.deepEqual(await claim(), []);
+  await rpc('save_push', { ...sub, p_every: null, p_quiet_from: '00:00', p_quiet_to: '24:00' }); // elle kapatılmış cihaz
+  await nudge();
+  assert.deepEqual(await claim(), []);
+  assert.equal((await admin(`select public.is_quiet('00:00', '24:00', 'Europe/Istanbul') q`))[0].q, true);
   await rpc('save_push', { ...sub, p_token: P }); // cihazda başka hesap: eskisine artık gitmez
   assert.equal((await admin(`select count(*)::int n from public.push_subs where endpoint = '${sub.p_endpoint}'`))[0].n, 1);
   await rpc('logout', { p_endpoint: sub.p_endpoint, p_token: P });
