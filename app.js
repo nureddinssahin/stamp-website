@@ -881,10 +881,9 @@ function renderProfile() {
   $('my-streak').textContent = streakText(profile) || 'Hedefini tutturduğun gün seri başlar.';
   if (!coloring) $('color-form').elements.color.value = profile.color;
   $('goal-value').textContent = ml(profile.goal);
-  const others = profile.rooms.filter((r) => r.code !== code);
   $('rooms-count').textContent = `${profile.rooms.length} oda`;
-  $('no-rooms').hidden = others.length > 0;
-  $('other-rooms').replaceChildren(...others.map(roomLink));
+  $('no-rooms').hidden = profile.rooms.length > 0;
+  $('other-rooms').replaceChildren(...[...profile.rooms].sort((a, b) => (b.code === code) - (a.code === code)).map(roomCard));
 }
 
 async function refreshProfile() {
@@ -1121,15 +1120,45 @@ $('link-form').onsubmit = (e) => {
   go(hash);
 };
 
-function roomLink(r) {
-  const a = document.createElement('a'), name = document.createElement('span');
-  a.className = 'btn btn-soft w-full';
-  a.href = '#/room/' + r.code;
-  name.className = 'line-clamp-2 wrap-anywhere';
-  name.textContent = r.name || (r.names.length ? `Oda: ${r.names.join(', ')}` : 'Yalnız olduğun oda');
-  a.append(name);
-  return a;
+function roomCard(r) {
+  const card = $('room-card').content.firstElementChild.cloneNode(true), names = new Intl.ListFormat('tr').format(r.names);
+  const here = r.code === code;
+  if (!here) card.href = '#/room/' + r.code;
+  card.dataset.room = r.code;
+  card.querySelector('[data-here]').hidden = !here;
+  card.querySelector('[data-name]').textContent = r.name || (names ? `${names} ile` : 'Yalnız olduğun oda');
+  card.querySelector('[data-names]').textContent = r.name ? (names ? `Sen, ${r.names.join(', ')}` : 'Şimdilik yalnızsın') : '';
+  drawRoom(card);
+  return card;
 }
+
+// Kartlar adlarla hemen görünür, hayvanlar odaların bugünkü hali gelince çizilir
+const roomState = {};
+function drawRoom(card) {
+  const room = roomState[card.dataset.room];
+  if (!room) return;
+  const shown = room.members.slice(0, room.members.length > 6 ? 5 : 6).map((m) => {
+    const box = document.createElement('span');
+    box.className = 'block w-11';
+    box.dataset.color = m.color;
+    showAnimal(box, dowOf(room.today), percent(m), m);
+    return box;
+  });
+  const more = room.members.length - shown.length;
+  card.querySelector('[data-animals]').replaceChildren(...shown, more ? `+${more}` : '');
+  card.querySelector('[data-streak]').textContent = room.streak ? `Ortak seri ${room.streak} gün` : '';
+}
+function loadRooms() {
+  // shortcut: her oda için ayrı istek, ilk 8 oda. Kişi başı oda sayısı artarsa get_profile'a ekle
+  for (const { code: id } of profile.rooms.slice(0, 8)) {
+    rpc('get_room', { p_code: id }).then((room) => {
+      if (!room?.me) return;
+      roomState[id] = room;
+      for (const card of document.querySelectorAll('[data-room]')) if (card.dataset.room === id) drawRoom(card);
+    }, () => {}); // gelmezse kart yalnızca adlarla kalır
+  }
+}
+document.querySelector('[data-open="rooms-dialog"]').addEventListener('click', loadRooms);
 
 function showEntry() {
   $('entry-title').textContent = code ? (state?.name ? `Odaya katıl: ${state.name}` : 'Odaya katıl') : `Merhaba ${profile.username}`;
@@ -1139,7 +1168,8 @@ function showEntry() {
     : 'Bir oda kur, linkini arkadaşına gönder. Kimin ne kadar su içtiğini anında görün. Tek başına da kullanabilirsin.';
   $('entry-submit').textContent = code ? 'Katıl' : 'Yeni oda kur';
   $('rooms').hidden = $('link-form').hidden = Boolean(code);
-  $('rooms').replaceChildren(...profile.rooms.map(roomLink));
+  $('rooms').replaceChildren(...profile.rooms.map(roomCard));
+  if (!code) loadRooms();
   showTab();
 }
 

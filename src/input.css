@@ -65,6 +65,11 @@
     width: .5rem; height: .5rem; border: solid var(--edge); border-width: 2px 2px 0 0; border-radius: 1px; rotate: 45deg; }
   summary.row::after { rotate: 135deg; }
   [open] > summary.row::after { rotate: -45deg; }
+  .room-card { @apply relative block rounded-3xl bg-panel px-4.5 py-3.5; }
+  a.room-card[href] { @apply pr-11; transition: scale .15s; }
+  a.room-card[href]:active { scale: .98; }
+  a.room-card[href]::after { content: ""; position: absolute; right: 1.375rem; top: calc(50% - .25rem); width: .5rem; height: .5rem; border: solid var(--edge); border-width: 2px 2px 0 0; border-radius: 1px; rotate: 45deg; }
+  .here { @apply rounded-full px-3 py-1 text-sm leading-tight font-semibold; background: var(--button); color: var(--on-button); }
   .theme-dot { flex: none; width: 2rem; height: 2rem; border: 2px solid var(--edge); border-radius: 50%; background: var(--ground); }
   .theme-dot[data-theme=""] { background: linear-gradient(90deg, #fff0b8 50%, #23203a 50%); }
   .row > :last-child:not(:first-child) { @apply ml-auto min-w-0 text-right font-medium wrap-anywhere text-quiet; }

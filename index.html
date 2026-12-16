@@ -240,6 +240,17 @@
       <button type="button" class="close" data-remove></button>
     </li>
   </template>
+  <template id="room-card">
+    <a class="room-card">
+      <span class="flex items-center gap-2">
+        <span class="line-clamp-2 min-w-0 flex-1 text-lg leading-tight font-bold wrap-anywhere" data-name></span>
+        <span class="here" data-here>Buradasın</span>
+      </span>
+      <span class="note line-clamp-2 leading-snug wrap-anywhere empty:hidden" data-names></span>
+      <span class="mt-2 flex min-h-11 items-center gap-1.5" data-animals aria-hidden="true"></span>
+      <span class="note mt-1 block empty:hidden" data-streak></span>
+    </a>
+  </template>
   <template id="streak-item"><li class="streak-badge"><strong></strong>gün<small class="mt-1 block text-sm" data-state></small></li></template>
 
   <dialog id="friend-dialog" aria-labelledby="friend-title">
@@ -442,7 +453,7 @@
       <h2 id="rooms-title" tabindex="-1" autofocus>Odalarım</h2>
       <button type="button" class="close" data-close aria-label="Kapat"></button>
     </div>
-    <p id="no-rooms" class="note">Başka odan yok.</p>
+    <p id="no-rooms" class="note">Henüz odan yok.</p>
     <div id="other-rooms" class="space-y-3"></div>
     <a href="#/" class="btn btn-main mt-4 w-full">Oda kur ya da katıl</a>
   </dialog>
