@@ -3,17 +3,22 @@
 @source "../app.js";
 
 @layer base {
+  :root { color-scheme: light dark; }
   [hidden] { display: none !important; }
   button, select { cursor: pointer; touch-action: manipulation; }
   button:disabled { cursor: default; opacity: .5; }
-  :focus-visible { outline: 3px solid var(--color-sky-500); outline-offset: 2px; }
+  :focus-visible { @apply outline-3 outline-offset-2 outline-sky-700 dark:outline-sky-300; }
+  [tabindex="-1"]:focus-visible { outline: none; } /* pencere başlığı: yalnızca okuyucu için odak */
+  /* --keyboard: telefon klavyesinin örttüğü yükseklik (app.js) */
+  dialog { bottom: var(--keyboard, 0px); overscroll-behavior: contain; overflow-wrap: break-word;
+    max-height: calc(100dvh - var(--keyboard, 0px) - 2 * max(1rem, env(safe-area-inset-top), env(safe-area-inset-bottom))); }
 }
 @layer components {
   .card { @apply rounded-3xl bg-white dark:bg-slate-900; }
-  .btn { @apply inline-flex min-h-12 items-center justify-center rounded-2xl px-5 font-semibold transition-colors; }
+  .btn { @apply inline-flex min-h-12 items-center justify-center rounded-2xl px-5 text-center font-semibold transition-colors; }
   .btn-main { @apply bg-sky-700 text-white hover:bg-sky-800 active:bg-sky-900 dark:bg-sky-400 dark:text-slate-950 dark:hover:bg-sky-300 dark:active:bg-sky-200; }
   .btn-soft { @apply bg-sky-100 text-sky-900 hover:bg-sky-200 active:bg-sky-300 dark:bg-slate-800 dark:text-sky-100 dark:hover:bg-slate-700 dark:active:bg-slate-600; }
-  .field { @apply min-h-12 w-full rounded-2xl border border-slate-400 bg-white px-4 text-base dark:border-slate-500 dark:bg-slate-950; }
+  .field { @apply min-h-12 w-full min-w-0 rounded-2xl border border-slate-400 bg-white px-4 text-base placeholder:text-slate-500 dark:placeholder:text-slate-400 dark:border-slate-500 dark:bg-slate-950; }
 }
 [data-color="mavi"] { --water: var(--color-sky-200); --bar: var(--color-sky-600); }
 [data-color="turkuaz"] { --water: var(--color-teal-200); --bar: var(--color-teal-600); }

@@ -44,18 +44,34 @@ async function rpc(fn, args) {
 
 let toastTimer;
 function toast(text) {
-  $('toast').textContent = text;
-  $('toast').hidePopover?.(); // yeniden açınca pencerelerin üstüne çıkar
+  // Açık pencere sayfanın kalanını ekran okuyucuya kapatır, o yüzden mesaj pencerenin içine konur. Yeniden açınca üste çıkar.
+  ([...document.querySelectorAll('dialog[open]')].at(-1) ?? document.body).append($('toast'));
   $('toast').showPopover?.();
+  $('toast').textContent = text;
   $('toast').style.opacity = 1;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { $('toast').style.opacity = 0; }, 3500);
 }
 
-function show(id, message) {
+function show(id, message, retry = false) {
   for (const view of ['message', 'auth', 'entry', 'room']) $(view).hidden = view !== id;
-  if (message) $('message').textContent = message;
+  if (message) $('message-text').textContent = message;
+  $('retry').hidden = !retry;
 }
+$('retry').onclick = () => {
+  show('message', 'Yükleniyor…');
+  profile === undefined ? boot() : route();
+};
+
+function closeDialogs() {
+  for (const d of document.querySelectorAll('dialog[open]')) d.close();
+}
+
+// iPhone'da klavye sayfayı küçültmez, üstünü örter: pencereler ve mesajlar üstünde kalsın
+if (window.visualViewport) visualViewport.onresize = () => {
+  const covered = document.documentElement.clientHeight - visualViewport.height * visualViewport.scale;
+  document.documentElement.style.setProperty('--keyboard', Math.max(0, Math.round(covered)) + 'px');
+};
 
 // ---------- Hesap ----------
 
@@ -64,15 +80,15 @@ async function boot() {
   try {
     profile = await rpc('get_profile');
   } catch (e) {
-    return show('message', e.message);
+    return show('message', e.message, true);
   }
   route();
 }
 
 const AUTH = {
-  register: { title: 'Hesap oluştur', submit: 'Hesap oluştur', text: 'Bir kullanıcı adı ve şifre yeter, e-posta istemiyoruz.', other: 'Zaten hesabım var', to: 'login' },
+  register: { title: 'Hesap oluştur', submit: 'Hesap oluştur', text: 'Bir kullanıcı adı ve şifre yeter, e‑posta istemiyoruz.', other: 'Zaten hesabım var', to: 'login' },
   login: { title: 'Giriş yap', submit: 'Giriş yap', text: 'Odaların ve rozetlerin seni bekliyor.', other: 'Yeni hesap oluştur', to: 'register' },
-  reset: { title: 'Şifreni yenile', submit: 'Yeni şifreyi kaydet', text: 'Hesabını açarken verdiğimiz kurtarma kodunu ve yeni şifreni yaz.', other: 'Girişe dön', to: 'login' },
+  reset: { title: 'Şifreni yenile', submit: 'Yeni şifreyi kaydet', text: 'Sana verdiğimiz son kurtarma kodunu ve yeni şifreni yaz.', other: 'Girişe dön', to: 'login' },
 };
 let authMode;
 function showAuth(mode = localStorage.getItem('su_user') ? 'login' : 'register') {
@@ -83,6 +99,7 @@ function showAuth(mode = localStorage.getItem('su_user') ? 'login' : 'register')
     ? `Merhaba ${profile.oldName}! Su kayıtların ve rozetlerin bu hesaba bağlanacak.` : m.text;
   $('auth-submit').textContent = m.submit;
   $('auth-other').textContent = m.other;
+  $('auth-pass-label').textContent = mode === 'reset' ? 'Yeni şifre' : 'Şifre';
   $('auth-forgot').hidden = mode !== 'login';
   $('auth-code-box').hidden = mode !== 'reset';
   $('auth-code').required = mode === 'reset';
@@ -137,7 +154,7 @@ function route() {
   if (channel) db.removeChannel(channel);
   channel = state = null;
   $('friends').replaceChildren();
-  for (const d of document.querySelectorAll('dialog[open]')) d.close();
+  closeDialogs();
   code = location.hash.match(/^#\/room\/([\w-]+)/)?.[1] ?? null;
   if (code) history.replaceState(null, '', '#/room/' + code); // eski kişisel linkteki kimliği adresten siler
   loadSeq++;
@@ -171,7 +188,7 @@ async function load() {
   try {
     data = await rpc('get_room', { p_code: code });
   } catch (e) {
-    if (seq === loadSeq && !state) show('message', e.message);
+    if (seq === loadSeq && !state) show('message', e.message, true);
     return;
   }
   if (seq !== loadSeq) return; // daha yeni bir istek var
@@ -211,6 +228,7 @@ async function load() {
 
 function leave(text) {
   if (localStorage.getItem('su_last_room') === code) localStorage.removeItem('su_last_room');
+  closeDialogs(); // mesaj kapanan pencereyle birlikte kaybolmasın
   toast(text);
   location.hash = '';
 }
@@ -247,7 +265,7 @@ function badge(dow, kind) {
   return svg;
 }
 
-const percent = (m) => Math.round((m.total / m.goal) * 100);
+const percent = (m) => Math.floor((m.total / m.goal) * 100); // aşağı yuvarla: hedef dolmadan %100 görünmesin
 const amount = (m) => `${m.total.toLocaleString('tr')} / ${m.goal.toLocaleString('tr')} ml`;
 
 function render() {
@@ -262,9 +280,10 @@ function render() {
   $('room-streak').textContent = state.streak ? `Ortak seri: ${state.streak} gün` : '';
   $('my-percent').textContent = `%${percent(me)}`;
   $('my-total').textContent = amount(me);
-  $('my-left').textContent = me.total >= me.goal
+  const left = me.total >= me.goal
     ? 'Rozet senin!'
     : `Hedefe ${(me.goal - me.total).toLocaleString('tr')} ml kaldı`;
+  if ($('my-left').textContent !== left) $('my-left').textContent = left; // ekran okuyucu yalnızca değişince okusun
   showAnimal($('my-animal'), me);
   $('undo').disabled = !state.undo;
 
@@ -284,7 +303,8 @@ function render() {
     }
     li.dataset.color = m.color;
     li.querySelector('[data-name]').textContent = m.name;
-    li.querySelector('[data-total]').textContent = `${amount(m)}, %${percent(m)}${m.streak ? `, seri ${m.streak} gün` : ''}`;
+    li.querySelector('[data-total]').textContent = amount(m);
+    li.querySelector('[data-percent]').textContent = `%${percent(m)}${m.streak ? `, seri ${m.streak} gün` : ''}`;
     showAnimal(li.querySelector('[data-animal]'), m);
     li.querySelector('[data-nudge]').setAttribute('aria-label', `Dürt: ${m.name}`);
   }
@@ -292,8 +312,8 @@ function render() {
 
 function row(left, right) {
   const el = $('day-row').content.firstElementChild.cloneNode(true);
-  el.querySelector('dt').textContent = left;
-  el.querySelector('dd').textContent = right;
+  el.querySelector('[data-left]').textContent = left;
+  el.querySelector('[data-right]').textContent = right;
   return el;
 }
 
@@ -312,6 +332,7 @@ function short(id, list, limit) {
 }
 
 function renderDays() {
+  const focused = document.activeElement.dataset.drink; // satırlar yeniden çizilince klavye yerini kaybetmesin
   $('no-feed').hidden = state.feed.length > 0;
   $('feed').hidden = state.feed.length === 0;
   $('feed').replaceChildren(...short('feed', state.feed, 5).map((d) => {
@@ -319,24 +340,28 @@ function renderDays() {
       `${d.ml.toLocaleString('tr')} ml`);
     const heart = $('heart').content.firstElementChild.cloneNode(true);
     heart.disabled = d.mine || d.cheered;
-    heart.dataset.on = d.cheers.length > 0;
+    heart.dataset.drink = d.id;
+    heart.dataset.on = d.cheered || (d.mine && d.cheers.length > 0); // boş kalp: henüz göndermedim
     heart.querySelector('span').textContent = d.cheers.length || '';
-    heart.setAttribute('aria-label', d.cheers.length ? `Kalp gönderenler: ${d.cheers.join(', ')}` : `Kalp gönder: ${d.name}`);
+    heart.setAttribute('aria-label', [
+      d.cheers.length && `${d.cheers.length} kalp: ${d.cheers.join(', ')}`,
+      !heart.disabled && `Kalp gönder: ${d.name}`].filter(Boolean).join('. '));
     heart.style.visibility = d.mine && !d.cheers.length ? 'hidden' : '';
     heart.onclick = () => act(heart, 'send_cheer', { p_drink: d.id });
     el.append(heart);
     return el;
   }));
+  if (focused) $('feed').querySelector(`[data-drink="${focused}"]`)?.focus();
   $('no-days').hidden = state.days.length > 0;
   $('days').replaceChildren(...short('days', state.days, 3).map(({ day, gold, members }) => {
     const most = Math.max(...members.map((m) => m.total));
     const li = $('day').content.firstElementChild.cloneNode(true);
     li.querySelector('h3').textContent = dayLabel(day);
-    li.querySelector('dl').append(...members.map((m) => {
+    li.querySelector('ul').append(...members.map((m) => {
       const el = row(m.name, `${m.total.toLocaleString('tr')} ml, %${percent(m)}`);
       el.dataset.color = m.color;
       el.prepend(badge(dowOf(day), m.total < m.goal ? 'off' : gold ? 'gold' : 'on'));
-      if (members.length > 1 && m.total === most) el.querySelector('dt').append($('crown').content.cloneNode(true));
+      if (members.length > 1 && m.total === most) el.querySelector('[data-left]').append($('crown').content.cloneNode(true));
       return el;
     }));
     return li;
@@ -362,6 +387,7 @@ function celebrate(m) {
 
 async function act(button, fn, args, done) {
   if (fn === 'add_water') drip();
+  const focused = document.activeElement === button;
   button.closest('dialog')?.close(); // tıklanırken kapatılan düğme formu göndermez, pencere açık kalırdı
   button.disabled = true;
   try {
@@ -372,6 +398,7 @@ async function act(button, fn, args, done) {
     toast(e.message);
   }
   button.disabled = false;
+  if (focused && document.activeElement === document.body) button.focus(); // kapatılan düğme odağı düşürür
   await load();
 }
 
@@ -384,8 +411,8 @@ function renderCup() {
   const ml = localStorage.getItem('su_cup');
   $('cup').hidden = !ml;
   $('cup').dataset.ml = ml;
-  $('cup').textContent = `+${ml} ml`;
-  $('other').classList.toggle('col-span-2', !ml);
+  $('cup').textContent = `+${Number(ml).toLocaleString('tr')} ml`;
+  $('other').classList.toggle('col-span-full', !ml);
 }
 renderCup();
 $('other').onclick = () => {
@@ -661,9 +688,12 @@ function showEntry() {
   $('rooms').hidden = Boolean(code);
   $('rooms').replaceChildren(...profile.rooms.map((r) => {
     const a = document.createElement('a');
-    a.className = 'btn btn-soft w-full';
+    a.className = 'btn btn-soft w-full py-2';
     a.href = '#/room/' + r.code;
-    a.textContent = r.name || r.names.join(', ') || 'Yalnız olduğun oda';
+    const name = document.createElement('span');
+    name.className = 'line-clamp-2 wrap-anywhere';
+    name.textContent = r.name || r.names.join(', ') || 'Yalnız olduğun oda';
+    a.append(name);
     return a;
   }));
   show('entry');
