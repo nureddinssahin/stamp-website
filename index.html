@@ -2,6 +2,8 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8">
+  <!-- connect-src: config.js'teki proje adresi, https ve wss olarak -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://jlsdvgrgvutyzvrxzwub.supabase.co wss://jlsdvgrgvutyzvrxzwub.supabase.co; base-uri 'none'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <title>SipSync</title>
   <meta name="description" content="Arkadaşlarınla aynı odada su takibi. Kim ne kadar içti anında görün.">
@@ -315,10 +317,14 @@
     <form id="pass-form" method="dialog" class="grid gap-4">
       <h2 id="pass-title" class="text-2xl font-bold">Şifre değiştir</h2>
       <div>
+        <label for="old-pass" class="mb-2 block font-medium">Şu anki şifren</label>
+        <input id="old-pass" class="field" type="password" required maxlength="72" autocomplete="current-password" autocapitalize="none" spellcheck="false">
+      </div>
+      <div>
         <label for="new-pass" class="mb-2 block font-medium">Yeni şifren</label>
         <input id="new-pass" class="field" type="password" required minlength="8" maxlength="72" autocomplete="new-password" autocapitalize="none" spellcheck="false">
         <label class="mt-1 flex min-h-12 items-center gap-3">
-          <input type="checkbox" data-peek="new-pass" class="size-6 accent-sky-700 dark:accent-sky-400"> Şifreyi göster
+          <input type="checkbox" data-peek="old-pass new-pass" class="size-6 accent-sky-700 dark:accent-sky-400"> Şifreleri göster
         </label>
         <p class="text-sm text-slate-600 dark:text-slate-400">En az 8 karakter. Diğer cihazlarından çıkış yapılır, yeni bir kurtarma kodu alırsın.</p>
       </div>
@@ -412,7 +418,7 @@
 
   <dialog id="alert" class="card m-auto w-[calc(100%-2.5rem)] max-w-sm p-6 text-inherit backdrop:bg-slate-950/60" aria-labelledby="alert-title">
     <h2 id="alert-title" tabindex="-1" autofocus class="text-2xl font-bold wrap-anywhere"></h2>
-    <p id="alert-text" class="mt-2 wrap-anywhere text-slate-600 dark:text-slate-300"></p>
+    <p id="alert-text" class="mt-2 whitespace-pre-line wrap-anywhere text-slate-600 dark:text-slate-300"></p>
     <form method="dialog" class="mt-6 grid gap-3">
       <button class="btn btn-main" data-ml="200">200 ml içtim</button>
       <button class="btn btn-soft">Kapat</button>

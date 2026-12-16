@@ -10,7 +10,8 @@ Arkadaşlarla aynı odada, canlı su takibi. Statik site (HTML, JS, Tailwind CSS
    ve fonksiyonu bir kez çağır (imza anahtarını üretir).
 3. **Realtime > Settings** altında "Allow public access" açık olsun.
 4. **Project Settings** içinden proje URL'sini ve **publishable** anahtarı `config.js` dosyasına yaz.
-   `secret` / `service_role` anahtarını asla yazma.
+   `secret` / `service_role` anahtarını asla yazma. Aynı adresi `index.html` başındaki `Content-Security-Policy` satırına da
+   `https://` ve `wss://` olarak yaz, yoksa tarayıcı bağlantıyı engeller.
 5. Dosyaları siteye yükle. `node_modules` gerekmez.
 
 ## Yerelde deneme
@@ -25,7 +26,9 @@ npm run css    # index.html, app.js veya src/input.css'te stil değişince
 ## Güvenlik
 
 - Hesap yalnızca kullanıcı adı ve şifredir. Şifre bcrypt ile, oturum anahtarı ve kurtarma kodu SHA-256 özetiyle saklanır.
-- 10 yanlış denemeden sonra hesap 15 dakika kilitlenir.
+- 10 yanlış şifreden sonra giriş 15 dakika kilitlenir. Kurtarma kodu kilitliyken de çalışır.
+- Şifre değiştirmek için eski şifre gerekir. Her giriş, kayıt ve şifre işlemi oturum anahtarını yeniler, eski kopyası geçmez.
+- Sınırlar: hesap başına 30 oda ve 20 cihaz, günde 200 su kaydı, bir kişiye 5 dakikada 5 dürtme.
 - Tablolar RLS ile tamamen kapalıdır. Her yazma, token'ı doğrulayan bir veritabanı fonksiyonundan geçer.
 - Canlı kanal yalnızca "değişti" der, veri taşımaz. Sahte mesaj kimsenin verisini değiştiremez.
 - Oda linkini bilen herkes odayı görebilir ve katılabilir.

@@ -8,5 +8,9 @@ self.addEventListener('notificationclick', (e) => {
   e.notification.close();
   const room = e.notification.data ? './#/room/' + e.notification.data : './';
   e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true })
-    .then((list) => (list[0] ? list[0].focus() : clients.openWindow(room))));
+    .then(([page]) => {
+      if (!page) return clients.openWindow(room);
+      if (e.notification.data) page.postMessage(e.notification.data);
+      return page.focus();
+    }));
 });

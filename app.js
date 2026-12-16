@@ -10,36 +10,78 @@ const ERRORS = {
   bad_target: 'Bu kişi artık odada değil.',
   room_full: 'Oda dolu. En fazla 20 kişi katılabilir.',
   daily_limit: 'Günlük üst sınıra ulaştın.',
-  no_session: 'Önce giriş yap.',
+  no_session: 'Oturumun kapandı. Tekrar giriş yap.',
+  already: 'Zaten giriş yapılmış. Sayfayı yenile.',
   taken: 'Bu kullanıcı adı alınmış. Başka bir tane dene.',
   bad_username: 'Kullanıcı adı 3-20 karakter olmalı. Harf, rakam, nokta ve alt çizgi kullanabilirsin.',
-  bad_password: 'Şifre en az 8 karakter olmalı.',
+  bad_password: 'Şifre en az 8 karakter olmalı, çok uzunsa kısalt.',
+  bad_tz: 'Saat dilimin tanınmadı. Telefonunun tarih ve saat ayarlarını kontrol et.',
   too_fast: 'Az önce dürttün. Bir dakika sonra tekrar dene.',
+  too_many_nudges: 'Bu kişi az önce çok dürtüldü. Birkaç dakika sonra tekrar dene.',
+  too_many_rooms: 'Çok fazla odan var. Birinden ayrıl ya da yarın tekrar dene.',
 };
-
-const lastRoom = localStorage.getItem('su_last_room');
-const moved = localStorage.getItem('su_token_' + lastRoom); // eski kişisel linkten gelen kimlik
-if (moved) {
-  localStorage.setItem('su_token', moved);
-  localStorage.removeItem('su_token_' + lastRoom);
-}
-// Oturum anahtarı: yalnızca bu tarayıcıda durur, odadaki kimseye gönderilmez.
-let token = localStorage.getItem('su_token');
-if (!token) {
-  token = crypto.randomUUID();
-  localStorage.setItem('su_token', token);
-}
 
 let profile; // undefined: henüz yüklenmedi, null: oturum yok, username null: hesap açmamış eski kullanıcı
 let code = null;
 let state = null;
 let channel = null;
-let loadSeq = 0;
+let loadSeq = 0; // oda ya da oturum değişince artar, yoldaki eski cevaplar atılır
+
+const lastRoom = localStorage.getItem('su_last_room');
+// Oturum anahtarı: yalnızca bu tarayıcıda durur, odadaki kimseye gönderilmez.
+let token = localStorage.getItem('su_token');
+if (!/^[0-9a-f-]{36}$/.test(token)) setToken(crypto.randomUUID());
+
+function setToken(value) {
+  token = value;
+  loadSeq++;
+  localStorage.setItem('su_token', value);
+  localStorage.removeItem('su_fresh');
+}
+// Başka sekmede giriş, çıkış ya da yeni şifre: burada da yeni oturumla devam et
+addEventListener('storage', (e) => {
+  if (e.key !== 'su_token' || !e.newValue || e.newValue === token) return;
+  token = e.newValue;
+  loadSeq++;
+  boot();
+});
 
 async function rpc(fn, args) {
-  const { data, error } = await db.rpc(fn, { ...args, p_token: token });
-  if (error) throw new Error(ERRORS[error.message] || 'Bağlantı kurulamadı. Tekrar dene.');
+  const { data, error, status } = await db.rpc(fn, { p_token: token, ...args }).abortSignal(AbortSignal.timeout(20000));
+  if (!error) return data;
+  if (error.message === 'no_session') sessionEnded();
+  const e = new Error(ERRORS[error.message] || 'Bağlantı kurulamadı. Tekrar dene.');
+  e.lost = !status || status >= 500; // cevap gelmedi, sunucu işlemi yapmış olabilir
+  throw e;
+}
+const writeError = (e) => (e.lost ? 'Bağlantı koptu. Kaydedildi mi diye bak, gerekirse tekrar dene.' : e.message);
+
+// Kaydeder ve odadakilere haber verir
+async function save(fn, args) {
+  const data = await rpc(fn, args);
+  channel?.send({ type: 'broadcast', event: 'changed', payload: {} });
   return data;
+}
+
+// Pencere ancak kaydedilince kapanır: hata olursa yazılanlar kaybolmaz, çift dokunuş iki kez göndermez
+function onSave(form, work) {
+  form.onsubmit = async (e) => {
+    const button = e.submitter;
+    if (button.value === 'cancel') return;
+    e.preventDefault();
+    button.disabled = true;
+    let message;
+    try {
+      message = await work();
+      form.closest('dialog').close();
+    } catch (err) {
+      message = writeError(err);
+    }
+    button.disabled = false;
+    if (document.activeElement === document.body) button.focus();
+    if (message) toast(message);
+    load();
+  };
 }
 
 let toastTimer;
@@ -50,7 +92,7 @@ function toast(text) {
   $('toast').textContent = text;
   $('toast').style.opacity = 1;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { $('toast').style.opacity = 0; }, 3500);
+  toastTimer = setTimeout(() => { $('toast').style.opacity = 0; }, Math.max(3500, text.length * 90));
 }
 
 function show(id, message, retry = false) {
@@ -64,7 +106,7 @@ $('retry').onclick = () => {
 };
 
 function closeDialogs() {
-  for (const d of document.querySelectorAll('dialog[open]')) d.close();
+  for (const d of document.querySelectorAll('dialog[open]:not(#recovery-dialog)')) d.close(); // kod bir daha gösterilmez
 }
 
 // iPhone'da klavye sayfayı küçültmez, üstünü örter: pencereler ve mesajlar üstünde kalsın
@@ -77,12 +119,74 @@ if (window.visualViewport) visualViewport.onresize = () => {
 
 async function boot() {
   if (!db) return show('message', 'Kurulum eksik: config.js içine Supabase bilgilerini yaz.');
+  profile = undefined;
   try {
-    profile = await rpc('get_profile');
+    let found = await rpc('get_profile');
+    if (!found?.username) {
+      const done = await adopt();
+      if (done && done !== 'login') toast(NO_CODE);
+      // Eski kişisel linkten kalan kimlik. Hesabı açık olan kişinin oturumuna dokunmaz.
+      const old = 'su_token_' + lastRoom, moved = !done && localStorage.getItem(old);
+      if (moved) {
+        setToken(moved);
+        localStorage.removeItem(old);
+      }
+      if (done || moved) found = await rpc('get_profile');
+    }
+    profile = found;
   } catch (e) {
     return show('message', e.message, true);
   }
+  if (profile?.username) localStorage.setItem('su_user', profile.username);
   route();
+}
+
+const NO_CODE = 'Bağlantı koptuğu için kurtarma kodun gösterilemedi. Yeni kod almak için Profilim bölümünden şifreni değiştir.';
+const WRONG = {
+  login: 'Kullanıcı adı veya şifre yanlış.',
+  reset_password: 'Kullanıcı adı veya kurtarma kodu yanlış.',
+  change_password: 'Şu anki şifren yanlış.',
+  delete_account: 'Şifre yanlış.',
+};
+function checkStatus(fn, status) {
+  if (status === 'locked') throw new Error('Çok fazla yanlış deneme oldu. 15 dakika sonra tekrar dene.');
+  if (status !== 'ok') throw new Error(WRONG[fn]);
+}
+
+// Giriş, kayıt ve şifre işlemleri oturum anahtarını yeniler, eskisi artık geçmez. Yenisi önce su_fresh'te saklanır:
+// sunucu işlemi yapar ama cevap yolda kaybolursa kişi dışarıda kalmasın.
+async function renew(fn, args) {
+  try {
+    if (fn !== 'login' && await adopt()) return {};
+    const fresh = localStorage.getItem('su_fresh')?.split(' ')[0] || crypto.randomUUID();
+    localStorage.setItem('su_fresh', `${fresh} ${fn}`);
+    const data = await rpc(fn, { ...args, p_new: fresh });
+    const { status, recovery } = fn === 'register' ? { status: 'ok', recovery: data } : fn === 'login' ? { status: data } : data;
+    checkStatus(fn, status);
+    setToken(fresh);
+    return { recovery };
+  } catch (e) {
+    if (!e.lost) localStorage.removeItem('su_fresh');
+    else if (await adopt().catch(() => null)) return {};
+    throw e;
+  }
+}
+
+// Cevabı kaybolan işlem yapılmışsa yeni anahtara geçer, hangi işlem olduğunu döndürür
+async function adopt() {
+  const [fresh, fn] = localStorage.getItem('su_fresh')?.split(' ') ?? [];
+  if (!fresh || !(await rpc('get_profile', { p_token: fresh }))?.username) return null;
+  setToken(fresh);
+  return fn;
+}
+
+// Oturum başka cihazdan kapatıldı ya da hesap silindi
+async function sessionEnded() {
+  if (await adopt().catch(() => null)) return boot();
+  profile = null;
+  closeDialogs();
+  showAuth();
+  toast(ERRORS.no_session);
 }
 
 const AUTH = {
@@ -114,21 +218,17 @@ $('auth-forgot').onclick = () => showAuth('reset');
 
 $('auth-form').onsubmit = async (e) => {
   e.preventDefault();
+  const mode = authMode;
   const user = { p_username: $('auth-user').value, p_password: $('auth-pass').value };
-  const tz = { p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone };
   $('auth-submit').disabled = true;
   try {
-    let recovery, status = 'ok';
-    if (authMode === 'register') recovery = await rpc('register', { ...user, ...tz });
-    else if (authMode === 'login') status = await rpc('login', { ...user, ...tz });
-    else ({ status, recovery } = await rpc('reset_password', { ...user, p_code: $('auth-code').value }));
-    if (status === 'locked') throw new Error('Çok fazla yanlış deneme oldu. 15 dakika sonra tekrar dene.');
-    if (status !== 'ok') throw new Error(authMode === 'login' ? 'Kullanıcı adı veya şifre yanlış.' : 'Kullanıcı adı veya kurtarma kodu yanlış.');
-    profile = await rpc('get_profile');
-    localStorage.setItem('su_user', profile.username);
+    const { recovery } = mode === 'reset'
+      ? await renew('reset_password', { ...user, p_code: $('auth-code').value })
+      : await renew(mode, { ...user, p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone });
     $('auth-form').reset();
-    route();
-    if (recovery) showRecovery(recovery);
+    if (recovery) showRecovery(recovery); // önce kod: sonraki istek başarısız olsa da görünsün
+    else if (mode !== 'login') toast(NO_CODE);
+    await boot();
   } catch (err) {
     toast(err.message);
   }
@@ -136,23 +236,30 @@ $('auth-form').onsubmit = async (e) => {
 };
 
 for (const box of document.querySelectorAll('[data-peek]')) {
-  const input = $(box.dataset.peek);
-  box.onchange = () => { input.type = box.checked ? 'text' : 'password'; };
-  box.form.addEventListener('reset', () => { input.type = 'password'; });
+  const inputs = box.dataset.peek.split(' ').map($);
+  box.onchange = () => { for (const i of inputs) i.type = box.checked ? 'text' : 'password'; };
+  box.form.addEventListener('reset', () => { for (const i of inputs) i.type = 'password'; });
 }
 
 function showRecovery(recovery) {
   $('recovery').textContent = recovery;
   $('recovery-dialog').showModal();
 }
-$('recovery-copy').onclick = () => navigator.clipboard.writeText($('recovery').textContent)
-  .then(() => toast('Kurtarma kodun kopyalandı.'), () => toast('Kopyalanamadı. Kodu elle not al.'));
+$('recovery-copy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($('recovery').textContent);
+    toast('Kurtarma kodun kopyalandı.');
+  } catch { // bazı uygulama içi tarayıcılarda clipboard hiç yok
+    toast('Kopyalanamadı. Kodu elle not al.');
+  }
+};
 
 // ---------- Oda ----------
 
 function route() {
   if (channel) db.removeChannel(channel);
   channel = state = null;
+  stale = false;
   $('friends').replaceChildren();
   closeDialogs();
   code = location.hash.match(/^#\/room\/([\w-]+)/)?.[1] ?? null;
@@ -161,44 +268,86 @@ function route() {
   if (!profile?.username) return showAuth();
   if (!code) {
     showEntry();
-    fetchProfile().then(() => { if (!code) profile ? showEntry() : showAuth(); }, () => {});
+    fetchProfile().then(() => { if (!code) profile ? showEntry() : sessionEnded(); }, () => {});
     return;
   }
 
   show('message', 'Yükleniyor…');
   // Kanal yalnızca "bir şey değişti" der. Veri hep get_room'dan gelir, sahte mesajla değiştirilemez.
   const ch = channel = db.channel('room:' + code)
-    .on('broadcast', { event: 'changed' }, load)
+    .on('broadcast', { event: 'changed' }, onChanged)
     .subscribe((status) => {
       if (ch !== channel) return; // eski odanın kapanış mesajı
-      $('offline').hidden = status === 'SUBSCRIBED';
-      if (status === 'SUBSCRIBED') load();
+      live = status === 'SUBSCRIBED';
+      showConnection();
+      if (live) load();
     });
   load();
 }
 
-async function fetchProfile() {
-  profile = await rpc('get_profile');
+let live = true, stale = false; // stale: son yenileme başarısız, ekrandaki bilgi eski olabilir
+function showConnection() {
+  $('offline').hidden = live && !stale;
 }
 
-async function load() {
+// Seyrek gelen mesaj hemen işlenir, sahte mesaj yağmurunda saniyede en çok bir kez yenilenir
+let changedAt = -1000, changedTimer;
+function onChanged() {
+  changedTimer ??= setTimeout(() => {
+    changedTimer = null;
+    changedAt = performance.now();
+    load();
+  }, changedAt + 1000 - performance.now());
+}
+
+async function fetchProfile() {
+  const used = token;
+  const found = await rpc('get_profile');
+  if (used === token) profile = found; // bu sırada oturum yenilendiyse cevap eskidir
+}
+
+// Aynı anda tek istek gider. O sırada yeniden istenirse bitince bir kez daha yüklenir.
+let loading = null;
+function load() {
   if (!code || !profile?.username) return;
-  const seq = ++loadSeq;
+  if (loading?.seq === loadSeq) loading.again = true;
+  else {
+    const mine = loading = { seq: loadSeq };
+    mine.done = (async () => {
+      try {
+        do {
+          mine.again = false;
+          await loadRoom(mine.seq);
+        } while (mine.again && mine.seq === loadSeq);
+      } finally {
+        if (loading === mine) loading = null;
+      }
+    })();
+  }
+  return loading.done;
+}
+
+async function loadRoom(seq) {
   let data;
   try {
     data = await rpc('get_room', { p_code: code });
   } catch (e) {
-    if (seq === loadSeq && !state) show('message', e.message, true);
-    return;
+    if (seq !== loadSeq) return;
+    if (!state) show('message', e.message, true);
+    stale = true;
+    return showConnection();
   }
-  if (seq !== loadSeq) return; // daha yeni bir istek var
+  if (seq !== loadSeq) return; // oda ya da oturum değişti
+  stale = false;
+  showConnection();
   if (!data) return leave(ERRORS.no_room);
   const before = state;
   state = data;
   if (!data.me) {
     if ($('entry').hidden) {
       await fetchProfile().catch(() => {}); // başka cihazda şifre değiştiyse oturum kapanmıştır
-      if (!profile) showAuth();
+      if (seq !== loadSeq) return;
+      if (!profile) sessionEnded();
       else if (before?.me) leave('Artık bu odada değilsin.'); // kurucu çıkardı ya da başka cihazdan ayrıldı
       else showEntry();
     }
@@ -208,7 +357,7 @@ async function load() {
   render();
   renderDays();
   show('room');
-  if (!before) syncPush().catch(() => {}); // izin zaten varsa bu odaya bağla
+  if (!before?.me) syncPush().catch(() => {}); // izin zaten varsa bu odaya bağla
   if (before?.today === data.today) {
     for (const m of data.members) {
       const old = before.members.find((x) => x.id === m.id);
@@ -227,6 +376,7 @@ async function load() {
 }
 
 function leave(text) {
+  loadSeq++; // yoldaki cevap bu mesajın üstüne yazmasın
   if (localStorage.getItem('su_last_room') === code) localStorage.removeItem('su_last_room');
   closeDialogs(); // mesaj kapanan pencereyle birlikte kaybolmasın
   toast(text);
@@ -391,11 +541,10 @@ async function act(button, fn, args, done) {
   button.closest('dialog')?.close(); // tıklanırken kapatılan düğme formu göndermez, pencere açık kalırdı
   button.disabled = true;
   try {
-    await rpc(fn, { p_code: code, ...args });
-    channel?.send({ type: 'broadcast', event: 'changed', payload: {} });
+    await save(fn, { p_code: code, ...args });
     if (done) toast(done);
   } catch (e) {
-    toast(e.message);
+    toast(writeError(e));
   }
   button.disabled = false;
   if (focused && document.activeElement === document.body) button.focus(); // kapatılan düğme odağı düşürür
@@ -420,14 +569,14 @@ $('other').onclick = () => {
   $('cup-day').value = 'today';
   $('cup-dialog').showModal();
 };
-$('cup-form').onsubmit = (e) => {
-  if (e.submitter?.value === 'cancel') return;
-  localStorage.setItem('su_cup', Number($('cup-ml').value));
+onSave($('cup-form'), async () => {
+  const ml = Number($('cup-ml').value), yesterday = $('cup-day').value === 'yesterday';
+  drip();
+  await save('add_water', { p_code: code, p_ml: ml, p_yesterday: yesterday });
+  localStorage.setItem('su_cup', ml);
   renderCup();
-  const ml = Number($('cup-ml').value);
-  if ($('cup-day').value === 'today') act($('other'), 'add_water', { p_ml: ml });
-  else act($('other'), 'add_water', { p_ml: ml, p_yesterday: true }, `Düne ${ml.toLocaleString('tr')} ml eklendi.`);
-};
+  return yesterday && `Düne ${ml.toLocaleString('tr')} ml eklendi.`;
+});
 
 // ---------- Rozetler ve son 7 gün (benim ya da arkadaşımın) ----------
 
@@ -435,7 +584,7 @@ const litres = (ml) => (ml / 1000).toLocaleString('tr', { maximumFractionDigits:
 const sum = (days) => days.reduce((n, d) => n + d.total, 0);
 
 function renderWeek(days) {
-  const week = days.slice(7), before = sum(days.slice(0, 7));
+  const week = days.slice(-7), before = sum(days.slice(0, -7)); // arkadaş yeni katıldıysa 14 günden az gelir
   $('week').replaceChildren(...week.map((d) => {
     const li = $('week-day').content.firstElementChild.cloneNode(true);
     const date = new Date(d.day + 'T12:00');
@@ -482,7 +631,7 @@ $('badges').onclick = $('profile-badges').onclick = async () => {
   } catch (e) {
     return toast(e.message);
   }
-  if (!profile) return route();
+  if (!profile) return sessionEnded();
   openBadges(profile, 'Rozetlerim ve haftam');
 };
 
@@ -511,59 +660,43 @@ $('edit').onclick = $('home-profile').onclick = async () => {
   } catch (e) {
     return toast(e.message);
   }
-  if (!profile) return route();
+  if (!profile) return sessionEnded();
+  if ($('edit-dialog').open) return; // çift dokunuş yazılanları silmesin
   $('edit-title').textContent = profile.username;
   $('edit-streak').textContent = `Seri: ${profile.streak} gün, en iyi: ${profile.best} gün`;
   $('edit-goal').value = profile.goal;
   $('edit-form').elements.color.value = profile.color;
   $('edit-dialog').showModal();
 };
-$('edit-form').onsubmit = async (e) => {
-  if (e.submitter?.value === 'cancel') return;
-  try {
-    await rpc('update_profile', { p_goal: Number($('edit-goal').value), p_color: $('edit-form').elements.color.value });
-    channel?.send({ type: 'broadcast', event: 'changed', payload: {} });
-    toast('Kaydedildi.');
-    load();
-  } catch (err) {
-    toast(err.message);
-  }
-};
+onSave($('edit-form'), async () => {
+  await save('update_profile', { p_goal: Number($('edit-goal').value), p_color: $('edit-form').elements.color.value });
+  return 'Kaydedildi.';
+});
 
 $('change-pass').onclick = () => {
   $('pass-form').reset();
   $('pass-dialog').showModal();
 };
-$('pass-form').onsubmit = async (e) => {
-  if (e.submitter?.value === 'cancel') return;
-  try {
-    showRecovery(await rpc('change_password', { p_password: $('new-pass').value }));
-    toast('Şifren değişti. Diğer cihazlardan çıkış yapıldı.');
-    syncPush().catch(() => {});
-  } catch (err) {
-    toast(err.message);
-  }
-};
+onSave($('pass-form'), async () => {
+  const { recovery } = await renew('change_password', { p_old: $('old-pass').value, p_password: $('new-pass').value });
+  $('pass-dialog').close();
+  $('pass-form').reset();
+  if (recovery) showRecovery(recovery);
+  syncPush().catch(() => {});
+  return recovery ? 'Şifren değişti. Diğer cihazlardan çıkış yapıldı.' : NO_CODE;
+});
 
 $('change-user').onclick = () => {
   $('new-user').value = profile.username;
   $('user-dialog').showModal();
 };
-$('user-form').onsubmit = async (e) => {
-  if (e.submitter?.value === 'cancel') return;
-  e.preventDefault(); // ad alınmışsa pencere açık kalsın
-  try {
-    profile.username = await rpc('change_username', { p_username: $('new-user').value });
-    localStorage.setItem('su_user', profile.username);
-    $('edit-title').textContent = profile.username;
-    $('user-dialog').close();
-    toast('Kullanıcı adın değişti.');
-    channel?.send({ type: 'broadcast', event: 'changed', payload: {} });
-    code ? load() : showEntry();
-  } catch (err) {
-    toast(err.message);
-  }
-};
+onSave($('user-form'), async () => {
+  profile.username = await save('change_username', { p_username: $('new-user').value });
+  localStorage.setItem('su_user', profile.username);
+  $('edit-title').textContent = profile.username;
+  if (!code) showEntry();
+  return 'Kullanıcı adın değişti.';
+});
 
 function signOut() {
   localStorage.removeItem('su_token');
@@ -576,22 +709,11 @@ $('delete-account').onclick = () => {
   $('account-form').reset();
   $('account-dialog').showModal();
 };
-$('account-form').onsubmit = async (e) => {
-  if (e.submitter?.value === 'cancel') return;
-  e.preventDefault();
-  $('account-confirm').disabled = true;
-  try {
-    const status = await rpc('delete_account', { p_password: $('account-pass').value });
-    if (status === 'locked') throw new Error('Çok fazla yanlış deneme oldu. 15 dakika sonra tekrar dene.');
-    if (status !== 'ok') throw new Error('Şifre yanlış.');
-    await channel?.send({ type: 'broadcast', event: 'changed', payload: {} }).catch(() => {}); // hesap silindi, yine de çık
-    localStorage.removeItem('su_user');
-    signOut();
-  } catch (err) {
-    toast(err.message);
-  }
-  $('account-confirm').disabled = false;
-};
+onSave($('account-form'), async () => {
+  checkStatus('delete_account', await save('delete_account', { p_password: $('account-pass').value }));
+  localStorage.removeItem('su_user');
+  signOut();
+});
 
 $('logout').onclick = async () => {
   try {
@@ -608,20 +730,18 @@ $('logout').onclick = async () => {
 
 let nudgeTo;
 function openNudge(id) {
-  nudgeTo = id;
-  $('nudge-title').textContent = `${state.members.find((m) => m.id === id).name} dürtülsün mü?`;
+  nudgeTo = state.members.find((m) => m.id === id);
+  $('nudge-title').textContent = `${nudgeTo.name} dürtülsün mü?`;
   $('nudge-text').value = '';
   $('nudge-dialog').showModal();
 }
 for (const b of document.querySelectorAll('[data-message]')) {
   b.onclick = () => { $('nudge-text').value = b.textContent; };
 }
-$('nudge-form').onsubmit = (e) => {
-  if (e.submitter?.value === 'cancel') return;
-  const friend = $('friends').querySelector(`[data-id="${nudgeTo}"]`);
-  act(friend.querySelector('[data-nudge]'), 'send_nudge', { p_to: nudgeTo, p_message: $('nudge-text').value },
-    `${friend.querySelector('[data-name]').textContent} dürtüldü.`);
-};
+onSave($('nudge-form'), async () => {
+  await save('send_nudge', { p_code: code, p_to: nudgeTo.id, p_message: $('nudge-text').value });
+  return `${nudgeTo.name} dürtüldü.`;
+});
 
 $('undo').onclick = () => act($('undo'), 'undo_water', {}, state.undo < state.today && 'Düne eklediğin su geri alındı.');
 
@@ -629,10 +749,10 @@ $('settings').onclick = () => {
   $('room-name').value = state.name || '';
   $('settings-dialog').showModal();
 };
-$('name-form').onsubmit = (e) => {
-  e.preventDefault();
-  act($('name-save'), 'rename_room', { p_name: $('room-name').value }, 'Odanın adı kaydedildi.');
-};
+onSave($('name-form'), async () => {
+  await save('rename_room', { p_code: code, p_name: $('room-name').value });
+  return 'Odanın adı kaydedildi.';
+});
 $('delete').onclick = () => {
   $('settings-dialog').close();
   $('delete-dialog').showModal();
@@ -643,11 +763,11 @@ $('quit').onclick = () => {
 };
 async function exit(fn, text) {
   try {
-    await rpc(fn, { p_code: code });
-    channel?.send({ type: 'broadcast', event: 'changed', payload: {} });
+    await save(fn, { p_code: code });
     leave(text);
   } catch (e) {
     toast(e.message);
+    load();
   }
 }
 $('delete-confirm').onclick = () => exit('delete_room', 'Oda silindi.');
@@ -705,7 +825,8 @@ $('entry-submit').onclick = async () => {
   try {
     location.hash = '#/room/' + (await rpc('create_room'));
   } catch (err) {
-    toast(err.message);
+    toast(writeError(err));
+    if (err.lost) route(); // oda yine de kurulmuşsa listede görünsün
   }
   $('entry-submit').disabled = false;
 };
@@ -759,11 +880,15 @@ function isQuiet() {
 }
 
 $('quiet').checked = localStorage.getItem('su_quiet') === '1';
-$('quiet-from').value = localStorage.getItem('su_quiet_from') || '23:00';
-$('quiet-to').value = localStorage.getItem('su_quiet_to') || '08:00';
+function fillQuiet() { // saat silinirse son kaydedilene döner
+  $('quiet-from').value ||= localStorage.getItem('su_quiet_from') || '23:00';
+  $('quiet-to').value ||= localStorage.getItem('su_quiet_to') || '08:00';
+}
+fillQuiet();
 $('quiet-times').hidden = !$('quiet').checked;
 for (const id of ['quiet', 'quiet-from', 'quiet-to']) {
   $(id).onchange = () => {
+    fillQuiet();
     $('quiet-times').hidden = !$('quiet').checked;
     localStorage.setItem('su_quiet', $('quiet').checked ? '1' : '0');
     localStorage.setItem('su_quiet_from', $('quiet-from').value);
@@ -773,6 +898,8 @@ for (const id of ['quiet', 'quiet-from', 'quiet-to']) {
 }
 
 async function remind(title, text) {
+  // Okunmamış dürtme kaybolmasın
+  if ($('alert').open) text += `\n\n${$('alert-title').textContent}: ${$('alert-text').textContent}`;
   $('alert-title').textContent = title;
   $('alert-text').textContent = text;
   if (!$('alert').open) $('alert').showModal();
@@ -843,11 +970,12 @@ function restartReminder() {
   localStorage.setItem('su_next', Date.now() + Number(localStorage.getItem('su_interval')) * 60000);
 }
 
-function checkReminder() {
+async function checkReminder() {
   if (!Number(localStorage.getItem('su_interval')) || !state?.me || isQuiet() || Date.now() < Number(localStorage.getItem('su_next'))) return;
   restartReminder();
-  const me = state.members.find((m) => m.id === state.me);
-  if (me.total >= me.goal) return;
+  await load(); // sayfa arkadayken gün ya da toplam değişmiş olabilir
+  const me = state?.members.find((m) => m.id === state.me);
+  if (!me || me.total >= me.goal || $('alert').open) return;
   remind('Su içme zamanı', 'Bir bardak su iç, sonra kaldığın yerden devam et.');
 }
 setInterval(checkReminder, 10000);
@@ -861,7 +989,12 @@ document.addEventListener('visibilitychange', () => {
   checkReminder();
 });
 
-navigator.serviceWorker?.register('sw.js');
+addEventListener('online', refresh);
+
+if (navigator.serviceWorker) {
+  navigator.serviceWorker.register('sw.js');
+  navigator.serviceWorker.onmessage = (e) => { location.hash = '#/room/' + e.data; }; // tıklanan dürtmenin odası
+}
 addEventListener('hashchange', () => { if (profile !== undefined) route(); });
 // Ana ekrandan açılınca doğrudan son odaya gir
 const installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches;

@@ -7,8 +7,8 @@ const PASS = 'gizli-sifre';
 
 // Hesap sistemi gelmeden önceki iki kullanıcı: aynı odada, biri dün altın rozet günü yaşamış
 const OLD_A = crypto.randomUUID(), OLD_B = crypto.randomUUID(), OLD_B2 = crypto.randomUUID();
-let oldRoom;
-const { db, rpc } = await openDb(async (db, rpc) => {
+let oldRoom, live; // live: 009'dan önce, yayındaki sitenin çağrılarıyla oluşmuş hesaplar
+const { db, rpc } = await openDb({ '008_hesaplar.sql': async (db, rpc) => {
   const join = { p_goal: 500, p_tz: TZ };
   oldRoom = await rpc('create_room', { ...join, p_name: 'Eski Ayşe', p_token: OLD_A });
   await rpc('join_room', { ...join, p_code: oldRoom, p_name: 'Eski Barış', p_token: OLD_B });
@@ -19,7 +19,19 @@ const { db, rpc } = await openDb(async (db, rpc) => {
     update members set created_at = created_at - interval '1 day'; set role anon`);
   await rpc('join_room', { ...join, p_code: oldRoom, p_name: 'Barış Safari', p_token: OLD_B2 });
   await rpc('add_water', { p_code: oldRoom, p_token: OLD_B2, p_ml: 200 });
-});
+}, '009_gelistirmeler.sql': async (db, rpc) => {
+  const [a, b] = [crypto.randomUUID(), crypto.randomUUID()];
+  for (const [u, t] of [['canliA', a], ['canliB', b]]) await rpc('register', { p_username: u, p_password: PASS, p_tz: TZ, p_token: t });
+  const code = await rpc('create_room', { p_token: a });
+  await rpc('join_room', { p_code: code, p_token: b });
+  for (const t of [a, a, b, b]) await rpc('add_water', { p_code: code, p_token: t, p_ml: 1500 });
+  await db.exec(`reset role; update drinks set day = day - 1 where account_id in (select account_id from members where room_code = '${code}');
+    update members set created_at = created_at - interval '1 day' where room_code = '${code}'; set role anon`);
+  await rpc('add_water', { p_code: code, p_token: a, p_ml: 300 });
+  await rpc('send_nudge', { p_code: code, p_token: a, p_to: (await rpc('get_room', { p_code: code, p_token: b })).me });
+  await rpc('register', { p_username: 'kayikC', p_password: PASS, p_tz: 'X-100', p_token: crypto.randomUUID() });
+  live = { a, b, code, room: await rpc('get_room', { p_code: code, p_token: a }), profile: await rpc('get_profile', { p_token: a }) };
+} });
 
 const admin = async (sql) => {
   await db.exec('reset role; set role service_role');
@@ -30,6 +42,8 @@ const room = (c, t) => rpc('get_room', { p_code: c, p_token: t });
 const profile = (t) => rpc('get_profile', { p_token: t });
 const login = (u, p, t) => rpc('login', { p_username: u, p_password: p, p_tz: TZ, p_token: t });
 const register = (u, t, p = PASS) => rpc('register', { p_username: u, p_password: p, p_tz: TZ, p_token: t });
+const changePass = (old, p, t, fresh = crypto.randomUUID()) =>
+  rpc('change_password', { p_old: old, p_password: p, p_token: t, p_new: fresh });
 const drink = (c, t, ml = 500) => rpc('add_water', { p_code: c, p_token: t, p_ml: ml });
 async function user(name, goal = 2000) {
   const t = crypto.randomUUID();
@@ -70,6 +84,24 @@ test('taşıma: ikinci cihazdaki eski kayıt girişte aynı hesaba katılır', a
   const r = await room(oldRoom, OLD_B2);
   assert.deepEqual(r.members.map((m) => [m.name, m.total]), [['ayse_yeni', 0], ['baris_yeni', 200]]);
   assert.equal(r.days[0].gold, true);
+});
+
+test('009 yayındaki veriye dokunmaz, yenilenmemiş sayfa çalışmaya devam eder', async () => {
+  const { a, b, code: c, room: before, profile: old } = live;
+  assert.deepEqual([before.days[0].gold, before.members.map((m) => m.total)], [true, [300, 0]]);
+  const { name, undo, ...after } = await room(c, a);
+  assert.deepEqual([name, undo], [null, after.today]);
+  assert.deepEqual(after, before);
+  const { week, rooms, ...now } = await profile(a);
+  const { rooms: oldRooms, ...was } = old;
+  assert.deepEqual(now, was);
+  assert.deepEqual(rooms.map(({ name, ...r }) => r), oldRooms);
+  assert.equal((await room(c, b)).nudge.from, 'canliA');
+  assert.equal((await admin(`select tz from public.accounts where username = 'kayikC'`))[0].tz, TZ);
+  const t = crypto.randomUUID();
+  assert.equal(await login('canliA', PASS, t), 'ok'); // p_new göndermeyen eski sayfa
+  await drink(c, t, 200);
+  assert.equal((await room(c, a)).members[0].total, 500);
 });
 
 const A = await user('Ayşe'), B = await user('Barış');
@@ -115,10 +147,11 @@ test('kurtarma kodu ve şifre değiştirme diğer cihazları çıkarır', async 
   assert.equal((await reset(rec, 'yeni-sifre', t3)).status, 'bad'); // eski kod bir kez geçerli
   assert.equal(await login('unutkan', PASS, t3), 'bad');
   assert.equal(await login('unutkan', 'yeni-sifre', t3), 'ok');
-  await rpc('change_password', { p_password: 'ucuncu-sifre', p_token: t3 });
-  assert.equal(await profile(t2), null);
-  await rpc('logout', { p_endpoint: null, p_token: t3 });
-  assert.equal(await profile(t3), null);
+  const t4 = crypto.randomUUID();
+  assert.equal((await changePass('yeni-sifre', 'ucuncu-sifre', t3, t4)).status, 'ok');
+  assert.deepEqual([await profile(t2), await profile(t3)], [null, null]);
+  await rpc('logout', { p_endpoint: null, p_token: t4 });
+  assert.equal(await profile(t4), null);
 });
 
 test('herkes yalnızca kendi suyunu değiştirir', async () => {
@@ -145,7 +178,7 @@ test('yanlış token ve üye id reddedilir', async () => {
   for (const t of [crypto.randomUUID(), id, null]) {
     await assert.rejects(drink(code, t, 200), /not_member/);
     await assert.rejects(rpc('update_profile', { p_goal: 500, p_color: 'mor', p_token: t }), /no_session/);
-    await assert.rejects(rpc('change_password', { p_password: 'abcdefgh', p_token: t }), /no_session/);
+    await assert.rejects(changePass(PASS, 'abcdefgh', t), /no_session/);
   }
   assert.equal((await room(code, crypto.randomUUID())).me, null);
 });
@@ -154,8 +187,8 @@ test('tablolara ve iç fonksiyonlara doğrudan erişim yok', async () => {
   for (const sql of ['select * from members', 'select * from rooms', 'select * from accounts', 'select * from sessions',
     'select * from cheers', 'select * from push_keys', 'select * from push_subs', 'update drinks set ml = 1', 'delete from drinks',
     `insert into rooms values ('x')`, `select require_member('${code}', '${A}')`, `select require_account('${A}')`,
-    `select set_password('${A}', 'abcdefgh')`, `select open_session('${A}', '${A}')`, 'select claim_push()', 'select kick_push()',
-    `select init_push_keys('a','b')`, `select two_weeks('${A}')`, `select last_drink('${A}')`])
+    `select set_password('${A}', 'abcdefgh')`, `select open_session('${A}', '${A}', '${A}')`, 'select claim_push()', 'select kick_push()',
+    `select init_push_keys('a','b')`, `select two_weeks('${A}')`, `select require_tz('UTC')`, `select check_password(null, 'x')`, `select nextval('drinks_id_seq')`, `select last_drink('${A}')`])
     await assert.rejects(db.query(sql), /permission denied/, sql);
 });
 
@@ -314,9 +347,9 @@ test('arkadaş profili yalnızca aynı odadakine açık', async () => {
   const friend = (t, m = id, r = c) => rpc('get_friend', { p_code: r, p_member: m, p_token: t });
   const f = await friend(Q);
   assert.deepEqual(Object.keys(f).sort(), ['badges', 'best', 'color', 'name', 'streak', 'week']);
-  assert.deepEqual([f.name, f.streak, f.week.length], ['profilP', 1, 14]);
+  assert.deepEqual([f.name, f.streak, f.week.length], ['profilP', 1, 1]); // bugün katıldı
   assert.deepEqual(f.week.at(-1), { day: (await room(c, P)).today, total: 500, goal: 500 });
-  assert.deepEqual((await profile(P)).week, f.week);
+  assert.deepEqual((await profile(P)).week.at(-1), f.week[0]);
   await assert.rejects(friend(X), /not_member/);
   await assert.rejects(friend(X, id, other), /bad_target/);
   await rpc('leave_room', { p_code: c, p_token: P });
@@ -426,4 +459,169 @@ test('hedef dolunca arkadaşa bir kez bildirim gider, dürtme sayılmaz', async 
   await drink(c, W); await drink(c, V, 100);
   await rpc('undo_water', { p_code: c, p_token: V }); await rpc('undo_water', { p_code: c, p_token: V }); await drink(c, V, 100);
   assert.deepEqual(await claim(), []); // arkadaş zaten tamamlamış
+});
+
+// ---------- 009: güvenlik ve sınırlar ----------
+
+test('şifre değiştirme eski şifreyi ister, yanlışlar girişle aynı kilide sayılır', async () => {
+  const t = await user('odunc');
+  await assert.rejects(rpc('change_password', { p_password: 'hirsiz-sifre', p_token: t }), /does not exist/);
+  for (const p of ['yanlis-sifre', null]) assert.deepEqual(await changePass(p, 'hirsiz-sifre', t), { status: 'bad' });
+  await assert.rejects(changePass(PASS, 'kisa', t), /bad_password/);
+  for (let i = 0; i < 8; i++) await changePass('yanlis', 'hirsiz-sifre', t);
+  assert.deepEqual(await changePass(PASS, 'hirsiz-sifre', t), { status: 'locked' });
+  assert.equal(await login('odunc', PASS, crypto.randomUUID()), 'locked');
+  assert.equal((await profile(t)).username, 'odunc');
+});
+
+test('kopyalanmış oturum anahtarı şifre değişince, girişte, kayıtta ve kurtarmada ölür', async () => {
+  const name = async (t) => (await profile(t))?.username ?? null;
+  const [t0, t1, t2, t3, t4, t5] = Array.from({ length: 6 }, () => crypto.randomUUID());
+  const args = { p_username: 'kopya', p_tz: TZ };
+  await rpc('register', { ...args, p_password: PASS, p_token: t0, p_new: t1 });
+  assert.deepEqual([await name(t0), await name(t1)], [null, 'kopya']);
+  const { recovery } = await changePass(PASS, 'ikinci-sifre', t1, t2);
+  assert.deepEqual([await name(t1), await name(t2)], [null, 'kopya']);
+  await rpc('login', { ...args, p_password: 'ikinci-sifre', p_token: t2, p_new: t3 });
+  assert.deepEqual([await name(t2), await name(t3)], [null, 'kopya']);
+  await rpc('reset_password', { p_username: 'kopya', p_code: recovery, p_password: 'ucuncu-sifre', p_token: t3, p_new: t4 });
+  assert.deepEqual([await name(t3), await name(t4)], [null, 'kopya']);
+  // Cevabı kaybolan giriş aynı iki anahtarla yinelenirse de çalışır
+  for (let i = 0; i < 2; i++) await rpc('login', { ...args, p_password: 'ucuncu-sifre', p_token: t4, p_new: t5 });
+  assert.deepEqual([await name(t4), await name(t5)], [null, 'kopya']);
+});
+
+test('eski kullanıcı yeni anahtarla kayıt olunca ya da girince geçmişi kalır, eski anahtarı ölür', async () => {
+  // 008 öncesinden kalmış gibi: kullanıcı adı olmayan hesap, dünden beri odada
+  const legacy = async (c) => {
+    const t = crypto.randomUUID();
+    await root(`with a as (insert into accounts (old_name, tz) values ('Eski', '${TZ}') returning id),
+      s as (insert into sessions (token_hash, account_id) select hash_token('${t}'), id from a),
+      m as (insert into members (room_code, account_id, created_at) select '${c}', id, now() - interval '1 day' from a)
+      insert into drinks (account_id, ml, day, goal_ml) select id, 700, (now() at time zone '${TZ}')::date - 1, 500 from a`);
+    return t;
+  };
+  const days = async (t, c) => (await room(c, t)).days.map((d) => d.members.map((m) => [m.name, m.total]));
+  const host = await user('evsahibi'), c = await roomOf(host);
+  const [t1, n1, n2] = [await legacy(c), crypto.randomUUID(), crypto.randomUUID()];
+  await rpc('register', { p_username: 'eskiden', p_password: PASS, p_tz: TZ, p_token: t1, p_new: n1 });
+  assert.equal(await profile(t1), null);
+  assert.deepEqual(await days(n1, c), [[['eskiden', 700]]]);
+  // Hesabı bugün katılmış; dünden beri odada olan eski cihazıyla girince dünü de görünür
+  const late = await user('sonradan');
+  await rpc('join_room', { p_code: c, p_token: late });
+  const t2 = await legacy(c);
+  assert.equal(await rpc('login', { p_username: 'sonradan', p_password: PASS, p_tz: TZ, p_token: t2, p_new: n2 }), 'ok');
+  assert.equal(await profile(t2), null);
+  assert.deepEqual((await days(n2, c))[0].sort(), [['eskiden', 700], ['sonradan', 700]]);
+  assert.equal((await room(c, n2)).members.filter((m) => m.name === 'sonradan').length, 1);
+});
+
+test('kurtarma kilide takılmaz ve kilidi artırmaz', async () => {
+  const t = crypto.randomUUID();
+  const rec = await register('kilitli', t);
+  const reset = (code) => rpc('reset_password', { p_username: 'kilitli', p_code: code, p_password: 'yeni-sifre', p_token: t });
+  for (let i = 0; i < 12; i++) assert.equal((await reset('0000-0000-0000-0000')).status, 'bad');
+  assert.equal(await login('kilitli', PASS, t), 'ok');
+  for (let i = 0; i < 10; i++) await login('kilitli', 'yanlis-sifre', crypto.randomUUID());
+  assert.equal(await login('kilitli', PASS, t), 'locked');
+  assert.equal((await reset(rec)).status, 'ok');
+  assert.equal(await login('kilitli', 'yeni-sifre', t), 'ok');
+});
+
+test('hesap başına en çok 30 oda ve 20 oturum', async () => {
+  const t = await user('cokoda');
+  const first = await rpc('create_room', { p_token: t });
+  for (let i = 1; i < 30; i++) await rpc('create_room', { p_token: t });
+  await assert.rejects(rpc('create_room', { p_token: t }), /too_many_rooms/);
+  await rpc('join_room', { p_code: first, p_token: t }); // zaten içinde: hata değil
+  await rpc('leave_room', { p_code: first, p_token: t });
+  await assert.rejects(rpc('create_room', { p_token: t }), /too_many_rooms/); // kur-ayrıl döngüsü
+  await rpc('join_room', { p_code: first, p_token: t });
+  await rpc('leave_room', { p_code: first, p_token: t });
+  await root(`update members set created_at = created_at - interval '2 days' where room_code = '${first}'`);
+  await rpc('create_room', { p_token: t });
+  await root(`update sessions set created_at = created_at - interval '1 minute' where account_id = (select id from accounts where username = 'cokoda')`);
+  const tokens = Array.from({ length: 20 }, () => crypto.randomUUID());
+  for (const x of tokens) await login('cokoda', PASS, x);
+  assert.equal(await profile(t), null); // en eskisi düştü
+  for (const x of [tokens[0], tokens[19]]) assert.equal((await profile(x)).username, 'cokoda');
+});
+
+test('dolu odada zaten olan kişi yeniden katılınca hata almaz', async () => {
+  const f = await user('dolukurucu'), c = await roomOf(f);
+  await root(`with a as (insert into accounts (old_name, tz) select 'kisi' || g, '${TZ}' from generate_series(1, 19) g returning id)
+    insert into members (room_code, account_id) select '${c}', id from a`);
+  await rpc('join_room', { p_code: c, p_token: f });
+  assert.equal((await room(c, f)).members.length, 20);
+  await assert.rejects(rpc('join_room', { p_code: c, p_token: await user('yirmibir') }), /room_full/);
+});
+
+test('bir kişiye 5 dakikada en çok 5 dürtme, odalar ve kişiler toplam', async () => {
+  const v = await user('cokdurtulen'), c = await roomOf(v), c2 = await roomOf(v);
+  const ids = [(await room(c, v)).me, (await room(c2, v)).me];
+  const bots = [];
+  for (let i = 0; i < 6; i++) bots.push(await user('durten' + i));
+  for (const b of bots) for (const r of [c, c2]) await rpc('join_room', { p_code: r, p_token: b });
+  const nudge = (b, i) => rpc('send_nudge', { p_code: [c, c2][i], p_token: b, p_to: ids[i] });
+  for (let i = 0; i < 5; i++) await nudge(bots[i], i % 2);
+  await assert.rejects(nudge(bots[5], 0), /too_many_nudges/);
+  await assert.rejects(nudge(bots[5], 1), /too_many_nudges/);
+  await rpc('send_nudge', { p_code: c, p_token: v, p_to: (await room(c, bots[5])).me }); // başkasını etkilemez
+  await root(`update nudges set created_at = created_at - interval '6 minutes'`);
+  await nudge(bots[5], 0);
+});
+
+test('saat dilimi gerçek bir ad olmalı', async () => {
+  const t = await user('gezegen'), reg = (tz, u = 'uzayli') =>
+    rpc('register', { p_username: u, p_password: PASS, p_tz: tz, p_token: crypto.randomUUID() });
+  const enter = (tz) => rpc('login', { p_username: 'gezegen', p_password: PASS, p_tz: tz, p_token: t });
+  for (const tz of ['X-167', 'X167', 'Foo/Bar+100', '+03', '', null]) {
+    await assert.rejects(reg(tz), /bad_tz/, String(tz));
+    await assert.rejects(enter(tz), /bad_tz/, String(tz));
+  }
+  for (const tz of ['UTC', 'Europe/Istanbul', 'Etc/GMT+3', 'America/Port-au-Prince', 'Asia/Calcutta']) assert.equal(await enter(tz), 'ok', tz);
+  await reg('Pacific/Kiritimati');
+});
+
+test('arkadaş profili katılmadan önceki günleri göstermez', async () => {
+  const P = await user('yeniuye'), own = await roomOf(P);
+  await drink(own, P, 777);
+  await root(`update drinks set day = day - 3 where account_id = (select id from accounts where username = 'yeniuye')`);
+  const Q = await user('merakli'), c = await roomOf(Q, P);
+  const week = async () => (await rpc('get_friend', { p_code: c, p_member: (await room(c, P)).me, p_token: Q })).week;
+  assert.deepEqual((await week()).map((d) => d.total), [0]);
+  await root(`update members set created_at = created_at - interval '3 days' where room_code = '${c}'`);
+  assert.deepEqual((await week()).map((d) => d.total), [777, 0, 0, 0]);
+  assert.equal((await profile(P)).week.length, 14);
+});
+
+test('günde en çok 200 su kaydı', async () => {
+  const t = await user('damlalik'), c = await roomOf(t);
+  await root(`insert into drinks (account_id, ml, day, goal_ml) select id, 1, (now() at time zone tz)::date, 2000
+    from accounts, generate_series(1, 200) where username = 'damlalik'`);
+  await assert.rejects(drink(c, t, 1), /daily_limit/);
+  await rpc('add_water', { p_code: c, p_token: t, p_ml: 1, p_yesterday: true });
+});
+
+test('gönderici tek komutta bir kez çağrılır, eski dürtmeler her gün silinir', async () => {
+  const calls = async () => { await db.exec('reset role'); const n = (await db.query('select count(*)::int n from net.calls')).rows[0].n; await db.exec('set role anon'); return n; };
+  const h = await user('hedefci', 500), friends = [];
+  for (let i = 0; i < 3; i++) friends.push(await user('alici' + i));
+  const c = await roomOf(h, ...friends);
+  for (const [i, f] of friends.entries()) await rpc('save_push', { p_code: c, p_token: f, p_endpoint: 'https://fcm.googleapis.com/fcm/send/al' + i,
+    p_p256dh: 'k', p_auth: 'a', p_every: null, p_quiet_from: null, p_quiet_to: null });
+  const n = await calls();
+  await drink(c, h);
+  assert.equal(await calls(), n + 1);
+  const alone = await user('tekbasina', 500);
+  await drink(await roomOf(alone), alone); // haber verilecek kimse yok
+  assert.equal(await calls(), n + 1);
+  await root(`update nudges set created_at = now() - interval '3 days' where not goal`);
+  const left = async () => (await admin('select count(*)::int n, count(*) filter (where goal)::int goal from public.nudges'))[0];
+  const { goal } = await left();
+  await db.exec('reset role');
+  const { command } = (await db.query(`select command from cron.job where name = 'sipsync-temizlik'`)).rows[0];
+  await root(command.replace(/;\s*$/, ''));
+  assert.deepEqual(await left(), { n: goal, goal });
 });
