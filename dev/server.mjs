@@ -53,4 +53,5 @@ wss.on('connection', (ws) => {
     }
   });
 });
-server.listen(5173, '127.0.0.1', () => console.log('http://localhost:5173'));
+const port = process.env.PORT ?? 5173;
+server.listen(port, '127.0.0.1', () => console.log('http://localhost:' + port));
