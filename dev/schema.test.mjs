@@ -92,6 +92,7 @@ test('009 yayındaki veriye dokunmaz, yenilenmemiş sayfa çalışmaya devam ede
   const { name, undo, blocked, ...after } = await room(c, a);
   assert.deepEqual([name, undo, blocked], [null, after.today, []]);
   // 010 yalnızca boş 'mix' ve 'kind' ekler
+  before.nudges = before.nudge ? [before.nudge] : [];
   for (const m of before.members) m.mix = null;
   for (const d of before.feed) d.kind = null;
   assert.deepEqual(after, before);
@@ -683,7 +684,8 @@ test('engelleme: görünmez olur, dürtmesi, bildirimi ve kalbi düşer, geri al
   await nudge('tekrar');
   await assert.rejects(nudge('tekrar'), /too_fast/);
   assert.equal((await owner('select pushed from public.nudges order by id desc limit 1'))[0].pushed, true);
-  assert.equal((await room(c, a)).nudge, null);
+  assert.deepEqual([(await room(c, a)).nudge, (await room(c, a)).nudges], [null, []]);
+  assert.deepEqual([(await profile(a)).rooms[0].names, (await profile(b)).rooms[0].names], [['ucuncu'], ['engelleyen', 'ucuncu']]);
   await rpc('send_cheer', { p_code: c, p_token: b, p_drink: r.feed[0].id });
   const heart = async (t) => (await room(c, t)).feed.find((f) => f.id === r.feed[0].id);
   assert.deepEqual([(await heart(b)).cheered, (await heart(a)).cheers], [true, []]);

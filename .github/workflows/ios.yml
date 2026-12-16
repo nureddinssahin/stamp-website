@@ -37,7 +37,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: 24, cache: npm }
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run ios
       - name: Yoklama (yalnızca bu simülatör derlemesine girer)
         run: |
@@ -93,7 +93,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: 24, cache: npm }
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run ios
       - name: Arşivle ve yükle
         env:

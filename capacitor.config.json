@@ -3,5 +3,5 @@
   "appName": "GluBlu",
   "webDir": "www",
   "backgroundColor": "#fff0b8",
-  "plugins": { "PushNotifications": { "presentationOptions": ["alert", "sound"] } }
+  "plugins": { "PushNotifications": { "presentationOptions": [] } }
 }

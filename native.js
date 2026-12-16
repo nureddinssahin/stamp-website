@@ -21,6 +21,7 @@
         PushNotifications.addListener('registration', ({ value }) => done('https://api.push.apple.com/3/device/' + value));
         PushNotifications.addListener('registrationError', ({ error }) => fail(new Error(error)));
         PushNotifications.register();
+        setTimeout(() => fail(new Error('timeout')), 15000); // Apple'a ulaşılamayan ağda hiç cevap gelmez
       }).catch((e) => {
         this.address = null;
         throw e;
@@ -29,11 +30,12 @@
     share: (text, url) => Share.share({ text, url }),
     buzz: () => Haptics.impact({ style: 'LIGHT' }),
     bars: (dark) => SystemBars.setStyle({ style: dark ? 'DARK' : 'LIGHT' }),
-    // Dokunulan davet linki ya da bildirim: open('#/room/...')
-    onOpen(open) {
+    // open: dokunulan davet linki ya da bildirim ('#/room/...'). received: uygulama açıkken gelen bildirim.
+    listen(open, received) {
       const room = (code) => /^[\w-]+$/.test(code ?? '') && open('#/room/' + code);
       App.addListener('appUrlOpen', ({ url }) => room(url.match(/#\/room\/([\w-]+)/)?.[1]));
       PushNotifications.addListener('pushNotificationActionPerformed', ({ notification }) => room(notification.data?.code));
+      PushNotifications.addListener('pushNotificationReceived', ({ title, body, data }) => received(title, body, data?.code));
     },
   };
 }

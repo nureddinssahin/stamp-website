@@ -36,7 +36,7 @@
           <div id="intro-animal" class="live art mx-auto" data-color="mavi"></div>
           <h1>Su iç, hayvanın dolsun</h1>
           <p class="mt-2 text-lg leading-snug text-balance text-quiet">Her bardakta biraz daha dolar. Hedefine ulaşınca sevinçten zıplar.</p>
-          <p class="fact"><b>Biliyor muydun?</b> Yetişkin bir insanın yaklaşık yüzde 60’ı sudur.</p>
+          <p class="fact"><b>Biliyor muydun?</b> Susuz kalmış bir deve, on beş dakikadan kısa sürede yüz litre su içebilir.</p>
         </li>
         <li>
           <div class="pair art" aria-hidden="true"></div>
@@ -194,7 +194,7 @@
       <h2 class="group-title">Yardım</h2>
       <div class="card">
         <a href="https://www.stampapp.online/gizlilik.html" target="_blank" rel="noopener" class="row">Gizlilik ve kurallar</a>
-        <a href="mailto:glublu@stampapp.online" class="row">Bize yaz</a>
+        <a href="mailto:glublu@stampapp.online" class="row"><span>Bize yaz</span><span>glublu@stampapp.online</span></a>
       </div>
     </section>
   </main>
@@ -273,7 +273,7 @@
     <p id="friend-streak" class="note text-center"></p>
     <form id="nudge-form" class="mt-4">
       <p class="note mb-2 text-center">Hazır mesajlar dokununca hemen gider.</p>
-      <div class="flex gap-2">
+      <div class="flex flex-wrap gap-2">
         <button type="button" class="btn btn-soft flex-1 px-2 text-base text-balance" data-message>Hadi iç artık!</button>
         <button type="button" class="btn btn-soft flex-1 px-2 text-base text-balance" data-message>Su molası!</button>
         <button type="button" class="btn btn-soft flex-1 px-2 text-base text-balance" data-message>Birlikte içelim!</button>
@@ -327,12 +327,12 @@
   </dialog>
 
   <dialog id="cup-dialog" aria-labelledby="cup-title">
-    <form id="cup-form" class="grid gap-4">
+    <form id="cup-form" class="grid grid-cols-[minmax(0,1fr)] gap-4">
       <div class="head">
       <h2 id="cup-title" tabindex="-1">Ne kadar içtin?</h2>
       <button type="button" class="close" data-close aria-label="Kapat"></button>
     </div>
-      <ul id="cups" class="grid gap-2" aria-label="Bardakların"></ul>
+      <ul id="cups" class="grid grid-cols-[minmax(0,1fr)] gap-2" aria-label="Bardakların"></ul>
       <div>
       <div class="grid grid-cols-[repeat(auto-fit,minmax(min(8rem,100%),1fr))] gap-3">
       <div>

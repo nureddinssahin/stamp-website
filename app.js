@@ -8,7 +8,7 @@ const ERRORS = {
   not_member: 'Bu odada kayıtlı değilsin.',
   no_room: 'Böyle bir oda yok, silinmiş olabilir.',
   not_founder: 'Bunu yalnızca odayı kuran kişi yapabilir.',
-  bad_target: 'Bu kişi artık odada değil.',
+  bad_target: 'Bu kişi artık odada değil ya da kaydı geri aldı.',
   room_full: 'Oda dolu. En fazla 20 kişi katılabilir.',
   daily_limit: 'Günlük üst sınıra ulaştın.',
   no_session: 'Oturumun kapandı. Tekrar giriş yap.',
@@ -61,21 +61,22 @@ const writeError = (e) => (e.lost ? 'Bağlantı koptu. Kaydedildi mi diye bak, g
 
 // Kaydeder ve odadakilere haber verir
 async function save(fn, args) {
+  const ch = channel; // beklerken oda değişebilir
   const data = await rpc(fn, args);
-  channel?.send({ type: 'broadcast', event: 'changed', payload: {} });
+  ch?.send({ type: 'broadcast', event: 'changed', payload: {} });
   return data;
 }
 
 // Pencere ancak kaydedilince kapanır: hata olursa yazılanlar kaybolmaz, çift dokunuş iki kez göndermez
 function onSave(form, work) {
   form.onsubmit = async (e) => {
-    const button = e.submitter;
+    const button = e.submitter, dialog = form.closest('dialog'), { opened } = dialog.dataset;
     e.preventDefault();
     button.disabled = true;
     let message;
     try {
       message = await work();
-      form.closest('dialog').close();
+      if (dialog.dataset.opened === opened) dialog.close(); // bu sırada yeniden açıldıysa yazılan silinmesin
     } catch (err) {
       message = writeError(err);
     }
@@ -165,8 +166,19 @@ async function go(hash, replace) {
   else location.hash = hash;
 }
 
+// Dokunulan bildirim ya da davet linki. Oda zaten açıksa Bugün'e döner.
+async function openRoom(hash) {
+  if (hash !== location.hash) return go(hash);
+  closeDialogs();
+  while (popping) await new Promise((done) => addEventListener('popstate', done, { once: true }));
+  document.querySelector('[data-tab="bugun"]').click();
+}
+
 function openSheet(id) {
-  if (!$(id).open) $(id).showModal();
+  if (!$(id).open) {
+    $(id).showModal();
+    $(id).dataset.opened = Number($(id).dataset.opened ?? 0) + 1;
+  }
   $(id).scrollTop = 0;
   syncHistory();
 }
@@ -215,11 +227,12 @@ function closeDialogs() {
 }
 
 // iPhone'da klavye sayfayı küçültmez, üstünü örter. Çoğu zaman sayfayı kendisi de yukarı kaydırır (offsetTop):
-// pencere yalnızca klavyenin kalan kısmı kadar kalkar, yoksa ekranın tepesine fırlar.
+// pencere yalnızca klavyenin kalan kısmı kadar kalkar, yoksa ekranın tepesine fırlar. Mesajlar da (--pan) görünen yere iner.
 function fitKeyboard() {
   const { clientHeight, style } = document.documentElement, { height, scale, offsetTop } = visualViewport;
   const keyboard = Math.max(0, clientHeight - height * scale);
   style.setProperty('--keyboard', Math.max(0, Math.round(keyboard - offsetTop)) + 'px');
+  style.setProperty('--pan', Math.round(scale > 1 ? 0 : offsetTop) + 'px');
   style.setProperty('--visible', Math.round(clientHeight - keyboard) + 'px');
 }
 if (window.visualViewport) visualViewport.onresize = visualViewport.onscroll = fitKeyboard;
@@ -414,7 +427,7 @@ function route() {
   code = location.hash.match(/^#\/room\/([\w-]+)/)?.[1] ?? null;
   if (code) history.replaceState(history.state, '', '#/room/' + code); // eski kişisel linkteki kimliği adresten siler
   loadSeq++;
-  if (!profile?.username) return isNew() ? showIntro() : showAuth();
+  if (!profile?.username) return isNew() ? showIntro() : showAuth($('auth').hidden ? undefined : authMode);
   renderProfile();
   if (!code) {
     showEntry();
@@ -525,21 +538,23 @@ async function loadRoom(seq) {
   }
   const mine = (s) => s.members.find((m) => m.id === s.me)?.total;
   if (before?.me && !$('history').hidden && (before.today !== data.today || mine(before) !== mine(data))) refreshProfile();
-  if (data.nudge && data.nudge.id > Number(localStorage.getItem('su_nudge_' + code) || 0)) {
-    localStorage.setItem('su_nudge_' + code, data.nudge.id);
-    remind(`${data.nudge.from} seni dürttü`, data.nudge.message || 'Bir bardak su içmeye ne dersin?');
+  const seen = Number(localStorage.getItem('su_nudge_' + code) || 0);
+  for (const n of data.nudges ?? [data.nudge]) {
+    if (!n || n.id <= seen) continue;
+    localStorage.setItem('su_nudge_' + code, n.id);
+    remind(`${n.from} seni dürttü`, n.message || 'Bir bardak su içmeye ne dersin?');
   }
   news();
 }
 
-// Uygulama kapalıyken olanlar da görülsün diye son görülen hali cihazda durur
+// Uygulama kapalıyken olanlar da görülsün diye son görülen hali cihazda durur (state.me: oda ve hesap başına ayrı)
 function news() {
   const texts = [], list = (names) => new Intl.ListFormat('tr').format(names);
   const read = (key) => JSON.parse(localStorage.getItem(key));
 
-  const others = state.members.filter((m) => m.id !== state.me), known = read('su_members_' + code);
+  const others = state.members.filter((m) => m.id !== state.me), known = read('su_members_' + state.me);
   const arrived = known ? others.filter((m) => !known.includes(m.id)) : []; // ilk açılışta herkes yeni sayılmasın
-  localStorage.setItem('su_members_' + code, JSON.stringify([...others, ...(state.blocked ?? [])].map((m) => m.id))); // engeli kalkan yeni gelmiş sayılmasın
+  localStorage.setItem('su_members_' + state.me, JSON.stringify([...others, ...(state.blocked ?? [])].map((m) => m.id))); // engeli kalkan yeni gelmiş sayılmasın
   if (arrived.length) texts.push(`${arrived.length > 3 ? arrived.length + ' kişi' : list(arrived.map((m) => m.name))} geldi! İlk bardak birlikte?`);
   for (const m of arrived) {
     const li = $('friends').querySelector(`[data-id="${m.id}"]`);
@@ -547,15 +562,17 @@ function news() {
     li.onanimationend = () => li.classList.remove('arrive');
   }
 
-  const saved = read('su_hearts_' + code), seen = saved?.day === state.today ? saved.seen : [];
-  const hearts = state.feed.filter((d) => d.mine).flatMap((d) => d.cheers.map((name) => ({ id: `${d.id} ${name}`, name })))
+  const saved = read('su_hearts_' + state.me), seen = saved?.day === state.today ? saved.seen : [];
+  const hearts = state.feed.filter((d) => d.mine).flatMap((d) => d.cheers.map((name, i) => ({ id: `${d.id} ${i}`, name })))
     .filter((h) => !seen.includes(h.id));
   if (hearts.length) {
-    localStorage.setItem('su_hearts_' + code, JSON.stringify({ day: state.today, seen: [...seen, ...hearts.map((h) => h.id)] }));
+    localStorage.setItem('su_hearts_' + state.me, JSON.stringify({ day: state.today, seen: [...seen, ...hearts.map((h) => h.id)] }));
     const from = [...new Set(hearts.map((h) => h.name))];
     texts.push(`${from.length > 3 ? from.length + ' kişi' : list(from)} sana ${hearts.length > 1 ? hearts.length + ' ' : ''}kalp gönderdi.`);
   }
-  if (texts.length) toast(texts.join('\n'));
+  if (!texts.length) return;
+  if ($('alert').open) $('alert-text').textContent += '\n\n' + texts.join('\n'); // mesaj pencereyle birlikte kaybolmasın
+  else toast(texts.join('\n'));
 }
 
 function leave(text) {
@@ -612,7 +629,7 @@ function render() {
   showAnimal($('my-animal'), dow, done, me);
 
   const last = state.undo === state.today && state.feed.find((d) => d.mine); // akış yeniden eskiye sıralı
-  $('undo').disabled = !state.undo;
+  $('undo').disabled = undoing || !state.undo;
   $('undo').textContent = !state.undo ? '' : state.undo < state.today ? 'Düne eklediğini geri al'
     : last ? `Son ${ml(last.ml)}'yi geri al` : 'Son ekleneni geri al';
 
@@ -728,7 +745,8 @@ function openDay({ day, gold, members }) {
 
 function celebrate(m) {
   const animal = ANIMALS[dowOf(state.today)].name.toLocaleLowerCase('tr');
-  const all = state.members.length > 1 && state.members.every((x) => x.total >= x.goal);
+  const all = !state.blocked?.length && state.members.length > 1 && // engellenen görünmez ama rozet için sayılır
+    state.members.every((x) => x.total >= x.goal);
   // Kendi hedefimi Bugün'deki başlık zaten söyler, mesaj üstünü örtmesin
   if (all || m.id !== state.me || $('room').hidden || document.querySelector('dialog[open]')) toast(all ? `Herkes tamamladı, ${animal} rozetiniz altın oldu!`
     : m.id === state.me ? `Hedefini tamamladın, ${animal} rozeti senin!`
@@ -744,7 +762,9 @@ function celebrate(m) {
   }
 }
 
+let undoing = false;
 async function act(button, fn, args, done) {
+  if (fn === 'undo_water') undoing = true; // yeni hali gelene kadar kapalı: ikinci dokunuş bir kayıt daha silmesin
   if (fn === 'add_water') {
     drip();
     native?.buzz();
@@ -758,9 +778,14 @@ async function act(button, fn, args, done) {
   } catch (e) {
     toast(writeError(e));
   }
-  button.disabled = false;
+  if (!undoing || fn !== 'undo_water') button.disabled = false;
   if (focused && document.activeElement === document.body) button.focus(); // kapatılan düğme odağı düşürür
   await load();
+  if (fn === 'undo_water') {
+    undoing = false;
+    $('undo').disabled = !state?.undo;
+    if (focused && document.activeElement === document.body) button.focus();
+  }
 }
 
 for (const b of document.querySelectorAll('[data-ml]')) {
@@ -1078,14 +1103,15 @@ $('delete-account').onclick = () => {
 };
 onSave($('account-form'), async () => {
   checkStatus('delete_account', await save('delete_account', { p_password: $('account-pass').value }));
-  localStorage.removeItem('su_user');
+  for (const key of Object.keys(localStorage)) if (key.startsWith('su_') && key !== 'su_theme') localStorage.removeItem(key); // arkadaş adları da burada
   signOut();
 });
 
 $('logout').onclick = async () => {
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
-    const sub = native ? pushOn && { endpoint: await native.endpoint() } : await reg?.pushManager?.getSubscription();
+    await native?.check();
+    const sub = native ? permission() === 'granted' && { endpoint: await native.endpoint().catch(() => null) } : await reg?.pushManager?.getSubscription();
     await rpc('logout', { p_endpoint: sub?.endpoint ?? null }); // bu cihaza bildirim gelmesin
     signOut();
   } catch (e) {
@@ -1334,7 +1360,11 @@ async function webSubscription() {
 async function syncPush() {
   const room = code;
   await native?.check();
-  if (!state?.me || !canPush || permission() !== 'granted') return;
+  if (!canPush || permission() !== 'granted') { // izin Ayarlar'dan kapatılmış olabilir
+    pushOn = false;
+    return reminderNote();
+  }
+  if (!state?.me) return;
   const { endpoint, keys } = native ? { endpoint: await native.endpoint(), keys: { p256dh: 'apns', auth: 'apns' } } : await webSubscription();
   await rpc('save_push', {
     p_code: room, p_endpoint: endpoint, p_p256dh: keys.p256dh, p_auth: keys.auth,
@@ -1432,7 +1462,7 @@ const refresh = () => (profile === undefined ? boot() : load());
 setInterval(() => { if (!document.hidden) refresh(); }, 30000);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
-  native?.check().then(reminderNote); // izin Ayarlar'dan değişmiş olabilir
+  if (native) syncPush().catch(() => {}); // izin Ayarlar'dan değişmiş olabilir
   refresh();
   checkReminder();
 });
@@ -1441,9 +1471,11 @@ addEventListener('online', refresh);
 
 if (navigator.serviceWorker && !native) {
   navigator.serviceWorker.register('sw.js');
-  navigator.serviceWorker.onmessage = (e) => { go('#/room/' + e.data); }; // tıklanan dürtmenin odası
+  navigator.serviceWorker.onmessage = (e) => { openRoom('#/room/' + e.data); }; // tıklanan dürtmenin odası
 }
-native?.onOpen(go);
+// Uygulama açıkken iPhone bildirim göstermez: bu odadakini pencere söyler, öbür odalarınkini mesaj
+native?.listen(openRoom, (title, text, room) => { if (room && room !== code) toast(`${title}\n${text}`); });
+native?.check().then(reminderNote);
 addEventListener('hashchange', () => { if (profile !== undefined) route(); });
 // Ana ekrandan açılınca doğrudan son odaya gir
 const installed = native || navigator.standalone || matchMedia('(display-mode: standalone)').matches;
