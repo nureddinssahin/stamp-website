@@ -31,6 +31,39 @@ function reset() {
   tell();
 }
 
+// Sesler dosyasız, tarayıcıda üretilir. Yalnızca düğmeye basınca çalar.
+let audio;
+function tone(at, from, to, length, volume, type = 'sine') {
+  const osc = audio.createOscillator(), gain = audio.createGain(), t = audio.currentTime + at;
+  osc.type = type;
+  osc.frequency.setValueAtTime(from, t);
+  osc.frequency.exponentialRampToValueAtTime(to, t + length);
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.linearRampToValueAtTime(volume, t + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
+  osc.connect(gain).connect(audio.destination);
+  osc.start(t);
+  osc.stop(t + length);
+}
+// Lıkır lıkır: yukarı kayan kısa baloncuklar, hayvan doldukça incelir
+function pourSound(full) {
+  for (let i = 0; i < 8; i++) {
+    const hz = (260 + Math.random() * 240) * (1 + full * 0.6);
+    tone(i * 0.075 + Math.random() * 0.03, hz, hz * 1.9, 0.07 + Math.random() * 0.06, 0.16);
+  }
+}
+// Dırırınn: do, mi, sol ve uzayan ince do
+function winSound() {
+  [523, 659, 784, 1047].forEach((hz, i) => tone(0.55 + i * 0.1, hz, hz, i < 3 ? 0.25 : 1.1, 0.2, 'triangle'));
+}
+function play() {
+  if (!window.AudioContext) return;
+  audio ??= new AudioContext();
+  audio.resume(); // iPhone arka plandan dönünce durdurmuş olabilir
+  pourSound(total.sen / GOAL);
+  if (total.sen >= GOAL) winSound();
+}
+
 function celebrate() {
   if (still.matches) return;
   for (let i = 0; i < 28; i++) {
@@ -51,6 +84,7 @@ $('add').onclick = () => {
   if (total.sen >= GOAL) return reset();
   draw('sen', total.sen + 200);
   tell();
+  play();
   if (total.sen >= GOAL) return celebrate();
   const now = ++step, [who, ml] = FRIENDS[now - 1];
   setTimeout(() => { if (step >= now) draw(who, total[who] + ml); }, 700); // baştan başlandıysa ekleme
