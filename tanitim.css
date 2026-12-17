@@ -13,14 +13,17 @@ h2 { font-size: clamp(2rem, 1.4rem + 2.6vw, 3.5rem); line-height: 1.08; letter-s
 .skip:not(:focus) { translate: 0 -200%; }
 header { padding-top: max(1.25rem, env(safe-area-inset-top)); }
 
-/* ---------- Web düğmesi ve yakında gelecekler ---------- */
+/* ---------- Web düğmesi ve mağazalar ---------- */
 .get { display: flex; flex-direction: column; align-items: center; gap: 1rem; width: fit-content; margin-top: 2rem; }
 .get .btn { min-height: 3.75rem; padding-inline: 2.25rem; font-size: 1.25rem; }
 .get .hint { margin-top: -.375rem; font-size: 1rem; text-align: center; }
-/* Mağazalar açılınca bunların yerine resmî rozetler ve link gelir */
+/* Google Play açılınca .soon yerine resmî rozet ve link gelir.
+   Apple rozeti (tanitim/app-store.svg) değiştirilmez: en az 40px yüksek, çevresinde yüksekliğinin dörtte biri boşluk */
 .logos { position: absolute; width: 0; height: 0; }
-.soon { display: flex; flex-wrap: wrap; justify-content: center; gap: .625rem; line-height: 1.15; cursor: default; }
-.soon li { display: flex; align-items: center; gap: .75rem; min-height: 3.75rem; padding: .5rem 1.25rem .5rem 1rem; border-radius: 1.25rem; background: var(--panel); }
+.stores { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; line-height: 1.15; }
+.stores a { display: block; }
+.stores img { width: auto; height: 3.75rem; }
+.soon { cursor: default; display: flex; align-items: center; gap: .75rem; min-height: 3.75rem; padding: .5rem 1.25rem .5rem 1rem; border-radius: 1.25rem; background: var(--panel); }
 .soon svg { flex: none; width: 1.75rem; height: 1.75rem; fill: currentColor; }
 .soon p { margin: 0; color: inherit; font-size: 1.125rem; line-height: inherit; font-weight: 800; white-space: nowrap; }
 .soon span { display: block; font-size: .875rem; font-weight: 600; color: var(--quiet); }
@@ -108,8 +111,9 @@ footer a { display: inline-flex; align-items: center; min-height: 2.75rem; text-
 }
 @media (max-width: 30rem) {
   .get .btn { width: 100%; }
-  .soon { width: 100%; }
-  .soon li { flex: 1; justify-content: center; gap: .5rem; padding-inline: .5rem; }
+  .stores { width: 100%; gap: .75rem; }
+  .stores img { height: 3rem; }
+  .soon { flex: 1; justify-content: center; gap: .5rem; min-height: 3rem; padding: .25rem .5rem; }
   .soon svg { width: 1.5rem; }
   .soon p { font-size: min(1.125rem, 4.4vw); }
 }
