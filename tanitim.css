@@ -1,0 +1,92 @@
+/* Tanıtım sayfası. Renkler, yazı, düğmeler ve hayvanlar styles.css'ten gelir.
+   Her bölüm uygulamanın bir temasını giyer (data-theme), içindeki ekran görüntüsü de aynı temadadır. */
+html { scroll-behavior: smooth; }
+body { overflow-x: clip; font-size: 1.125rem; line-height: 1.5; }
+.wrap { width: 100%; max-width: 80rem; margin-inline: auto; padding-inline: max(clamp(1.375rem, 5vw, 4rem), env(safe-area-inset-left), env(safe-area-inset-right)); }
+[data-theme] { background: var(--ground); color: var(--ink); }
+main { min-height: 0; padding: 0; }
+main > section { position: relative; }
+h1 { font-size: clamp(min(2.5rem, 11.2vw), 1.4rem + 4.4vw, 4.75rem); line-height: 1.04; letter-spacing: -.02em; }
+h2 { font-size: clamp(2rem, 1.4rem + 2.6vw, 3.5rem); line-height: 1.08; letter-spacing: -.015em; }
+.copy p { max-width: 34rem; margin-top: 1.125rem; color: var(--quiet); font-size: clamp(1.125rem, 1rem + .5vw, 1.375rem); line-height: 1.45; text-wrap: pretty; }
+
+.skip { position: absolute; z-index: 60; top: .5rem; left: .5rem; }
+.skip:not(:focus) { translate: 0 -200%; }
+header { padding-top: max(1.25rem, env(safe-area-inset-top)); }
+
+/* ---------- Web düğmesi ve yakında gelecekler ---------- */
+.get { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem 1.5rem; margin-top: 2rem; }
+.get .btn { min-height: 3.75rem; padding-inline: 2.25rem; font-size: 1.25rem; }
+/* Kesik çizgi: uygulamadaki boş yer gibi, henüz burada değil */
+.soon { display: flex; flex-wrap: wrap; gap: .625rem; font-size: 1rem; line-height: 1.2; font-weight: 700; cursor: default; }
+.soon li { padding: .5rem 1rem; border: 2px dashed var(--edge); border-radius: 1.25rem; }
+.soon span { display: block; font-size: .9375rem; font-weight: 600; color: var(--quiet); }
+@media (hover: hover) {
+  .btn { transition: scale .15s, translate .15s; }
+  .btn:hover { translate: 0 -2px; }
+}
+
+/* ---------- Giriş: dokununca dolan hayvan ---------- */
+.hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem; padding-block: 2rem 5.5rem; }
+.stage { text-align: center; }
+.day { font-weight: 700; }
+.hero .line { --w: 0; --me: min(15rem, 41vw); gap: 0; padding: 0; width: auto; min-width: 0; margin-top: 1rem; }
+.hero .who { --r: .58; } /* genişlik styles.css'te: --me * --r */
+.hero .who.me { --r: 1; }
+.hero .who::before { inset: auto 4% 4.1rem; }
+.hero .who p { padding-top: 1.25rem; line-height: 1.2; min-height: 4.6rem; }
+.hero .who b { font-size: 1.25rem; line-height: 1.75rem; font-variant-numeric: tabular-nums; }
+#icerik .hero .line .who.me b { font-size: 1.75rem; }
+#icerik .hero .who.me b::after { content: " ml"; font-size: .6em; font-weight: 700; color: var(--quiet); }
+.hero .who span { color: var(--quiet); font-size: 1rem; }
+.try { margin-top: .75rem; }
+.try .btn { min-width: 12rem; }
+.try p { margin-top: .625rem; font-size: 1rem; color: var(--quiet); }
+.hero .animal[data-mood="happy"] { animation: hop .55s ease-in-out 3; }
+
+/* ---------- Oda ---------- */
+.room .wave { position: absolute; bottom: calc(100% - 1px); left: 0; width: 100%; height: clamp(1.25rem, 3vw, 2.5rem); fill: var(--ground); }
+.split { display: grid; gap: 2.75rem; padding-block: clamp(3.5rem, 8vw, 7rem); }
+.screen { display: block; height: auto; background: var(--ground); border: .5rem solid var(--panel); border-radius: 2rem; }
+.phone { width: 100%; max-width: 21rem; margin-inline: auto; border-radius: 2.75rem; }
+.steps { display: grid; gap: 1rem; max-width: 30rem; margin-top: 2rem; counter-reset: adim; font-weight: 700; line-height: 1.35; }
+.steps li { display: grid; grid-template-columns: 2.5rem 1fr; gap: 1rem; align-items: center; counter-increment: adim; }
+.steps li::before { content: counter(adim); display: grid; place-items: center; height: 2.5rem; border-radius: 50%; background: var(--panel); font-weight: 800; }
+
+/* ---------- Dürtme ---------- */
+.sheets { display: grid; width: 100%; max-width: 30rem; margin-inline: auto; }
+.sheets .screen { width: 88%; }
+.sheets .screen + .screen { justify-self: end; margin-top: -1.25rem; box-shadow: 0 1rem 2.5rem -1rem color-mix(in srgb, var(--ink) 45%, transparent); }
+
+/* ---------- Hafta ---------- */
+.week .wrap { padding-block: clamp(3.5rem, 8vw, 7rem); }
+#week { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.5rem .5rem; margin-top: 3rem; text-align: center; font-size: 1rem; font-weight: 700; color: var(--quiet); }
+#week li { width: calc(25% - .5rem); }
+#week img { width: 100%; max-width: 8.5rem; height: auto; margin-inline: auto; }
+#week span { display: inline-block; margin-top: .5rem; font-size: min(1rem, 3.7vw); }
+#week [aria-current] span { padding: .125rem .5rem; margin-inline: -.5rem; border-radius: 9rem; background: var(--button); color: var(--on-button); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { #week li:hover img { animation: hop .55s ease-in-out; } }
+
+/* ---------- Kapanış ---------- */
+.invite .wrap { display: grid; gap: 2.5rem; padding-block: clamp(4rem, 8vw, 7rem); }
+.duo { display: flex; justify-content: center; gap: .5rem; }
+.duo img { width: min(11rem, 42%); height: auto; }
+footer .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 2rem; padding-block: 1.25rem max(1.25rem, env(safe-area-inset-bottom)); }
+footer .wrap::before { content: ""; width: 100%; margin-bottom: .5rem; border-top: 1px solid color-mix(in srgb, var(--ink) 16%, transparent); }
+footer ul { display: flex; flex-wrap: wrap; gap: 0 2rem; font-size: 1rem; }
+footer a { display: inline-flex; align-items: center; min-height: 2.75rem; text-decoration: underline; text-underline-offset: .2em; }
+.brand svg { overflow: visible; }
+
+@media (max-width: 30rem) { .get .btn { width: 100%; } }
+@media (min-width: 40rem) { #week li { width: calc(14.28% - .5rem); } }
+@media (min-width: 60rem) {
+  h1 { font-size: min(4.5rem, 5vw); }
+  .hero .copy p { max-width: 29rem; }
+  .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: 2rem; min-height: min(calc(100svh - 4.5rem), 50rem); padding-block: 1rem 5rem; }
+  .hero .line { --me: min(19rem, 22vw); }
+  #icerik .hero .line .who.me b { font-size: 2.25rem; line-height: 2.5rem; }
+  .split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 5rem; }
+  .room .phone { order: -1; }
+  .invite .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 5rem; }
+  .duo img { width: 14rem; max-width: 50%; }
+}
