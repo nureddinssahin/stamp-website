@@ -58,3 +58,6 @@ reset();
 $('day').textContent = `Bugün ${new Date().toLocaleDateString('tr', { weekday: 'long' }).toLocaleLowerCase('tr')}, ${name} günü`;
 $('day').hidden = $('try').hidden = false;
 $('week').children[(dow + 6) % 7].setAttribute('aria-current', 'date');
+
+// Sağ tık menüsü kapalı; linklerde ve yazı alanlarında (yapıştırmak için) açık
+addEventListener('contextmenu', (e) => { if (!e.target.closest('a, input, textarea')) e.preventDefault(); });

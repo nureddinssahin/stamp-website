@@ -1512,3 +1512,6 @@ for (const pair of document.querySelectorAll('.pair')) {
 showAnimal($('message-animal'), new Date().getDay(), 0);
 syncHistory(); // yenilenen sayfada açık pencere yoktur
 boot();
+
+// Sağ tık menüsü kapalı; linklerde ve yazı alanlarında (yapıştırmak için) açık
+addEventListener('contextmenu', (e) => { if (!e.target.closest('a, input, textarea')) e.preventDefault(); });
