@@ -2,16 +2,153 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
   <script src="yonlendir.js?v=1"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>GluBlu</title>
+  <title>GluBlu: Arkadaşlarınla su takibi</title>
+  <meta name="description" content="Su içtikçe hayvanın dolsun. Aynı odada arkadaşlarının ne kadar içtiğini anında gör, unutanı dürt.">
+  <meta name="theme-color" content="#fff0b8">
+  <link rel="canonical" href="https://www.stampapp.online/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="GluBlu">
+  <meta property="og:locale" content="tr_TR">
+  <meta property="og:url" content="https://www.stampapp.online/">
+  <meta property="og:title" content="GluBlu: Arkadaşlarınla su takibi">
+  <meta property="og:description" content="Su içtikçe hayvanın dolsun. Aynı odada arkadaşlarının ne kadar içtiğini anında gör, unutanı dürt.">
+  <meta property="og:image" content="https://www.stampapp.online/tanitim/paylas.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="GluBlu'da yan yana duran, su dolu üç hayvan">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="icons/icon-192.png?v=4">
   <link rel="apple-touch-icon" href="icons/icon-192.png?v=4">
   <link rel="manifest" href="manifest.webmanifest?v=4">
+  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="tanitim.css?v=1">
+  <!-- blocking: yedek çizimler görünmeden günün hayvanı yerine geçsin -->
+  <script src="animals.js?v=4" defer blocking="render"></script>
+  <script src="tanitim.js?v=1" defer blocking="render"></script>
 </head>
 <body>
-  <h1>GluBlu</h1>
-  <p><a href="app.html">Web'de kullan</a></p>
+  <a class="skip btn btn-main" href="#icerik">İçeriğe geç</a>
+
+  <header class="wrap">
+    <p class="brand"><img src="icons/icon-192.png?v=4" width="192" height="192" alt=""><svg viewBox="322 942 628 202" role="img" aria-label="GluBlu"><path id="word" d="M427 1035A42 40 0 1 1 343 1035A42 40 0 1 1 427 1035V1083C427 1136 370 1130 352 1114M480 963V1079M533 1003V1045C533 1092 607 1092 607 1045V1003M664 963V1039A42 40 0 1 1 748 1039A42 40 0 1 1 664 1039M801 963V1079M854 1003V1045C854 1092 928 1092 928 1045V1003"/></svg></p>
+  </header>
+
+  <main id="icerik" tabindex="-1">
+    <section class="hero wrap">
+      <div class="copy">
+        <h1>Arkadaşlarınla su&nbsp;iç, hayvanını doldur</h1>
+        <p>İçtiğini ekledikçe hayvanın dolar. Aynı odadaki arkadaşlarının ne kadar içtiğini de anında görürsün.</p>
+        <div class="get">
+          <a class="btn btn-main" href="app.html">Web'de kullan</a>
+          <ul class="soon" aria-label="Yakında gelecek uygulamalar">
+            <li>App Store <span>Yakında</span></li>
+            <li>Google Play <span>Yakında</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="stage">
+        <p id="day" class="day" hidden></p>
+        <div class="line">
+          <div class="who" data-who="elif" data-color="pembe">
+            <div data-animal><img src="tanitim/balina.svg" width="200" height="200" alt=""></div>
+            <p><b hidden></b><span>Elif</span></p>
+          </div>
+          <div class="who me" data-who="sen" data-color="mavi">
+            <div data-animal><img src="tanitim/kedi.svg" width="200" height="200" alt=""></div>
+            <p><b hidden></b><span>Sen</span></p>
+          </div>
+          <div class="who" data-who="kaan" data-color="yesil">
+            <div data-animal><img src="tanitim/penguen.svg" width="200" height="200" alt=""></div>
+            <p><b hidden></b><span>Kaan</span></p>
+          </div>
+        </div>
+        <div id="try" class="try" hidden>
+          <button id="add" class="btn btn-soft">+200 ml ekle</button>
+          <p id="left" role="status"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="room" data-theme="mavi">
+      <svg class="wave" viewBox="0 0 1200 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20Q150-10 300 20T600 20T900 20T1200 20V40H0Z"/></svg>
+      <div class="wrap split">
+        <div class="copy">
+          <h2>Aynı odada, yan yana</h2>
+          <p>Kim ne kadar içmiş, hayvanından belli. Biri su eklediğinde odadaki herkes o an görür.</p>
+          <ol class="steps">
+            <li>Kullanıcı adı ve şifreyle katıl. E‑posta istemeyiz.</li>
+            <li>Odanı kur, davet linkini arkadaşlarına gönder.</li>
+            <li>İçtikçe ekle. Hedefini kendin belirlersin.</li>
+          </ol>
+        </div>
+        <img class="screen phone" src="tanitim/oda.webp" width="780" height="1400" loading="lazy" alt="GluBlu'da bir oda: Sen 1.400 ml, Elif 2.000 ml, Kaan 400 ml içmiş. Altta su ekleme düğmeleri var.">
+      </div>
+    </section>
+
+    <section class="nudge" data-theme="turuncu">
+      <div class="wrap split">
+        <div class="copy">
+          <h2>Unutanı dürt</h2>
+          <p>Kaan'ın hayvanı uyukluyor, demek ki bugün az içmiş. Hazır mesajlardan birine dokun ya da kendin yaz. İçtiğinde de bir kalp gönder.</p>
+        </div>
+        <div class="sheets">
+          <img class="screen" src="tanitim/durt.webp" width="780" height="992" loading="lazy" alt="Kaan'ı dürtme penceresi: Hadi iç artık, Su molası, Birlikte içelim mesajları ve kalp gönderme düğmesi.">
+          <img class="screen" src="tanitim/durtuldun.webp" width="780" height="368" loading="lazy" alt="Kaan'ın gördüğü mesaj: Defne seni dürttü. Hadi iç artık! Altında 200 ml içtim düğmesi.">
+        </div>
+      </div>
+    </section>
+
+    <section class="week" data-theme="beyaz">
+      <div class="wrap">
+        <div class="copy">
+          <h2>Her gün başka bir hayvan</h2>
+          <p>Hedefini tutturduğun gün o günün hayvanını rozet olarak kazanırsın. Odada herkes tutturursa rozet altın olur.</p>
+        </div>
+        <ul id="week">
+          <li><img src="tanitim/kedi.svg" width="200" height="200" loading="lazy" alt="Kedi"><span>Pazartesi</span></li>
+          <li><img src="tanitim/balina.svg" width="200" height="200" loading="lazy" alt="Balina"><span>Salı</span></li>
+          <li><img src="tanitim/penguen.svg" width="200" height="200" loading="lazy" alt="Penguen"><span>Çarşamba</span></li>
+          <li><img src="tanitim/tavsan.svg" width="200" height="200" loading="lazy" alt="Altın tavşan"><span>Perşembe</span></li>
+          <li><img src="tanitim/ayi.svg" width="200" height="200" loading="lazy" alt="Ayı"><span>Cuma</span></li>
+          <li><img src="tanitim/kaplumbaga.svg" width="200" height="200" loading="lazy" alt="Kaplumbağa"><span>Cumartesi</span></li>
+          <li><img src="tanitim/baykus.svg" width="200" height="200" loading="lazy" alt="Baykuş"><span>Pazar</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="invite" data-theme="koyu">
+      <div class="wrap">
+        <div class="duo" aria-hidden="true">
+          <img src="tanitim/penguen.svg" width="200" height="200" loading="lazy" alt="">
+          <img src="tanitim/bos-yer.svg" width="200" height="200" loading="lazy" alt="">
+        </div>
+        <div class="copy">
+          <h2>Yanındaki yer boş</h2>
+          <p>Arkadaşına linkini gönder, o da kendi hayvanıyla gelsin.</p>
+          <div class="get">
+            <a class="btn btn-main" href="app.html">Web'de kullan</a>
+            <ul class="soon" aria-label="Yakında gelecek uygulamalar">
+              <li>App Store <span>Yakında</span></li>
+              <li>Google Play <span>Yakında</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer data-theme="koyu">
+    <div class="wrap">
+      <p class="brand"><svg viewBox="322 942 628 202" role="img" aria-label="GluBlu"><use href="#word"/></svg></p>
+      <ul>
+        <li><a href="gizlilik.html">Gizlilik ve kurallar</a></li>
+        <li><a href="mailto:glublu@stampapp.online">glublu@stampapp.online</a></li>
+      </ul>
+    </div>
+  </footer>
 </body>
 </html>
