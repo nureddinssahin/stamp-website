@@ -10,20 +10,28 @@ Arkadaşlarla aynı odada, canlı su takibi. Statik site (HTML, JS, Tailwind CSS
    ve fonksiyonu bir kez çağır (imza anahtarını üretir).
 3. **Realtime > Settings** altında "Allow public access" açık olsun.
 4. **Project Settings** içinden proje URL'sini ve **publishable** anahtarı `config.js` dosyasına yaz.
-   `secret` / `service_role` anahtarını asla yazma. Aynı adresi `index.html` başındaki `Content-Security-Policy` satırına da
+   `secret` / `service_role` anahtarını asla yazma. Aynı adresi `app.html` başındaki `Content-Security-Policy` satırına da
    `https://` ve `wss://` olarak yaz, yoksa tarayıcı bağlantıyı engeller.
 5. Dosyaları siteye yükle. `node_modules` gerekmez.
+
+## Sayfalar
+
+- `index.html` tanıtım, `app.html` uygulamadır. iPhone uygulamasına yalnızca `app.html` girer.
+- `yonlendir.js` kök adresten uygulamaya geçirir: davet linki (`/#/room/KOD`), ana ekrandan açılış ve açık oturum.
+  Oturum açıkken tanıtımı görmek için `/?tanitim`.
+- Davet linkleri hep kök adresle paylaşılır, iPhone uygulaması yalnızca onları açar.
+- `manifest.webmanifest` içindeki `start_url` kök adres kalmalı. Değişirse telefonlar onu ayrı bir uygulama sayar.
 
 ## Yerelde deneme
 
 ```
 npm install
 npm start      # http://localhost:5173 (Supabase gerekmez, veri kapanınca silinir)
-npm test       # veritabanı güvenlik testleri
-npm run css    # index.html, app.js veya src/input.css'te stil değişince
+npm test       # veritabanı güvenlik ve yönlendirme testleri
+npm run css    # app.html, app.js veya src/input.css'te stil değişince
 ```
 
-Yayınlamadan önce `index.html` içindeki `?v=` sayılarını artır. Yoksa yeni sayfa telefonda kalan eski dosyalarla karışır ve açılmaz.
+Yayınlamadan önce `index.html`, `app.html` ve `gizlilik.html` içindeki `?v=` sayılarını artır. Yoksa yeni sayfa telefonda kalan eski dosyalarla karışır ve açılmaz.
 
 Yazı tipi Nunito `fonts/` klasöründedir (SIL Open Font License, `fonts/OFL.txt`).
 

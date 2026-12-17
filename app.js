@@ -275,7 +275,10 @@ async function boot() {
   } catch (e) {
     return show('message', e.message, true);
   }
-  if (profile?.username) localStorage.setItem('su_user', profile.username);
+  if (profile?.username) {
+    localStorage.setItem('su_user', profile.username);
+    localStorage.removeItem('su_out');
+  }
   route();
 }
 
@@ -368,6 +371,7 @@ const AUTH = {
 let authMode;
 function showAuth(mode = localStorage.getItem('su_user') ? 'login' : 'register') {
   authMode = mode;
+  localStorage.setItem('su_out', '1'); // oturum yok: kök adres tanıtımda kalsın (yonlendir.js)
   const m = AUTH[mode];
   $('auth-title').textContent = m.title;
   $('auth-text').textContent = mode === 'register' && profile
@@ -1168,7 +1172,7 @@ $('delete-confirm').onclick = () => exit('delete_room', 'Oda silindi.');
 $('quit-confirm').onclick = () => exit('leave_room', 'Odadan ayrıldın.');
 
 for (const b of document.querySelectorAll('[data-invite]')) b.onclick = async () => {
-  const link = native ? native.site + location.hash : location.href;
+  const link = (native?.site ?? new URL('.', location.href).href) + location.hash; // app.html'siz: iPhone uygulaması yalnızca kök adresteki linki açar
   try {
     if (native) await native.share('GluBlu odama katıl:', link);
     else if (navigator.share && matchMedia('(pointer: coarse)').matches) {

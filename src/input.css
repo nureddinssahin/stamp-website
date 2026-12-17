@@ -1,5 +1,5 @@
 @import "tailwindcss" source(none);
-@source "../index.html";
+@source "../app.html";
 @source "../app.js";
 @source "../gizlilik.html";
 
