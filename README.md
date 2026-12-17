@@ -17,6 +17,8 @@ Arkadaşlarla aynı odada, canlı su takibi. Statik site (HTML, JS, Tailwind CSS
 ## Sayfalar
 
 - `index.html` tanıtım, `app.html` uygulamadır. iPhone uygulamasına yalnızca `app.html` girer.
+- Uygulamanın adresi `/app`'tir. Vercel'de bunu `vercel.json` sağlar, GitHub Pages kendisi açar. `/app.html` de çalışır, adresi `/app` olur.
+  `cleanUrls` açılmamalı: Apple'da kayıtlı `gizlilik.html` adresini yönlendirir.
 - `yonlendir.js` kök adresten uygulamaya geçirir: davet linki (`/#/room/KOD`), ana ekrandan açılış ve açık oturum.
   Oturum açıkken tanıtımı görmek için `/?tanitim`.
 - Davet linkleri hep kök adresle paylaşılır, iPhone uygulaması yalnızca onları açar.

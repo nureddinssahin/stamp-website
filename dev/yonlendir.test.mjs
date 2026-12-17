@@ -29,12 +29,12 @@ test('kök adres: kim uygulamaya geçer, kim tanıtımda kalır', () => {
   assert.equal(visit({ store: { ...USER, su_out: '1' } }), null, 'çıkış yapmış');
   assert.equal(visit({ hash: '#ozellikler' }), null);
 
-  assert.equal(visit({ hash: ROOM }), 'app.html' + ROOM);
-  assert.equal(visit({ hash: ROOM, search: '?tanitim' }), 'app.html' + ROOM);
-  assert.equal(visit({ later: ROOM }), 'app.html' + ROOM);
-  assert.equal(visit({ store: USER }), 'app.html');
-  assert.equal(visit({ standalone: true }), 'app.html');
-  assert.equal(visit({ displayMode: true }), 'app.html');
+  assert.equal(visit({ hash: ROOM }), 'app' + ROOM);
+  assert.equal(visit({ hash: ROOM, search: '?tanitim' }), 'app' + ROOM);
+  assert.equal(visit({ later: ROOM }), 'app' + ROOM);
+  assert.equal(visit({ store: USER }), 'app');
+  assert.equal(visit({ standalone: true }), 'app');
+  assert.equal(visit({ displayMode: true }), 'app');
 
   assert.equal(visit({ store: USER, search: '?tanitim' }), null);
   assert.equal(visit({ store: USER, search: '?tanitim', later: '#ozellikler' }), null);
@@ -46,4 +46,10 @@ test('index.html yönlendirmeyi ve manifest\'i yükler', async () => {
   assert.match(head, /<script src="yonlendir\.js[^>]*"><\/script>/);
   assert.match(head, /rel="manifest"/);
   assert.match(head, /manifest-src 'self'/);
+});
+
+test('vercel.json /app adresini açar, html adreslerini yönlendirmez', async () => {
+  const { rewrites, cleanUrls } = JSON.parse(await read('vercel.json'));
+  assert.deepEqual(rewrites, [{ source: '/app', destination: '/app.html' }]);
+  assert.ok(!cleanUrls, "gizlilik.html Apple'da kayıtlı, adresi değişmemeli");
 });

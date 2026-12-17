@@ -6,10 +6,10 @@ self.addEventListener('push', (e) => {
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const app = self.registration.scope + 'app.html';
+  const app = self.registration.scope + 'app';
   e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true })
     .then((pages) => {
-      const page = pages.find((p) => p.url.startsWith(app)); // tanıtım sekmesi odayı açamaz
+      const page = pages.find((p) => [app, app + '.html'].includes(p.url.split(/[?#]/)[0])); // tanıtım sekmesi odayı açamaz
       if (!page) return clients.openWindow(app + (e.notification.data ? '#/room/' + e.notification.data : ''));
       if (e.notification.data) page.postMessage(e.notification.data);
       return page.focus();

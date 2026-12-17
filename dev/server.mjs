@@ -14,7 +14,8 @@ const TYPES = {
 };
 
 const server = createServer(async (req, res) => {
-  const path = new URL(req.url, 'http://x').pathname;
+  let path = new URL(req.url, 'http://x').pathname;
+  if (path === '/app') path = '/app.html'; // yayında vercel.json ve GitHub Pages böyle açar
   if (path.startsWith('/rest/v1/rpc/')) {
     let body = '';
     for await (const chunk of req) body += chunk;

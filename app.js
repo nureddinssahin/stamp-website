@@ -1,4 +1,6 @@
 'use strict';
+// Adres çubuğunda .html görünmesin (iki sunucu da /app'i açar). file:// adres değiştirmeye izin vermez.
+if (/^http.*\/app\.html$/.test(location.origin + location.pathname)) history.replaceState(history.state, '', 'app' + location.hash);
 const $ = (id) => document.getElementById(id);
 const { url, key } = window.SU_CONFIG;
 const { native } = window; // iPhone uygulaması, web'de yok (native.js)
@@ -1172,7 +1174,7 @@ $('delete-confirm').onclick = () => exit('delete_room', 'Oda silindi.');
 $('quit-confirm').onclick = () => exit('leave_room', 'Odadan ayrıldın.');
 
 for (const b of document.querySelectorAll('[data-invite]')) b.onclick = async () => {
-  const link = (native?.site ?? new URL('.', location.href).href) + location.hash; // app.html'siz: iPhone uygulaması yalnızca kök adresteki linki açar
+  const link = (native?.site ?? new URL('.', location.href).href) + location.hash; // /app'siz: iPhone uygulaması yalnızca kök adresteki linki açar
   try {
     if (native) await native.share('GluBlu odama katıl:', link);
     else if (navigator.share && matchMedia('(pointer: coarse)').matches) {
