@@ -14,12 +14,12 @@ h2 { font-size: clamp(2rem, 1.4rem + 2.6vw, 3.5rem); line-height: 1.08; letter-s
 header { padding-top: max(1.25rem, env(safe-area-inset-top)); }
 
 /* ---------- Web düğmesi ve yakında gelecekler ---------- */
-.get { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem 1.5rem; margin-top: 2rem; }
+.get { display: flex; flex-direction: column; align-items: center; gap: 1rem; width: fit-content; margin-top: 2rem; }
 .get .btn { min-height: 3.75rem; padding-inline: 2.25rem; font-size: 1.25rem; }
-.get .hint { flex-basis: 100%; margin-top: -.5rem; font-size: 1rem; }
+.get .hint { margin-top: -.375rem; font-size: 1rem; text-align: center; }
 /* Mağazalar açılınca bunların yerine resmî rozetler ve link gelir */
 .logos { position: absolute; width: 0; height: 0; }
-.soon { display: flex; flex-wrap: wrap; gap: .625rem; width: 100%; line-height: 1.15; cursor: default; }
+.soon { display: flex; flex-wrap: wrap; justify-content: center; gap: .625rem; line-height: 1.15; cursor: default; }
 .soon li { display: flex; align-items: center; gap: .75rem; min-height: 3.75rem; padding: .5rem 1.25rem .5rem 1rem; border-radius: 1.25rem; background: var(--panel); }
 .soon svg { flex: none; width: 1.75rem; height: 1.75rem; fill: currentColor; }
 .soon p { margin: 0; color: inherit; font-size: 1.125rem; line-height: inherit; font-weight: 800; white-space: nowrap; }
@@ -102,18 +102,13 @@ footer ul { display: flex; flex-wrap: wrap; gap: 0 2rem; font-size: 1rem; }
 footer a { display: inline-flex; align-items: center; min-height: 2.75rem; text-decoration: underline; text-underline-offset: .2em; }
 .brand svg { overflow: visible; }
 
-/* Dar ekranda hayvanlar mağaza etiketlerinden önce: ilk bakışta görünsünler */
 @media (max-width: 59.99rem) {
-  .hero { gap: 0; }
-  .hero .copy, .hero .get { display: contents; }
-  .hero .btn-main { justify-self: start; margin-top: 1.5rem; }
-  .hero .get .hint { margin-top: .75rem; }
-  .hero .stage { order: 1; margin-top: 1.5rem; }
-  .hero .soon { order: 2; justify-content: center; margin-top: 2rem; }
+  .hero { gap: 1.75rem; }
+  .get { width: auto; margin-top: 1.5rem; }
 }
 @media (max-width: 30rem) {
   .get .btn { width: 100%; }
-  .get .hint { text-align: center; }
+  .soon { width: 100%; }
   .soon li { flex: 1; justify-content: center; gap: .5rem; padding-inline: .5rem; }
   .soon svg { width: 1.5rem; }
   .soon p { font-size: min(1.125rem, 4.4vw); }
