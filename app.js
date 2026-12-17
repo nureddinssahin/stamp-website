@@ -1,4 +1,6 @@
 'use strict';
+// Adres çubuğunda .html görünmesin (iki sunucu da /app'i açar). file:// adres değiştirmeye izin vermez.
+if (/^http.*\/app\.html$/.test(location.origin + location.pathname)) history.replaceState(history.state, '', 'app' + location.hash);
 const $ = (id) => document.getElementById(id);
 const { url, key } = window.SU_CONFIG;
 const { native } = window; // iPhone uygulaması, web'de yok (native.js)
@@ -275,7 +277,10 @@ async function boot() {
   } catch (e) {
     return show('message', e.message, true);
   }
-  if (profile?.username) localStorage.setItem('su_user', profile.username);
+  if (profile?.username) {
+    localStorage.setItem('su_user', profile.username);
+    localStorage.removeItem('su_out');
+  }
   route();
 }
 
@@ -330,7 +335,7 @@ async function sessionEnded() {
 // ---------- Tanıtım ----------
 
 // iPhone'da ana ekran uygulaması Safari'nin kayıtlarını görmez: oraya ekleyen kişi tanıtımı zaten izledi
-const isNew = () => !profile && (native || !installed) && !localStorage.getItem('su_user') && !localStorage.getItem('su_intro');
+const isNew = () => !profile && !code && (native || !installed) && !localStorage.getItem('su_user') && !localStorage.getItem('su_intro');
 const slide = () => Math.round($('slides').scrollLeft / $('slides').clientWidth);
 function showIntro() {
   show('intro');
@@ -368,11 +373,12 @@ const AUTH = {
 let authMode;
 function showAuth(mode = localStorage.getItem('su_user') ? 'login' : 'register') {
   authMode = mode;
+  localStorage.setItem('su_out', '1'); // oturum yok: kök adres tanıtımda kalsın (yonlendir.js)
   const m = AUTH[mode];
   $('auth-title').textContent = m.title;
   $('auth-text').textContent = mode === 'register' && profile
     ? `Merhaba ${profile.oldName}! Su kayıtların ve rozetlerin bu hesaba bağlanacak.`
-    : mode === 'register' && code ? 'Arkadaşın seni GluBlu’da birlikte su takibine davet etti. Katılmak için hesap oluştur.' : m.text;
+    : mode === 'register' && code ? 'Arkadaşın seni GluBlu’daki odasına davet etti. Katılmak için hesap oluştur. Ücretsiz, e‑posta istemiyoruz.' : m.text;
   $('auth-submit').textContent = m.submit;
   $('auth-other').textContent = m.other;
   $('auth-pass-label').textContent = mode === 'reset' ? 'Yeni şifre' : 'Şifre';
@@ -1168,7 +1174,7 @@ $('delete-confirm').onclick = () => exit('delete_room', 'Oda silindi.');
 $('quit-confirm').onclick = () => exit('leave_room', 'Odadan ayrıldın.');
 
 for (const b of document.querySelectorAll('[data-invite]')) b.onclick = async () => {
-  const link = native ? native.site + location.hash : location.href;
+  const link = (native?.site ?? new URL('.', location.href).href) + location.hash; // /app'siz: iPhone uygulaması yalnızca kök adresteki linki açar
   try {
     if (native) await native.share('GluBlu odama katıl:', link);
     else if (navigator.share && matchMedia('(pointer: coarse)').matches) {
@@ -1508,3 +1514,6 @@ for (const pair of document.querySelectorAll('.pair')) {
 showAnimal($('message-animal'), new Date().getDay(), 0);
 syncHistory(); // yenilenen sayfada açık pencere yoktur
 boot();
+
+// Sağ tık menüsü kapalı; linklerde ve yazı alanlarında (yapıştırmak için) açık
+addEventListener('contextmenu', (e) => { if (!e.target.closest('a, input, textarea')) e.preventDefault(); });

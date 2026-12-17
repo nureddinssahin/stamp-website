@@ -10,11 +10,12 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const { rpc } = await openDb();
 const TYPES = {
   '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
-  '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2',
+  '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2',
 };
 
 const server = createServer(async (req, res) => {
-  const path = new URL(req.url, 'http://x').pathname;
+  let path = new URL(req.url, 'http://x').pathname;
+  if (path === '/app') path = '/app.html'; // yayında vercel.json ve GitHub Pages böyle açar
   if (path.startsWith('/rest/v1/rpc/')) {
     let body = '';
     for await (const chunk of req) body += chunk;

@@ -2,628 +2,167 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8">
-  <!-- connect-src: config.js'teki proje adresi, https ve wss olarak -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://jlsdvgrgvutyzvrxzwub.supabase.co wss://jlsdvgrgvutyzvrxzwub.supabase.co; base-uri 'none'; form-action 'self'">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-  <title>GluBlu</title>
-  <meta name="description" content="Arkadaşlarınla aynı odada su takibi. Kim ne kadar içti anında görün.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+  <script src="yonlendir.js?v=2"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>GluBlu: Arkadaşlarınla su takibi</title>
+  <meta name="description" content="Su içmenin sosyal hali. Aynı odada arkadaşlarının ne kadar içtiğini anında gör, unutanı dürt. Ücretsiz.">
   <meta name="theme-color" content="#fff0b8">
-  <link rel="icon" href="icons/icon-192.png?v=4">
-  <link rel="apple-touch-icon" href="icons/icon-192.png?v=4">
-  <link rel="manifest" href="manifest.webmanifest?v=4">
-  <link rel="preload" href="fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="fonts/nunito-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=4">
-  <script src="theme.js?v=4"></script>
+  <link rel="canonical" href="https://www.stampapp.online/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="GluBlu">
+  <meta property="og:locale" content="tr_TR">
+  <meta property="og:url" content="https://www.stampapp.online/">
+  <meta property="og:title" content="GluBlu: Arkadaşlarınla su takibi">
+  <meta property="og:description" content="Su içmenin sosyal hali. Aynı odada arkadaşlarının ne kadar içtiğini anında gör, unutanı dürt. Ücretsiz.">
+  <meta property="og:image" content="https://www.stampapp.online/tanitim/paylas.png?v=2">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="GluBlu'da yan yana duran, su dolu üç hayvan">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="icons/icon-192.png?v=5">
+  <link rel="apple-touch-icon" href="icons/icon-192.png?v=5">
+  <link rel="manifest" href="manifest.webmanifest?v=5">
+  <link rel="stylesheet" href="styles.css?v=5">
+  <link rel="stylesheet" href="tanitim.css?v=5">
+  <!-- blocking: yedek çizimler görünmeden günün hayvanı yerine geçsin -->
+  <script src="animals.js?v=5" defer blocking="render"></script>
+  <script src="tanitim.js?v=4" defer blocking="render"></script>
 </head>
 <body>
-  <main class="mx-auto flex max-w-md flex-col">
-    <p id="offline" class="note pb-2 text-center" role="status" hidden>Canlı bağlantı yok. Yeniden bağlanılıyor…</p>
+  <a class="skip btn btn-main" href="#icerik">İçeriğe geç</a>
 
-    <section id="message" class="my-auto text-center">
-      <div id="message-animal" class="mx-auto mb-6 w-32" data-color="mor"></div>
-      <div role="status"><h1 id="message-text" class="text-xl">Yükleniyor…</h1></div>
-      <button id="retry" class="btn btn-main mt-6 px-8" hidden>Tekrar dene</button>
-    </section>
+  <svg class="logos" aria-hidden="true">
+    <symbol id="apple" viewBox="0 0 24 24"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></symbol>
+    <symbol id="play" viewBox="0 0 256 283"><path fill="#ea4335" d="M119.553 134.916L1.06 259.061a32.14 32.14 0 0 0 47.062 19.071l133.327-75.934z"/><path fill="#fbbc04" d="M239.37 113.814L181.715 80.79l-64.898 56.95l65.162 64.28l57.216-32.67a31.345 31.345 0 0 0 0-55.537z"/><path fill="#4285f4" d="M1.06 23.487A30.6 30.6 0 0 0 0 31.61v219.327a32.3 32.3 0 0 0 1.06 8.124l122.555-120.966z"/><path fill="#34a853" d="m120.436 141.274l61.278-60.483L48.564 4.503A32.85 32.85 0 0 0 32.051 0C17.644-.028 4.978 9.534 1.06 23.399z"/></symbol>
+  </svg>
 
-    <section id="intro" class="flex flex-1 flex-col" hidden>
-      <div class="flex items-center">
-        <p class="brand"><img src="icons/icon-192.png?v=4" alt=""><svg viewBox="322 942 628 202" role="img" aria-label="GluBlu"><path id="word" d="M427 1035A42 40 0 1 1 343 1035A42 40 0 1 1 427 1035V1083C427 1136 370 1130 352 1114M480 963V1079M533 1003V1045C533 1092 607 1092 607 1045V1003M664 963V1039A42 40 0 1 1 748 1039A42 40 0 1 1 664 1039M801 963V1079M854 1003V1045C854 1092 928 1092 928 1045V1003"/></svg></p>
-        <button id="intro-skip" class="ml-auto min-h-11 px-2 font-semibold text-quiet">Atla</button>
+  <header class="wrap">
+    <p class="brand"><img src="icons/icon-192.png?v=5" width="192" height="192" alt=""><svg viewBox="322 942 628 202" role="img" aria-label="GluBlu"><path id="word" d="M427 1035A42 40 0 1 1 343 1035A42 40 0 1 1 427 1035V1083C427 1136 370 1130 352 1114M480 963V1079M533 1003V1045C533 1092 607 1092 607 1045V1003M664 963V1039A42 40 0 1 1 748 1039A42 40 0 1 1 664 1039M801 963V1079M854 1003V1045C854 1092 928 1092 928 1045V1003"/></svg></p>
+  </header>
+
+  <main id="icerik" tabindex="-1">
+    <section class="hero wrap">
+      <div class="copy">
+        <h1>Su içmenin sosyal hali</h1>
+        <p>Arkadaşlarınla aynı odada buluş, kimin ne kadar içtiğini anında gör. Ücretsiz ve reklamsız.</p>
+        <div class="get">
+          <ul class="soon" aria-label="Yakında gelecek uygulamalar">
+            <li><svg aria-hidden="true"><use href="#apple"/></svg><p><span>Yakında</span> App Store</p></li>
+            <li><svg aria-hidden="true"><use href="#play"/></svg><p><span>Yakında</span> Google Play</p></li>
+          </ul>
+          <a class="btn btn-main" href="app">Web'de kullan</a>
+          <p class="hint">iPhone’da ve Android’de indirmeden çalışır.</p>
+        </div>
       </div>
-      <ul id="slides" tabindex="0" aria-label="GluBlu tanıtımı">
-        <li>
-          <div id="intro-animal" class="live art mx-auto" data-color="mavi"></div>
-          <h1>Su iç, hayvanın dolsun</h1>
-          <p class="mt-2 text-lg leading-snug text-balance text-quiet">Her bardakta biraz daha dolar. Hedefine ulaşınca sevinçten zıplar.</p>
-          <p class="fact"><b>Biliyor muydun?</b> Susuz kalmış bir deve, on beş dakikadan kısa sürede yüz litre su içebilir.</p>
-        </li>
-        <li>
-          <div class="pair art" aria-hidden="true"></div>
-          <h2>Arkadaşınla yan yana</h2>
-          <p class="mt-2 text-lg leading-snug text-balance text-quiet">Aynı odada birbirinizin ne kadar içtiğini anında görürsünüz. Unutanı dürt, içene kalp gönder.</p>
-          <p class="fact"><b>Biliyor muydun?</b> Penguenler deniz suyu içebilir. Fazla tuzu gözlerinin üstündeki bir bez süzer.</p>
-        </li>
-        <li>
-          <div id="intro-week" class="art" aria-hidden="true"></div>
-          <h2>Her gün başka bir hayvan</h2>
-          <p class="mt-2 text-lg leading-snug text-balance text-quiet">Yedi gün, yedi rozet. Odada herkes hedefini tutturursa rozet altın olur.</p>
-          <p class="fact"><b>Biliyor muydun?</b> Balinalar suyun çoğunu yediklerinden alır.</p>
-        </li>
-      </ul>
-      <div id="dots" aria-hidden="true"><i></i><i></i><i></i></div>
-      <button id="intro-next" class="btn btn-main w-full">Devam</button>
-    </section>
 
-    <section id="auth" class="my-auto" hidden>
-      <p class="brand brand-big"><img src="icons/icon-192.png?v=4" alt=""><svg viewBox="322 942 628 202" role="img" aria-label="GluBlu"><use href="#word"/></svg></p>
-      <h1 id="auth-title"></h1>
-      <p id="auth-text" class="mt-1 text-lg leading-snug wrap-anywhere text-quiet"></p>
-      <form id="auth-form" class="mt-5 space-y-4">
-        <div>
-          <label for="auth-user" class="label">Kullanıcı adı</label>
-          <input id="auth-user" class="field" required maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="auth-user-hint">
-          <p id="auth-user-hint" class="note mt-2">3-20 karakter, boşluk kullanma.</p>
-        </div>
-        <div id="auth-code-box">
-          <label for="auth-code" class="label">Kurtarma kodu</label>
-          <input id="auth-code" class="field" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false">
-        </div>
-        <div>
-          <label id="auth-pass-label" for="auth-pass" class="label">Şifre</label>
-          <input id="auth-pass" class="field" type="password" required maxlength="72" autocapitalize="none" spellcheck="false" aria-describedby="auth-hint">
-          <p id="auth-hint" class="note mt-2">En az 8 karakter.</p>
-        <label class="mt-1 flex min-h-12 items-center gap-3">
-          <input type="checkbox" data-peek="auth-pass" class="check"> Şifreyi göster
-        </label>
-        </div>
-        <button id="auth-submit" class="btn btn-main w-full"></button>
-      </form>
-      <p id="auth-rules" class="mt-2 text-center text-sm text-quiet">Hesap açarak <a href="https://www.stampapp.online/gizlilik.html" target="_blank" rel="noopener" class="underline">gizlilik ve kuralları</a> kabul edersin.</p>
-      <button id="auth-other" class="btn btn-soft mt-3 w-full"></button>
-      <button id="auth-forgot" class="btn mt-1 w-full text-base">Şifremi unuttum</button>
-    </section>
-
-    <section id="entry" class="my-auto" hidden>
-      <div class="pair" aria-hidden="true"></div>
-      <h1 id="entry-title"></h1>
-      <p id="entry-text" class="mt-1 text-lg leading-snug wrap-anywhere text-quiet"></p>
-      <div id="rooms" class="mt-5 space-y-3"></div>
-      <button id="entry-submit" class="btn btn-main mt-5 w-full"></button>
-      <form id="link-form" class="mt-8">
-        <label for="link" class="label">Davet linkin var mı?</label>
-        <div class="flex flex-wrap gap-2">
-          <input id="link" class="field flex-1 basis-32" required autocomplete="off" placeholder="Buraya yapıştır">
-          <button class="btn btn-soft">Gir</button>
-        </div>
-      </form>
-    </section>
-
-    <section id="room" class="flex flex-1 flex-col" hidden>
-      <div class="flex flex-wrap justify-between gap-x-4 font-semibold text-quiet">
-        <p id="today"></p>
-        <p id="room-streak" class="tabular-nums"></p>
-      </div>
-      <h1 id="my-head" class="mt-4"></h1>
-      <p id="my-left" aria-live="polite" class="note"></p>
-      <div id="stage">
+      <div class="stage">
+        <p id="day" class="day wait">&nbsp;</p>
         <div class="line">
-          <div id="mine" class="who">
-            <div id="my-animal" class="live"></div>
-            <p class="tag"><b id="my-ml"></b><span>Sen</span></p>
+          <div class="who" data-who="elif" data-color="pembe">
+            <div data-animal><img src="tanitim/balina.svg" width="200" height="200" alt=""></div>
+            <p><b hidden></b><span>Elif</span></p>
           </div>
-          <ul id="friends" class="contents" aria-label="Odadakiler"></ul>
-          <button id="alone" class="who" data-invite hidden>
-            <span id="ghost" class="ghost block"></span>
-            <span class="tag"><b aria-hidden="true">+</b><span class="text-balance">Arkadaşını davet et</span></span>
-          </button>
+          <div class="who me" data-who="sen" data-color="mavi">
+            <div data-animal><img src="tanitim/kedi.svg" width="200" height="200" alt=""></div>
+            <p><b hidden></b><span>Sen</span></p>
+          </div>
+          <div class="who" data-who="kaan" data-color="yesil">
+            <div data-animal><img src="tanitim/penguen.svg" width="200" height="200" alt=""></div>
+            <p><b hidden></b><span>Kaan</span></p>
+          </div>
+        </div>
+        <div id="try" class="try wait">
+          <button id="add" class="btn btn-soft">+200 ml ekle</button>
+          <p id="left" role="status">&nbsp;</p>
         </div>
       </div>
-      <div class="flex flex-wrap gap-2.5 max-[359px]:gap-2">
-        <button class="btn btn-main flex-1 px-1" data-ml="200" aria-label="+200 ml ekle">+200</button>
-        <button class="btn btn-main flex-1 px-1" data-ml="500" aria-label="+500 ml ekle">+500</button>
-        <button id="cup" class="btn btn-soft flex-1 px-1" data-ml="" hidden></button>
-        <button id="other" class="btn btn-soft min-w-13 px-3" aria-label="Başka miktar"></button>
-      </div>
-      <button id="undo" class="min-h-11 w-full font-semibold text-quiet"></button>
     </section>
 
-    <section id="history" hidden>
-      <h1>Haftan</h1>
-      <p id="week-sum" class="note"></p>
-      <ul id="week" class="mt-5 grid grid-cols-7 gap-1 text-center text-[min(.875rem,3.7vw)] font-semibold" aria-label="Son 7 gün"></ul>
-      <div class="card mt-5">
-        <p id="today-box" class="row"><span>Bugün</span><span id="my-total" class="tabular-nums"></span></p>
-        <button id="week-open" class="row"><span>Son 7 gün</span><span id="week-total"></span></button>
-        <button id="feed-open" class="row"><span>Bugünün akışı</span><span id="feed-count"></span></button>
-      </div>
-      <h2 class="group-title">Rozetlerin</h2>
-      <div class="card">
-      <ul id="badge-list" class="badges pb-4"></ul>
-      <button id="streaks-open" class="row"><span>Seri rozetleri</span><span id="streaks-won"></span></button>
-      </div>
-      <div id="days-box">
-        <h2 class="group-title">Önceki günler</h2>
-        <p id="no-days" class="note px-4.5">Odaya katıldığın günden başlayarak, biten her gün burada görünür.</p>
-        <ul id="days" class="card empty:hidden"></ul>
-        <button id="days-more" class="btn mt-1 w-full text-base" aria-controls="days"></button>
+    <section class="room" data-theme="mavi">
+      <svg class="wave" viewBox="0 0 1200 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20Q150-10 300 20T600 20T900 20T1200 20V40H0Z"/></svg>
+      <div class="wrap split">
+        <div class="copy">
+          <h2>Aynı odada, yan yana</h2>
+          <p>Kim ne kadar içmiş, hayvanından belli. Biri su eklediğinde odadaki herkes o an görür. Odanı yalnızca davet linkini bilenler görebilir. İstersen tek başına da kullanabilirsin.</p>
+          <ol class="steps">
+            <li>Kullanıcı adı ve şifreyle katıl. E‑posta istemiyoruz.</li>
+            <li>Odanı kur, davet linkini arkadaşlarına gönder.</li>
+            <li>İçtikçe ekle. Hedefini kendin belirlersin.</li>
+          </ol>
+        </div>
+        <img class="screen phone" src="tanitim/oda.webp" width="780" height="1400" loading="lazy" alt="GluBlu'da bir oda: Sen 1.400 ml, Elif 2.000 ml, Kaan 400 ml içmiş. Altta su ekleme düğmeleri var.">
       </div>
     </section>
 
-    <section id="profile" hidden>
-      <div id="profile-animal" class="mx-auto w-30"></div>
-      <h1 id="my-name" class="mt-2 text-center"></h1>
-      <p id="my-streak" class="note text-center"></p>
-
-      <fieldset class="mt-6">
-        <legend class="group-title mt-0">Rengin</legend>
-        <form id="color-form" class="card flex flex-wrap justify-between px-3 py-2">
-          <input type="radio" name="color" value="mavi" data-color="mavi" aria-label="Mavi" class="swatch">
-          <input type="radio" name="color" value="turkuaz" data-color="turkuaz" aria-label="Turkuaz" class="swatch">
-          <input type="radio" name="color" value="yesil" data-color="yesil" aria-label="Yeşil" class="swatch">
-          <input type="radio" name="color" value="mor" data-color="mor" aria-label="Mor" class="swatch">
-          <input type="radio" name="color" value="pembe" data-color="pembe" aria-label="Pembe" class="swatch">
-          <input type="radio" name="color" value="turuncu" data-color="turuncu" aria-label="Turuncu" class="swatch">
-        </form>
-      </fieldset>
-
-      <h2 class="group-title">Ayarlar</h2>
-      <div class="card">
-      <button class="row" data-open="theme-dialog"><span>Tema</span><span id="theme-value"></span></button>
-      <button id="goal-open" class="row"><span>Günlük hedef</span><span id="goal-value"></span></button>
-      <button class="row" data-open="reminder-dialog"><span>Hatırlatma</span><span id="interval-value"></span></button>
-      <button class="row" data-open="push-dialog"><span>Bildirimler</span><span id="push-value"></span></button>
-      <button class="row" data-open="quiet-dialog"><span>Sessiz saatler</span><span id="quiet-value"></span></button>
-      <label class="row"><span>Su sesi</span><input id="sound" type="checkbox" role="switch" class="switch"></label>
+    <section class="nudge" data-theme="turuncu">
+      <div class="wrap split">
+        <div class="copy">
+          <h2>Unutanı dürt</h2>
+          <p>Kaan'ın hayvanı uyukluyor, demek ki bugün az içmiş. Hazır bir mesaj seç ya da kendin yaz. Bildirimleri açıksa telefonuna gelir, değilse uygulamayı açınca görür. Su içince de ona bir kalp gönder.</p>
+        </div>
+        <div class="sheets">
+          <figure>
+            <figcaption>Senin ekranın</figcaption>
+            <img class="screen" src="tanitim/durt.webp" width="780" height="992" loading="lazy" alt="Kaan'ı dürtme penceresi: Hadi iç artık, Su molası, Birlikte içelim mesajları ve kalp gönderme düğmesi.">
+          </figure>
+          <figure>
+            <img class="screen" src="tanitim/durtuldun.webp?v=2" width="780" height="416" loading="lazy" alt="Kaan'ın gördüğü mesaj: Elif seni dürttü. Hadi iç artık! Altında 200 ml içtim düğmesi.">
+            <figcaption>Kaan’ın ekranı</figcaption>
+          </figure>
+        </div>
       </div>
+    </section>
 
-      <h2 class="group-title">Odalar</h2>
-      <div class="card">
-      <button id="settings" class="row"><span>Bu oda</span><span id="room-title"></span></button>
-      <button class="row" data-open="rooms-dialog"><span>Odalarım</span><span id="rooms-count"></span></button>
+    <section class="week" data-theme="beyaz">
+      <div class="wrap">
+        <div class="copy">
+          <h2>Her gün başka bir hayvan</h2>
+          <p>Hedefini tutturduğun gün o günün hayvanını rozet olarak kazanırsın. Odada herkes tutturursa rozet altın olur.</p>
+        </div>
+        <ul id="week">
+          <li><img src="tanitim/kedi.svg" width="200" height="200" loading="lazy" alt="Kedi"><span>Pazartesi</span></li>
+          <li><img src="tanitim/balina.svg" width="200" height="200" loading="lazy" alt="Balina"><span>Salı</span></li>
+          <li><img src="tanitim/penguen.svg" width="200" height="200" loading="lazy" alt="Penguen"><span>Çarşamba</span></li>
+          <li><img src="tanitim/tavsan.svg" width="200" height="200" loading="lazy" alt="Altın tavşan"><i aria-hidden="true">Altın</i><span>Perşembe</span></li>
+          <li><img src="tanitim/ayi.svg" width="200" height="200" loading="lazy" alt="Ayı"><span>Cuma</span></li>
+          <li><img src="tanitim/kaplumbaga.svg" width="200" height="200" loading="lazy" alt="Kaplumbağa"><span>Cumartesi</span></li>
+          <li><img src="tanitim/baykus.svg" width="200" height="200" loading="lazy" alt="Baykuş"><span>Pazar</span></li>
+        </ul>
       </div>
+    </section>
 
-      <h2 class="group-title">Hesabın</h2>
-      <div class="card">
-      <button id="change-user" class="row"><span>Kullanıcı adını değiştir</span></button>
-      <button id="change-pass" class="row"><span>Şifreni değiştir</span></button>
-      <button id="logout" class="row"><span>Çıkış yap</span></button>
-      <button id="delete-account" class="row text-danger"><span>Hesabımı sil</span></button>
-      </div>
-
-      <h2 class="group-title">Yardım</h2>
-      <div class="card">
-        <a href="https://www.stampapp.online/gizlilik.html" target="_blank" rel="noopener" class="row">Gizlilik ve kurallar</a>
-        <a href="mailto:glublu@stampapp.online" class="row"><span>Bize yaz</span><span>glublu@stampapp.online</span></a>
+    <section class="invite" data-theme="koyu">
+      <svg class="wave" viewBox="0 0 1200 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20Q150-10 300 20T600 20T900 20T1200 20V40H0Z"/></svg>
+      <div class="wrap">
+        <div class="duo" aria-hidden="true">
+          <img src="tanitim/penguen.svg" width="200" height="200" loading="lazy" alt="">
+          <img src="tanitim/bos-yer.svg?v=2" width="200" height="200" loading="lazy" alt="">
+        </div>
+        <div class="copy">
+          <h2>Yanındaki yer boş</h2>
+          <p>Odanı kur, davet linkini arkadaşına gönder. O da gelsin, yan yana için.</p>
+          <div class="get">
+            <ul class="soon" aria-label="Yakında gelecek uygulamalar">
+              <li><svg aria-hidden="true"><use href="#apple"/></svg><p><span>Yakında</span> App Store</p></li>
+              <li><svg aria-hidden="true"><use href="#play"/></svg><p><span>Yakında</span> Google Play</p></li>
+            </ul>
+            <a class="btn btn-main" href="app">Web'de kullan</a>
+            <p class="hint">iPhone’da ve Android’de indirmeden çalışır.</p>
+          </div>
+        </div>
       </div>
     </section>
   </main>
 
-  <nav id="tabs" aria-label="Sekmeler" hidden>
-    <button data-tab="bugun"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C16 8 18.5 11 18.5 14.5a6.5 6.5 0 0 1-13 0C5.5 11 8 8 12 3Z"/></svg>Bugün</button>
-    <button data-tab="gecmis"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="4"/><path d="M8 3v4M16 3v4M4 10.5h16"/></svg>Geçmiş</button>
-    <button data-tab="profil"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c1-4.5 4-6 7.5-6s6.5 1.5 7.5 6"/></svg>Profil</button>
-  </nav>
-
-  <template id="friend">
-    <li class="contents">
-      <button class="who" data-friend>
-        <span class="live block" data-animal></span>
-        <span class="tag"><b aria-hidden="true" data-amount></b><span data-name></span></span>
-        <span class="sr-only"><span data-total></span>, <span data-percent></span></span>
-      </button>
-    </li>
-  </template>
-
-  <template id="drop"><span class="drop" aria-hidden="true"></span></template>
-  <template id="list-row">
-    <li class="flex min-h-13 flex-wrap items-center gap-x-3 text-lg leading-tight">
-      <span class="min-w-0 flex-1 basis-20 font-bold wrap-anywhere" data-left></span>
-      <span class="ml-auto text-right tabular-nums text-quiet" data-right></span>
-    </li>
-  </template>
-  <template id="day"><li><button class="row"><span data-left></span><span class="tabular-nums" data-right></span></button></li></template>
-  <template id="heart">
-    <button class="group -mr-2 inline-flex size-12 shrink-0 items-center justify-center gap-1 text-quiet disabled:opacity-100 data-[on=true]:text-danger">
-      <svg viewBox="0 0 24 24" class="size-6 fill-none stroke-current stroke-2 group-data-[on=true]:fill-current" aria-hidden="true"><path d="M12 20.5C5 15.5 3 12 3 8.5A4.7 4.7 0 0 1 12 6.5 4.7 4.7 0 0 1 21 8.5C21 12 19 15.5 12 20.5Z"/></svg>
-      <span class="text-sm tabular-nums empty:hidden"></span>
-    </button>
-  </template>
-  <template id="crown"><svg viewBox="0 0 24 24" class="mb-1 ml-2 inline size-5 fill-(--gold)" role="img" aria-label="Günün birincisi"><path d="M3 19h18l1.5-12-6 4L12 4 7.5 11l-6-4Z"/></svg></template>
-  <template id="week-day">
-    <li>
-      <span class="sr-only" data-text></span>
-      <span class="block" aria-hidden="true" data-animal></span>
-      <span class="block" aria-hidden="true" data-label></span>
-      <span class="block font-medium tabular-nums text-quiet" aria-hidden="true" data-litre></span>
-    </li>
-  </template>
-  <template id="badge-item">
-    <li>
-      <p class="-mx-2 mt-1 text-[.85rem] leading-tight whitespace-nowrap font-semibold" data-name></p>
-      <p class="text-sm leading-tight whitespace-pre-line text-quiet" data-count></p>
-    </li>
-  </template>
-  <template id="cup-item">
-    <li class="flex items-center gap-2">
-      <button type="button" class="btn btn-soft min-w-0 flex-1 justify-between gap-3"><span class="drink-dot"></span><span class="min-w-0 flex-1 text-left wrap-anywhere" data-name></span><span class="font-medium whitespace-nowrap text-quiet" data-ml-text></span></button>
-      <button type="button" class="close" data-remove></button>
-    </li>
-  </template>
-  <template id="room-card">
-    <a class="room-card">
-      <span class="flex items-center gap-2">
-        <span class="line-clamp-2 min-w-0 flex-1 text-lg leading-tight font-bold wrap-anywhere" data-name></span>
-        <span class="here" data-here>Buradasın</span>
-      </span>
-      <span class="note line-clamp-2 leading-snug wrap-anywhere empty:hidden" data-names></span>
-      <span class="mt-2 flex min-h-11 items-center gap-1.5" data-animals aria-hidden="true"></span>
-      <span class="note mt-1 block empty:hidden" data-streak></span>
-    </a>
-  </template>
-  <template id="streak-item"><li class="streak-badge"><strong></strong>gün<small class="mt-1 block text-sm" data-state></small></li></template>
-
-  <dialog id="friend-dialog" aria-labelledby="friend-title">
-    <div class="head justify-end">
-      <button type="button" class="close" data-close aria-label="Kapat"></button>
+  <footer data-theme="koyu">
+    <div class="wrap">
+      <p class="brand"><svg viewBox="322 942 628 202" role="img" aria-label="GluBlu"><use href="#word"/></svg></p>
+      <ul>
+        <li><a href="gizlilik.html">Gizlilik ve kurallar</a></li>
+        <li><a href="mailto:glublu@stampapp.online">glublu@stampapp.online</a></li>
+      </ul>
     </div>
-    <div id="friend-animal" class="live mx-auto -mt-1 w-26"></div>
-    <h2 id="friend-title" tabindex="-1" autofocus class="mt-2 text-center text-2xl"></h2>
-    <p id="friend-total" class="text-center text-xl font-bold tabular-nums"></p>
-    <p id="friend-streak" class="note text-center"></p>
-    <form id="nudge-form" class="mt-4">
-      <p class="note mb-2 text-center">Hazır mesajlar dokununca hemen gider.</p>
-      <div class="flex flex-wrap gap-2">
-        <button type="button" class="btn btn-soft flex-1 px-2 text-base text-balance" data-message>Hadi iç artık!</button>
-        <button type="button" class="btn btn-soft flex-1 px-2 text-base text-balance" data-message>Su molası!</button>
-        <button type="button" class="btn btn-soft flex-1 px-2 text-base text-balance" data-message>Birlikte içelim!</button>
-      </div>
-      <div class="mt-3 flex flex-wrap gap-2">
-        <input id="nudge-text" class="field flex-1 basis-40" maxlength="60" autocomplete="off" aria-label="Kendi mesajın" placeholder="Kendi mesajın">
-        <button id="nudge-send" class="btn btn-main px-8">Dürt</button>
-      </div>
-    </form>
-    <button id="friend-heart" class="btn btn-soft mt-3 w-full disabled:text-quiet disabled:opacity-100"></button>
-    <details id="friend-more" class="mt-2">
-      <summary class="row">Haftası ve rozetleri</summary>
-      <p id="friend-wait" class="note">Yükleniyor…</p>
-      <div id="friend-detail">
-        <ul id="friend-week" class="grid grid-cols-7 gap-1 text-center text-[min(.875rem,3.7vw)] font-semibold" aria-label="Son 7 gün, litre"></ul>
-        <p id="friend-week-text" class="note mt-2"></p>
-        <ul id="friend-badges" class="badges"></ul>
-        <ul id="friend-streaks" class="mt-4 grid grid-cols-3 gap-2"></ul>
-      </div>
-    </details>
-    <button id="remove" class="btn mt-2 w-full text-danger">Odadan çıkar</button>
-    <button id="report" class="btn w-full text-base text-quiet">Şikâyet et ya da engelle</button>
-  </dialog>
-
-  <dialog id="report-dialog" aria-labelledby="report-title">
-    <form id="report-form">
-      <div class="head">
-        <h2 id="report-title" tabindex="-1" autofocus></h2>
-        <button type="button" class="close" data-close aria-label="Kapat"></button>
-      </div>
-      <label class="row"><span>Kaba ya da uygunsuz mesaj</span><input type="radio" name="reason" value="mesaj" class="check" required></label>
-      <label class="row"><span>Uygunsuz kullanıcı adı</span><input type="radio" name="reason" value="ad" class="check"></label>
-      <label class="row"><span>Rahatsız ediyor</span><input type="radio" name="reason" value="taciz" class="check"></label>
-      <label class="row"><span>Başka bir sebep</span><input type="radio" name="reason" value="diger" class="check"></label>
-      <p class="note mt-2">Sana yazdığı son mesajlar da bize gelir. Şikâyet ettiğini görmez.</p>
-      <button class="btn btn-main mt-4 w-full">Şikâyet et</button>
-      <button id="block" type="button" class="btn mt-1 w-full text-danger">Engelle</button>
-      <p class="note text-center">Engellersen birbirinize dürtme ve kalp gelmez, onu odada görmezsin.</p>
-    </form>
-  </dialog>
-
-  <dialog id="remove-dialog" aria-labelledby="remove-title">
-    <form method="dialog">
-      <div class="head">
-      <h2 id="remove-title" tabindex="-1" autofocus></h2>
-      <button type="button" class="close" data-close aria-label="Kapat"></button>
-    </div>
-      <p class="note">Önceki günleri odada görünmeye devam eder. Davet linki ondaysa yeniden katılabilir.</p>
-      <button id="remove-confirm" class="btn btn-danger mt-6 w-full">Odadan çıkar</button>
-    </form>
-  </dialog>
-
-  <dialog id="cup-dialog" aria-labelledby="cup-title">
-    <form id="cup-form" class="grid grid-cols-[minmax(0,1fr)] gap-4">
-      <div class="head">
-      <h2 id="cup-title" tabindex="-1">Ne kadar içtin?</h2>
-      <button type="button" class="close" data-close aria-label="Kapat"></button>
-    </div>
-      <ul id="cups" class="grid grid-cols-[minmax(0,1fr)] gap-2" aria-label="Bardakların"></ul>
-      <div>
-      <div class="grid grid-cols-[repeat(auto-fit,minmax(min(8rem,100%),1fr))] gap-3">
-      <div>
-        <label for="cup-ml" class="label">Miktar (ml)</label>
-        <input id="cup-ml" class="field" type="number" inputmode="numeric" min="1" max="2000" step="1" placeholder="330" required>
-      </div>
-      <div>
-        <label for="cup-name" class="label">Adı (istersen)</label>
-        <input id="cup-name" class="field" maxlength="12" autocomplete="off" placeholder="Çay" aria-describedby="cup-note">
-      </div>
-      </div>
-        <p id="cup-note" class="note mt-2">Ad verirsen bardaklarına eklenir. Çay ya da kahve yazarsan hayvanın o renkle dolar.</p>
-      </div>
-      <div>
-        <label for="cup-day" class="label">Hangi gün için?</label>
-        <select id="cup-day" class="field">
-          <option value="today">Bugün</option>
-          <option value="yesterday">Dün (eklemeyi unuttum)</option>
-        </select>
-      </div>
-      <button class="btn btn-main">Ekle</button>
-    </form>
-  </dialog>
-
-  <dialog id="week-dialog" aria-labelledby="week-title">
-    <div class="head">
-      <h2 id="week-title" tabindex="-1" autofocus>Son 7 gün</h2>
-      <button type="button" class="close" data-close aria-label="Kapat"></button>
-    </div>
-    <p id="week-text" class="note"></p>
-    <ul id="week-rows" class="mt-2"></ul>
-  </dialog>
-
-  <dialog id="feed-dialog" aria-labelledby="feed-title">
-    <div class="head">
-      <h2 id="feed-title" tabindex="-1" autofocus>Bugünün akışı</h2>
-      <button type="button" class="close" data-close aria-label="Kapat"></button>
-    </div>
-    <p id="no-feed" class="note">Bugün henüz kimse su eklemedi.</p>
-    <ul id="feed"></ul>
-    <button id="feed-more" class="btn btn-soft mt-2 w-full" aria-controls="feed"></button>
-  </dialog>
-
-  <dialog id="streaks-dialog" aria-labelledby="streaks-title">
-    <div class="head">
-      <h2 id="streaks-title" tabindex="-1" autofocus>Seri rozetleri</h2>
-      <button type="button" class="close" data-close aria-label="Kapat"></button>
-    </div>
-    <p id="streaks-text" class="note"></p>
-    <ul id="streak-list" class="mt-4 grid grid-cols-3 gap-2"></ul>
-    <p class="note mt-4">Hedefini tutturduğun gün o günün hayvanını kazanırsın. Odada herkes tutturursa rozet altın olur.</p>
-  </dialog>
-
-  <dialog id="day-dialog" aria-labelledby="day-title">
-    <div class="head">
-      <h2 id="day-title" tabindex="-1" autofocus></h2>
-      <button type="button" class="close" data-close aria-label="Kapat"></button>
-    </div>
-    <ul id="day-rows"></ul>
-  </dialog>
-
-  <dialog id="goal-dialog" aria-labelledby="goal-title">
-    <form id="goal-form" class="grid gap-4">
-      <div class="head">
-      <h2 id="goal-title" tabindex="-1" autofocus>Günlük hedef</h2>
-      <button type="button" class="close" data-close aria-label="Kapat"></button>
-    </div>
-      <div>
-        <label for="edit-goal" class="label">Günde kaç ml?</label>
-        <input id="edit-goal" class="field" type="number" inputmode="numeric" min="250" max="10000" step="1" required>
-      </div>
-      <button class="btn btn-main">Kaydet</button>
-    </form>
-  </dialog>
-
-  <dialog id="theme-dialog" aria-labelledby="theme-title">
-    <form id="theme-form">
-      <div class="head">
-        <h2 id="theme-title" tabindex="-1" autofocus>Tema</h2>
-        <button type="button" class="close" data-close aria-label="Kapat"></button>
-      </div>
-      <label class="row"><span class="flex items-center gap-3"><span class="theme-dot" data-theme=""></span>Telefona göre</span><input type="radio" name="theme" value="" class="check" checked></label>
-      <label class="row"><span class="flex items-center gap-3"><span class="theme-dot" data-theme="sari"></span>Sarı</span><input type="radio" name="theme" value="sari" class="check"></label>
-      <label class="row"><span class="flex items-center gap-3"><span class="theme-dot" data-theme="turuncu"></span>Açık turuncu</span><input type="radio" name="theme" value="turuncu" class="check"></label>
-      <label class="row"><span class="flex items-center gap-3"><span class="theme-dot" data-theme="mavi"></span>Açık mavi</span><input type="radio" name="theme" value="mavi" class="check"></label>
-      <label class="row"><span class="flex items-center gap-3"><span class="theme-dot" data-theme="beyaz"></span>Beyaz</span><input type="radio" name="theme" value="beyaz" class="check"></label>
-      <label class="row"><span class="flex items-center gap-3"><span class="theme-dot" data-theme="koyu"></span>Koyu</span><input type="radio" name="theme" value="koyu" class="check"></label>
-    </form>
-  </dialog>
-
-  <dialog id="reminder-dialog" aria-labelledby="reminder-title">
-    <form id="reminder-form">
-      <div class="head">
-      <h2 id="reminder-title" tabindex="-1" autofocus>Bana hatırlat</h2>
-      <button type="button" class="close" data-close aria-label="Kapat"></button>
-    </div>
-      <label class="row"><span>Kapalı</span><input type="radio" name="interval" value="0" class="check"></label>
-      <label class="row"><span>30 dakikada bir</span><input type="radio" name="interval" value="30" class="check"></label>
-      <label class="row"><span>Saatte bir</span><input type="radio" name="interval" value="60" class="check"></label>
-      <label class="row"><span>1,5 saatte bir</span><input type="radio" name="interval" value="90" class="check"></label>
-      <label class="row"><span>2 saatte bir</span><input type="radio" name="interval" value="120" class="check"></label>
-      <p class="note mt-2" data-push-note></p>
-    </form>
-  </dialog>
-
-  <dialog id="push-dialog" aria-labelledby="push-title">
-    <div class="head">
-      <h2 id="push-title" tabindex="-1" autofocus>Bildirimler</h2>
-      <button type="button" class="close" data-close aria-label="Kapat"></button>
-    </div>
-    <p class="note" data-push-note></p>
-    <button id="push" class="btn mt-5 w-full" hidden>Bildirimleri aç</button>
-  </dialog>
-
-  <dialog id="quiet-dialog" aria-labelledby="quiet-title">
-    <div class="head">
-      <h2 id="quiet-title" tabindex="-1" autofocus>Sessiz saatler</h2>
-      <button type="button" class="close" data-close aria-label="Kapat"></button>
-    </div>
-    <label class="row"><span>Bu saatlerde sessiz ol</span><input id="quiet" type="checkbox" role="switch" class="switch"></label>
-    <div id="quiet-times" class="mt-2 grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-3" hidden>
-      <label class="font-bold">Başlangıç <input id="quiet-from" type="time" required class="field mt-1"></label>
-      <label class="font-bold">Bitiş <input id="quiet-to" type="time" required class="field mt-1"></label>
-    </div>
-  </dialog>
-
-  <dialog id="room-dialog" aria-labelledby="room-dialog-title">
-    <div class="head">
-      <h2 id="room-dialog-title" tabindex="-1" autofocus></h2>
-      <button type="button" class="close" data-close aria-label="Kapat"></button>
-    </div>
-    <form id="name-form" class="mb-4" hidden>
-      <label for="room-name" class="label">Odanın adı</label>
-      <div class="flex flex-wrap gap-2">
-        <input id="room-name" class="field flex-1 basis-32" maxlength="30" autocomplete="off" placeholder="Ev arkadaşları">
-        <button id="name-save" class="btn btn-soft">Kaydet</button>
-      </div>
-    </form>
-    <button id="invite" class="btn btn-main w-full" data-invite>Arkadaşını davet et</button>
-    <button id="quit" class="btn mt-3 w-full text-danger">Odadan ayrıl</button>
-    <button id="delete" class="btn w-full text-danger" hidden>Odayı sil</button>
-    <div id="blocked-box">
-      <h3 class="label mt-4">Engellediklerin</h3>
-      <ul id="blocked"></ul>
-    </div>
-  </dialog>
-
-  <dialog id="rooms-dialog" aria-labelledby="rooms-title">
-    <div class="head">
-      <h2 id="rooms-title" tabindex="-1" autofocus>Odalarım</h2>
-      <button type="button" class="close" data-close aria-label="Kapat"></button>
-    </div>
-    <p id="no-rooms" class="note">Henüz odan yok.</p>
-    <div id="other-rooms" class="space-y-3"></div>
-    <a href="#/" class="btn btn-main mt-4 w-full">Oda kur ya da katıl</a>
-  </dialog>
-
-  <dialog id="user-dialog" aria-labelledby="user-title">
-    <form id="user-form" class="grid gap-4">
-      <div class="head">
-      <h2 id="user-title">Adını değiştir</h2>
-      <button type="button" class="close" data-close aria-label="Kapat"></button>
-    </div>
-      <div>
-        <label for="new-user" class="label">Yeni kullanıcı adın</label>
-        <input id="new-user" autofocus class="field" required minlength="3" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false">
-        <p class="note mt-2">Bundan sonra bu adla giriş yaparsın. Su kayıtların ve rozetlerin kalır.</p>
-      </div>
-      <button class="btn btn-main">Değiştir</button>
-    </form>
-  </dialog>
-
-  <dialog id="pass-dialog" aria-labelledby="pass-title">
-    <form id="pass-form" class="grid gap-4">
-      <div class="head">
-      <h2 id="pass-title">Şifreni değiştir</h2>
-      <button type="button" class="close" data-close aria-label="Kapat"></button>
-    </div>
-      <div>
-        <label for="old-pass" class="label">Şu anki şifren</label>
-        <input id="old-pass" autofocus class="field" type="password" required maxlength="72" autocomplete="current-password" autocapitalize="none" spellcheck="false">
-      </div>
-      <div>
-        <label for="new-pass" class="label">Yeni şifren</label>
-        <input id="new-pass" class="field" type="password" required minlength="8" maxlength="72" autocomplete="new-password" autocapitalize="none" spellcheck="false">
-        <label class="mt-1 flex min-h-12 items-center gap-3">
-          <input type="checkbox" data-peek="old-pass new-pass" class="check"> Şifreleri göster
-        </label>
-        <p class="note">En az 8 karakter. Diğer cihazlarından çıkış yapılır, yeni bir kurtarma kodu alırsın.</p>
-      </div>
-      <button class="btn btn-main">Değiştir</button>
-    </form>
-  </dialog>
-
-  <dialog id="account-dialog" aria-labelledby="account-title">
-    <form id="account-form" class="grid gap-4">
-      <div class="head">
-      <h2 id="account-title" tabindex="-1" autofocus>Hesabın silinsin mi?</h2>
-      <button type="button" class="close" data-close aria-label="Kapat"></button>
-    </div>
-      <p class="note">Su kayıtların, rozetlerin ve oda üyeliklerin kalıcı olarak silinir. Arkadaşlarının geçmişinden de çıkarsın, birlikte kazandığınız altın rozetler normale dönebilir. Geri alınamaz.</p>
-      <div>
-        <label for="account-pass" class="label">Onaylamak için şifreni yaz</label>
-        <input id="account-pass" class="field" type="password" required maxlength="72" autocomplete="current-password" autocapitalize="none" spellcheck="false">
-        <label class="mt-1 flex min-h-12 items-center gap-3">
-          <input type="checkbox" data-peek="account-pass" class="check"> Şifreyi göster
-        </label>
-      </div>
-      <button id="account-confirm" class="btn btn-danger">Hesabımı sil</button>
-    </form>
-  </dialog>
-
-  <dialog id="recovery-dialog" closedby="none" aria-labelledby="recovery-title">
-    <form id="recovery-form" method="dialog" class="grid gap-4">
-      <h2 id="recovery-title" class="pt-8" tabindex="-1" autofocus>Kurtarma kodun</h2>
-      <p class="note">Şifreni unutursan hesabını yalnızca bu kodla geri alabilirsin. Kod bir daha gösterilmez, şimdi bir yere kaydet.</p>
-      <p id="recovery" class="rounded-3xl bg-panel px-2 py-5 text-center font-mono text-lg font-bold select-all max-[359px]:text-base"></p>
-      <button id="recovery-copy" type="button" class="btn btn-main">Kodu kopyala</button>
-      <button id="recovery-done" class="btn btn-soft">Kaydettim</button>
-    </form>
-  </dialog>
-
-  <dialog id="quit-dialog" aria-labelledby="quit-title">
-    <form method="dialog">
-      <div class="head">
-      <h2 id="quit-title" tabindex="-1" autofocus>Odadan ayrılıyor musun?</h2>
-      <button type="button" class="close" data-close aria-label="Kapat"></button>
-    </div>
-      <p class="note">Önceki günlerin odada görünmeye devam eder. Davet linkiyle kaldığın yerden dönebilirsin. Kurucuysan kuruculuk sıradaki kişiye geçer.</p>
-      <button id="quit-confirm" class="btn btn-danger mt-6 w-full">Odadan ayrıl</button>
-    </form>
-  </dialog>
-
-  <dialog id="delete-dialog" aria-labelledby="delete-title">
-    <form method="dialog">
-      <div class="head">
-      <h2 id="delete-title" tabindex="-1" autofocus>Oda silinsin mi?</h2>
-      <button type="button" class="close" data-close aria-label="Kapat"></button>
-    </div>
-      <p class="note">Odadaki herkesin bütün günleri kalıcı olarak silinir. Geri alınamaz.</p>
-      <button id="delete-confirm" class="btn btn-danger mt-6 w-full">Odayı sil</button>
-    </form>
-  </dialog>
-
-  <dialog id="setup-dialog" aria-labelledby="setup-title">
-    <form id="setup-form" method="dialog">
-      <div class="head">
-        <h2 id="setup-title" tabindex="-1" autofocus></h2>
-        <button type="button" class="close" data-close aria-label="Kapat"></button>
-      </div>
-      <div id="setup-remind">
-        <p class="note">Bir süre su içmezsen haber veririm. Su ekledikçe süre baştan başlar, hedefin dolunca susarım.</p>
-        <label for="setup-every" class="label mt-4">Ne sıklıkla?</label>
-        <select id="setup-every" class="field">
-          <option value="30">30 dakikada bir</option>
-          <option value="60">Saatte bir</option>
-          <option value="90">1,5 saatte bir</option>
-          <option value="120">2 saatte bir</option>
-        </select>
-        <button id="setup-on" class="btn btn-main mt-5 w-full">Bildirimleri aç</button>
-        <button type="button" class="btn mt-1 w-full text-base" data-close>Şimdi değil</button>
-        <p class="note mt-1 text-center">İstediğin zaman Profil’den değiştirirsin.</p>
-      </div>
-      <div id="setup-install">
-        <p class="note">iPhone’da hatırlatma ve dürtme bildirimi ancak ana ekrandan açınca gelir.</p>
-        <ol class="mt-4 list-decimal space-y-2 pl-6 text-lg">
-          <li>Safari’de Paylaş düğmesine dokun.</li>
-          <li>“Ana Ekrana Ekle”yi seç.</li>
-          <li>Yeni simgeden aç ve bir kez giriş yap.</li>
-        </ol>
-        <button class="btn btn-main mt-5 w-full">Tamam</button>
-      </div>
-    </form>
-  </dialog>
-
-  <dialog id="alert" aria-labelledby="alert-title">
-    <form method="dialog">
-      <div class="head">
-      <h2 id="alert-title" tabindex="-1" autofocus></h2>
-      <button type="button" class="close" data-close aria-label="Kapat"></button>
-    </div>
-      <p id="alert-text" class="text-lg whitespace-pre-line wrap-anywhere text-quiet"></p>
-      <button class="btn btn-main mt-6 w-full" data-ml="200">200 ml içtim</button>
-    </form>
-  </dialog>
-
-  <div id="toast" role="status" popover="manual"></div>
-
-  <script src="vendor/supabase.js"></script>
-  <script src="config.js"></script>
-  <script src="animals.js?v=4"></script>
-  <script src="app.js?v=4"></script>
+  </footer>
 </body>
 </html>
