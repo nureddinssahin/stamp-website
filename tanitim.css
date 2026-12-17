@@ -44,8 +44,21 @@ header { padding-top: max(1.25rem, env(safe-area-inset-top)); }
 .try p { margin-top: .625rem; font-size: 1rem; color: var(--quiet); }
 .hero .animal[data-mood="happy"] { animation: hop .55s ease-in-out 3; }
 
+/* ---------- Bölüm geçişleri ---------- */
+/* Açık renkler birbirine karışır (--from: üstteki bölümün rengi), suya giriş ve gece dalgayla gelir */
+.nudge { --from: #d2e8ff; }
+.week { --from: #ffdcc2; }
+.nudge, .week { background: linear-gradient(in oklab, var(--from), var(--ground) clamp(14rem, 30vw, 26rem)); }
+.wave { position: absolute; bottom: calc(100% - 1px); left: 0; width: 100%; height: clamp(1.25rem, 3vw, 2.5rem); fill: var(--ground); }
+/* Kaydırdıkça içerik yumuşakça belirir; desteklemeyen tarayıcıda baştan görünür */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    main > section:not(.hero) .wrap > * { animation: belir linear both; animation-timeline: view(); animation-range: entry 0% entry min(40%, 16rem); }
+  }
+}
+@keyframes belir { from { opacity: 0; translate: 0 2rem; } }
+
 /* ---------- Oda ---------- */
-.room .wave { position: absolute; bottom: calc(100% - 1px); left: 0; width: 100%; height: clamp(1.25rem, 3vw, 2.5rem); fill: var(--ground); }
 .split { display: grid; gap: 2.75rem; padding-block: clamp(3.5rem, 8vw, 7rem); }
 .screen { display: block; height: auto; background: var(--ground); border: .5rem solid var(--panel); border-radius: 2rem; }
 .phone { width: 100%; max-width: 21rem; margin-inline: auto; border-radius: 2.75rem; }
