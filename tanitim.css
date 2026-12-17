@@ -1,6 +1,5 @@
 /* Tanıtım sayfası. Renkler, yazı, düğmeler ve hayvanlar styles.css'ten gelir.
    Her bölüm uygulamanın bir temasını giyer (data-theme), içindeki ekran görüntüsü de aynı temadadır. */
-html { scroll-behavior: smooth; }
 body { overflow-x: clip; font-size: 1.125rem; line-height: 1.5; }
 .wrap { width: 100%; max-width: 80rem; margin-inline: auto; padding-inline: max(clamp(1.375rem, 5vw, 4rem), env(safe-area-inset-left), env(safe-area-inset-right)); }
 [data-theme] { background: var(--ground); color: var(--ink); }
@@ -17,6 +16,7 @@ header { padding-top: max(1.25rem, env(safe-area-inset-top)); }
 /* ---------- Web düğmesi ve yakında gelecekler ---------- */
 .get { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem 1.5rem; margin-top: 2rem; }
 .get .btn { min-height: 3.75rem; padding-inline: 2.25rem; font-size: 1.25rem; }
+.get .hint { flex-basis: 100%; margin-top: -.5rem; font-size: 1rem; }
 /* Mağazalar açılınca bunların yerine resmî rozetler ve link gelir */
 .logos { position: absolute; width: 0; height: 0; }
 .soon { display: flex; flex-wrap: wrap; gap: .625rem; width: 100%; line-height: 1.15; cursor: default; }
@@ -29,10 +29,11 @@ header { padding-top: max(1.25rem, env(safe-area-inset-top)); }
   .btn:hover { translate: 0 -2px; }
 }
 
-/* ---------- Giriş: dokununca dolan hayvan ---------- */
-.hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem; padding-block: 2rem 5.5rem; }
+/* ---------- Giriş: dokununca dolan hayvan. Düğme logonun mavisi ---------- */
+.hero { --button: #0a35dc; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem; padding-block: 2rem 5.5rem; }
 .stage { text-align: center; }
 .day { font-weight: 700; }
+.wait { visibility: hidden; } /* yeri baştan ayrılır: betik gelince sayfa kaymasın */
 .hero .line { --w: 0; --me: min(15rem, 41vw); gap: 0; padding: 0; width: auto; min-width: 0; margin-top: 1rem; }
 .hero .who { --r: .58; } /* genişlik styles.css'te: --me * --r */
 .hero .who.me { --r: 1; }
@@ -48,13 +49,16 @@ header { padding-top: max(1.25rem, env(safe-area-inset-top)); }
 .hero .animal[data-mood="happy"] { animation: hop .55s ease-in-out 3; }
 
 /* ---------- Bölüm geçişleri ---------- */
-/* Açık renkler birbirine karışır (--from: üstteki bölümün rengi), suya giriş ve gece dalgayla gelir */
+/* background-image: eski iPhone "in oklab"ı tanımazsa düz renk kalır */
+/* Açık renkler birbirine karışır (--from: üstteki bölümün rengi), suya giriş ve kapanış dalgayla gelir */
 .nudge { --from: #d2e8ff; }
-.week { --from: #ffdcc2; }
-.nudge, .week { background: linear-gradient(in oklab, var(--from), var(--ground) clamp(14rem, 30vw, 26rem)); }
+.week { --from: #ffdcc2; background-image: linear-gradient(in oklab, var(--from), var(--ground) clamp(14rem, 30vw, 26rem)); }
+/* Aradaki pembe: mavi ile turuncu doğrudan karışınca grileşiyor */
+.nudge { background-image: linear-gradient(in oklab, var(--from), #f3dcf0 clamp(7rem, 15vw, 13rem), var(--ground) clamp(14rem, 30vw, 26rem)); }
 .wave { position: absolute; bottom: calc(100% - 1px); left: 0; width: 100%; height: clamp(1.25rem, 3vw, 2.5rem); fill: var(--ground); }
 /* Kaydırdıkça içerik yumuşakça belirir; desteklemeyen tarayıcıda baştan görünür */
 @media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
   @supports (animation-timeline: view()) {
     main > section:not(.hero) .wrap > * { animation: belir linear both; animation-timeline: view(); animation-range: entry 0% entry min(40%, 16rem); }
   }
@@ -65,25 +69,30 @@ header { padding-top: max(1.25rem, env(safe-area-inset-top)); }
 .split { display: grid; gap: 2.75rem; padding-block: clamp(3.5rem, 8vw, 7rem); }
 .screen { display: block; height: auto; background: var(--ground); border: .5rem solid var(--panel); border-radius: 2rem; }
 .phone { width: 100%; max-width: 21rem; margin-inline: auto; border-radius: 2.75rem; }
-.steps { display: grid; gap: 1rem; max-width: 30rem; margin-top: 2rem; counter-reset: adim; font-weight: 700; line-height: 1.35; }
+.steps { display: grid; gap: 1rem; max-width: 32rem; margin-top: 2rem; counter-reset: adim; font-weight: 700; line-height: 1.35; }
 .steps li { display: grid; grid-template-columns: 2.5rem 1fr; gap: 1rem; align-items: center; counter-increment: adim; }
 .steps li::before { content: counter(adim); display: grid; place-items: center; height: 2.5rem; border-radius: 50%; background: var(--panel); font-weight: 800; }
 
 /* ---------- Dürtme ---------- */
 .sheets { display: grid; width: 100%; max-width: 30rem; margin-inline: auto; }
-.sheets .screen { width: 88%; }
-.sheets .screen + .screen { justify-self: end; margin-top: -1.25rem; box-shadow: 0 1rem 2.5rem -1rem color-mix(in srgb, var(--ink) 45%, transparent); }
+.sheets figure { width: 88%; }
+.sheets .screen { width: 100%; }
+.sheets figcaption { margin-block: .625rem; font-size: 1rem; font-weight: 700; color: var(--quiet); text-align: center; }
+.sheets figure + figure { position: relative; justify-self: end; margin-top: -1.25rem; }
+.sheets figure + figure .screen { box-shadow: 0 1rem 2.5rem -1rem color-mix(in srgb, var(--ink) 45%, transparent); }
 
 /* ---------- Hafta ---------- */
 .week .wrap { padding-block: clamp(3.5rem, 8vw, 7rem); }
 #week { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.5rem .5rem; margin-top: 3rem; text-align: center; font-size: 1rem; font-weight: 700; color: var(--quiet); }
-#week li { width: calc(25% - .5rem); }
+#week li { position: relative; width: calc(25% - .5rem); }
+#week i { position: absolute; top: -1.125rem; right: 0; padding: 0 .5rem; border-radius: 9rem; background: var(--gold); color: var(--ink); font-size: .875rem; font-style: normal; font-weight: 800; }
 #week img { width: 100%; max-width: 8.5rem; height: auto; margin-inline: auto; }
 #week span { display: inline-block; margin-top: .5rem; font-size: min(1rem, 3.7vw); }
 #week [aria-current] span { padding: .125rem .5rem; margin-inline: -.5rem; border-radius: 9rem; background: var(--button); color: var(--on-button); }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) { #week li:hover img { animation: hop .55s ease-in-out; } }
 
-/* ---------- Kapanış ---------- */
+/* ---------- Kapanış: logonun mavisi ---------- */
+.invite, footer { --ground: #0a35dc; --ink: #fff; --quiet: #dfe5ff; --panel: #082bb8; --button: #fff; --on-button: #0a2fc4; }
 .invite .wrap { display: grid; gap: 2.5rem; padding-block: clamp(4rem, 8vw, 7rem); }
 .duo { display: flex; justify-content: center; gap: .5rem; }
 .duo img { width: min(11rem, 42%); height: auto; }
@@ -93,8 +102,18 @@ footer ul { display: flex; flex-wrap: wrap; gap: 0 2rem; font-size: 1rem; }
 footer a { display: inline-flex; align-items: center; min-height: 2.75rem; text-decoration: underline; text-underline-offset: .2em; }
 .brand svg { overflow: visible; }
 
+/* Dar ekranda hayvanlar mağaza etiketlerinden önce: ilk bakışta görünsünler */
+@media (max-width: 59.99rem) {
+  .hero { gap: 0; }
+  .hero .copy, .hero .get { display: contents; }
+  .hero .btn-main { justify-self: start; margin-top: 1.5rem; }
+  .hero .get .hint { margin-top: .75rem; }
+  .hero .stage { order: 1; margin-top: 1.5rem; }
+  .hero .soon { order: 2; justify-content: center; margin-top: 2rem; }
+}
 @media (max-width: 30rem) {
   .get .btn { width: 100%; }
+  .get .hint { text-align: center; }
   .soon li { flex: 1; justify-content: center; gap: .5rem; padding-inline: .5rem; }
   .soon svg { width: 1.5rem; }
   .soon p { font-size: min(1.125rem, 4.4vw); }

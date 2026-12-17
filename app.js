@@ -335,7 +335,7 @@ async function sessionEnded() {
 // ---------- Tanıtım ----------
 
 // iPhone'da ana ekran uygulaması Safari'nin kayıtlarını görmez: oraya ekleyen kişi tanıtımı zaten izledi
-const isNew = () => !profile && (native || !installed) && !localStorage.getItem('su_user') && !localStorage.getItem('su_intro');
+const isNew = () => !profile && !code && (native || !installed) && !localStorage.getItem('su_user') && !localStorage.getItem('su_intro');
 const slide = () => Math.round($('slides').scrollLeft / $('slides').clientWidth);
 function showIntro() {
   show('intro');
@@ -378,7 +378,7 @@ function showAuth(mode = localStorage.getItem('su_user') ? 'login' : 'register')
   $('auth-title').textContent = m.title;
   $('auth-text').textContent = mode === 'register' && profile
     ? `Merhaba ${profile.oldName}! Su kayıtların ve rozetlerin bu hesaba bağlanacak.`
-    : mode === 'register' && code ? 'Arkadaşın seni GluBlu’da birlikte su takibine davet etti. Katılmak için hesap oluştur.' : m.text;
+    : mode === 'register' && code ? 'Arkadaşın seni GluBlu’daki odasına davet etti. Katılmak için hesap oluştur. Ücretsiz, e‑posta istemiyoruz.' : m.text;
   $('auth-submit').textContent = m.submit;
   $('auth-other').textContent = m.other;
   $('auth-pass-label').textContent = mode === 'reset' ? 'Yeni şifre' : 'Şifre';

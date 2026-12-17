@@ -1,5 +1,5 @@
 'use strict';
-// Girişteki üçlü: uygulamanın kendi çizimleri (animals.js) ve günün hayvanı. Hiçbir şey kaydedilmez.
+// Girişteki üçlü: uygulamanın kendi çizimleri (animals.js) ve günün hayvanı. Eklenen su hiçbir yere kaydedilmez.
 const $ = (id) => document.getElementById(id);
 const dow = new Date().getDay(), name = ANIMALS[dow].name.toLocaleLowerCase('tr');
 const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -44,6 +44,9 @@ function celebrate() {
   }
 }
 
+// Tanıtımı okuyan, uygulamada aynı şeyleri anlatan slaytları atlar (app.js: isNew)
+for (const a of document.querySelectorAll('a[href="app"]')) a.addEventListener('click', () => localStorage.setItem('su_intro', '1'));
+
 $('add').onclick = () => {
   if (total.sen >= GOAL) return reset();
   draw('sen', total.sen + 200);
@@ -56,7 +59,7 @@ $('add').onclick = () => {
 for (const box of document.querySelectorAll('[data-animal]')) box.replaceChildren(animalSvg(dow));
 reset();
 $('day').textContent = `Bugün ${new Date().toLocaleDateString('tr', { weekday: 'long' }).toLocaleLowerCase('tr')}, ${name} günü`;
-$('day').hidden = $('try').hidden = false;
+for (const id of ['day', 'try']) $(id).classList.remove('wait');
 $('week').children[(dow + 6) % 7].setAttribute('aria-current', 'date');
 
 // Sağ tık menüsü kapalı; linklerde ve yazı alanlarında (yapıştırmak için) açık
