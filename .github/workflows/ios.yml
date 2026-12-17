@@ -48,6 +48,7 @@ jobs:
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
       - name: Çalıştır ve görüntüle
+        timeout-minutes: 18 # yavaş makinede simülatör takılabiliyor
         run: |
           ID=$(xcrun simctl list devices available -j | python3 -c "import sys,json; print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if d['name'].startswith('iPhone')][0])")
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false # ekran klavyesi çıksın
