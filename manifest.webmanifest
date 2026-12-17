@@ -2,6 +2,7 @@
   "name": "GluBlu",
   "short_name": "GluBlu",
   "lang": "tr",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#fff0b8",
   "theme_color": "#fff0b8",
