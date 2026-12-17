@@ -17,10 +17,13 @@ header { padding-top: max(1.25rem, env(safe-area-inset-top)); }
 /* ---------- Web düğmesi ve yakında gelecekler ---------- */
 .get { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem 1.5rem; margin-top: 2rem; }
 .get .btn { min-height: 3.75rem; padding-inline: 2.25rem; font-size: 1.25rem; }
-/* Kesik çizgi: uygulamadaki boş yer gibi, henüz burada değil */
-.soon { display: flex; flex-wrap: wrap; gap: .625rem; font-size: 1rem; line-height: 1.2; font-weight: 700; cursor: default; }
-.soon li { padding: .5rem 1rem; border: 2px dashed var(--edge); border-radius: 1.25rem; }
-.soon span { display: block; font-size: .9375rem; font-weight: 600; color: var(--quiet); }
+/* Mağazalar açılınca bunların yerine resmî rozetler ve link gelir */
+.logos { position: absolute; width: 0; height: 0; }
+.soon { display: flex; flex-wrap: wrap; gap: .625rem; width: 100%; line-height: 1.15; cursor: default; }
+.soon li { display: flex; align-items: center; gap: .75rem; min-height: 3.75rem; padding: .5rem 1.25rem .5rem 1rem; border-radius: 1.25rem; background: var(--panel); }
+.soon svg { flex: none; width: 1.75rem; height: 1.75rem; fill: currentColor; }
+.soon p { margin: 0; color: inherit; font-size: 1.125rem; line-height: inherit; font-weight: 800; white-space: nowrap; }
+.soon span { display: block; font-size: .875rem; font-weight: 600; color: var(--quiet); }
 @media (hover: hover) {
   .btn { transition: scale .15s, translate .15s; }
   .btn:hover { translate: 0 -2px; }
@@ -90,7 +93,12 @@ footer ul { display: flex; flex-wrap: wrap; gap: 0 2rem; font-size: 1rem; }
 footer a { display: inline-flex; align-items: center; min-height: 2.75rem; text-decoration: underline; text-underline-offset: .2em; }
 .brand svg { overflow: visible; }
 
-@media (max-width: 30rem) { .get .btn { width: 100%; } }
+@media (max-width: 30rem) {
+  .get .btn { width: 100%; }
+  .soon li { flex: 1; justify-content: center; gap: .5rem; padding-inline: .5rem; }
+  .soon svg { width: 1.5rem; }
+  .soon p { font-size: min(1.125rem, 4.4vw); }
+}
 @media (min-width: 40rem) { #week li { width: calc(14.28% - .5rem); } }
 @media (min-width: 60rem) {
   h1 { font-size: min(4.5rem, 5vw); }
