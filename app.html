@@ -108,10 +108,11 @@
       <p id="my-left" aria-live="polite" class="note"></p>
       <div id="stage">
         <div class="line">
-          <div id="mine" class="who">
-            <div id="my-animal" class="live"></div>
-            <p class="tag"><b id="my-ml"></b><span>Sen</span></p>
-          </div>
+          <button id="mine" class="who" aria-haspopup="dialog">
+            <span id="my-animal" class="live block"></span>
+            <span class="tag"><b id="my-ml"></b><span>Sen</span></span>
+            <span class="sr-only">, günün özeti</span>
+          </button>
           <ul id="friends" class="contents" aria-label="Odadakiler"></ul>
           <button id="alone" class="who" data-invite hidden>
             <span id="ghost" class="ghost block"></span>
@@ -288,7 +289,6 @@
     <div id="friend-animal" class="live mx-auto -mt-1 w-26"></div>
     <h2 id="friend-title" tabindex="-1" autofocus class="mt-2 text-center text-2xl"></h2>
     <p id="friend-total" class="text-center text-xl font-bold tabular-nums"></p>
-    <p id="friend-streak" class="note text-center"></p>
     <form id="nudge-form" class="mt-4">
       <p class="note mb-2 text-center">Hazır mesajlar dokununca hemen gider.</p>
       <div class="flex flex-wrap gap-2">
@@ -302,18 +302,22 @@
       </div>
     </form>
     <button id="friend-heart" class="btn btn-soft mt-3 w-full disabled:text-quiet disabled:opacity-100"></button>
-    <details id="friend-more" class="mt-2">
-      <summary class="row">Haftası ve rozetleri</summary>
-      <p id="friend-wait" class="note">Yükleniyor…</p>
-      <div id="friend-detail">
-        <ul id="friend-week" class="grid grid-cols-7 gap-1 text-center text-[min(.875rem,3.7vw)] font-semibold" aria-label="Son 7 gün, litre"></ul>
-        <p id="friend-week-text" class="note mt-2"></p>
-        <ul id="friend-badges" class="badges"></ul>
-        <ul id="friend-streaks" class="mt-4 grid grid-cols-3 gap-2"></ul>
-      </div>
-    </details>
     <button id="remove" class="btn mt-2 w-full text-danger">Odadan çıkar</button>
     <button id="report" class="btn w-full text-base text-quiet">Şikâyet et ya da engelle</button>
+  </dialog>
+
+  <dialog id="me-dialog" aria-labelledby="me-title">
+    <div class="head justify-end">
+      <button type="button" class="close" data-close aria-label="Kapat"></button>
+    </div>
+    <div id="me-animal" class="live mx-auto -mt-1 w-26"></div>
+    <h2 id="me-title" tabindex="-1" autofocus class="mt-2 text-center text-2xl">Senin günün</h2>
+    <p id="me-total" class="text-center text-xl font-bold tabular-nums"></p>
+    <p id="me-left" class="note text-center"></p>
+    <p id="me-fact" class="fact"></p>
+    <h3 class="group-title">Bugün içtiklerin</h3>
+    <p id="me-none" class="note px-4.5">Bugün henüz bir şey eklemedin.</p>
+    <ul id="me-drinks" class="card"></ul>
   </dialog>
 
   <dialog id="report-dialog" aria-labelledby="report-title">

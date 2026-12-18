@@ -683,6 +683,7 @@ function render() {
     showAnimal(li.querySelector('[data-animal]'), dow, percent(m), m);
   }
   renderFriend();
+  if ($('me-dialog').open) renderMe();
 
   $('room-dialog-title').textContent = state.name || 'Bu oda';
   $('name-form').hidden = $('delete').hidden = !state.founder;
@@ -1031,32 +1032,34 @@ function renderFriend() {
   heart.onclick = () => act(heart, 'send_cheer', { p_drink: drink.id }, 'Kalbin gönderildi.');
 }
 
-async function openFriend(id) {
-  const room = code;
+function openFriend(id) {
   friendId = id;
   $('nudge-form').reset();
-  $('friend-streak').textContent = streakText({ streak: state.members.find((m) => m.id === id).streak });
-  $('friend-more').open = false;
-  $('friend-wait').textContent = 'Yükleniyor…';
-  $('friend-wait').hidden = false;
-  $('friend-detail').hidden = true;
   $('remove').hidden = !state.founder;
   renderFriend();
   openSheet('friend-dialog');
-  try {
-    const friend = await rpc('get_friend', { p_code: room, p_member: id });
-    if (room !== code || id !== friendId) return;
-    $('friend-streak').textContent = streakText(friend);
-    renderWeek($('friend-week'), friend, true);
-    $('friend-week-text').textContent = weekText(friend.week);
-    renderBadges($('friend-badges'), friend);
-    renderStreaks($('friend-streaks'), friend);
-    $('friend-wait').hidden = true;
-    $('friend-detail').hidden = false;
-  } catch (e) {
-    if (id === friendId) $('friend-wait').textContent = e.message;
-  }
 }
+
+// ---------- Senin günün ----------
+
+function renderMe() {
+  const me = state.members.find((m) => m.id === state.me), dow = dowOf(state.today), done = percent(me);
+  $('me-dialog').dataset.color = me.color;
+  showAnimal($('me-animal'), dow, done, me);
+  $('me-total').textContent = `${amount(me)}, %${done}`;
+  $('me-left').textContent = [done >= 100 ? 'Hedef tamam' : `Hedefe ${ml(me.goal - me.total)} kaldı`, streakText(me)].filter(Boolean).join(' · ');
+  $('me-fact').replaceChildren(Object.assign(document.createElement('b'), { textContent: `Bugün ${ANIMALS[dow].name} günü. Biliyor muydun?` }), ' ' + FACTS[dow]);
+  const drinks = state.feed.filter((d) => d.mine);
+  $('me-none').hidden = drinks.length > 0;
+  $('me-drinks').hidden = !drinks.length;
+  $('me-drinks').replaceChildren(...drinks.map((d) => row(
+    new Date(d.at).toLocaleTimeString('tr', { hour: '2-digit', minute: '2-digit' }),
+    ml(d.ml) + ({ cay: ' çay', kahve: ' kahve' }[d.kind] ?? '') + (d.cheers.length ? ` · ${d.cheers.length} kalp` : ''))));
+}
+$('mine').onclick = () => {
+  renderMe();
+  openSheet('me-dialog');
+};
 
 $('remove').onclick = () => {
   $('remove-title').textContent = `${$('friend-title').textContent} odadan çıkarılsın mı?`;
