@@ -455,6 +455,7 @@ function route() {
   syncHistory(); // kurtarma kodu penceresi açık kalmış olabilir
   code = location.hash.match(/^#\/room\/([\w-]+)/)?.[1] ?? null;
   if (code) history.replaceState(history.state, '', '#/room/' + code); // eski kişisel linkteki kimliği adresten siler
+  applyTheme(); // oda değişti: kendi teması varsa o
   loadSeq++;
   if (!profile?.username) return isNew() ? showIntro() : showAuth($('auth').hidden ? undefined : authMode);
   renderProfile();
@@ -607,6 +608,7 @@ function news() {
 function leave(text) {
   loadSeq++; // yoldaki cevap bu mesajın üstüne yazmasın
   if (localStorage.getItem('su_last_room') === code) localStorage.removeItem('su_last_room');
+  saveRoomTheme(''); // oda artık yok: teması da kalmasın
   closeDialogs(); // mesaj kapanan pencereyle birlikte kaybolmasın
   toast(text);
   go('#/', true); // geri tuşu kapanan odaya dönmesin
@@ -1340,7 +1342,29 @@ $('undo').onclick = () => act($('undo'), 'undo_water', {}, state.undo < state.to
 
 $('settings').onclick = () => {
   $('room-name').value = state.name || '';
+  roomThemeRow();
   openSheet('room-dialog');
+};
+const roomTheme = $('room-theme-form');
+function roomThemeRow() {
+  roomTheme.querySelector(`[value="${roomThemes()[code] ?? ''}"]`).checked = true;
+  $('room-theme-base').dataset.theme = localStorage.getItem('su_theme') ?? ''; // "Profildeki gibi" o temanın rengini gösterir
+  $('room-theme-value').textContent = roomTheme.querySelector(':checked').closest('label').textContent.trim();
+}
+function saveRoomTheme(value) {
+  const all = roomThemes();
+  if (value) all[code] = value;
+  else delete all[code];
+  localStorage.setItem('su_room_themes', JSON.stringify(all));
+}
+$('room-theme-open').onclick = () => {
+  $('room-dialog').close();
+  openSheet('room-theme-dialog');
+};
+roomTheme.onchange = () => {
+  saveRoomTheme(roomTheme.elements['room-theme'].value);
+  applyTheme();
+  roomThemeRow();
 };
 onSave($('name-form'), async () => {
   await save('rename_room', { p_code: code, p_name: $('room-name').value });

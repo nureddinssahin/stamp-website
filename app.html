@@ -483,6 +483,23 @@
       <label class="row"><span class="flex items-center gap-3"><span class="theme-dot" data-theme="mavi"></span>Açık mavi</span><input type="radio" name="theme" value="mavi" class="check"></label>
       <label class="row"><span class="flex items-center gap-3"><span class="theme-dot" data-theme="beyaz"></span>Beyaz</span><input type="radio" name="theme" value="beyaz" class="check"></label>
       <label class="row"><span class="flex items-center gap-3"><span class="theme-dot" data-theme="koyu"></span>Koyu</span><input type="radio" name="theme" value="koyu" class="check"></label>
+      <p class="note mt-3">Kendi teması olmayan odalar bu temayla görünür. Bir odaya ayrı tema Odalar sekmesindeki Oda ayarları'ndan seçilir.</p>
+    </form>
+  </dialog>
+
+  <dialog id="room-theme-dialog" aria-labelledby="room-theme-title">
+    <form id="room-theme-form">
+      <div class="head">
+        <h2 id="room-theme-title" tabindex="-1" autofocus>Bu odanın teması</h2>
+        <button type="button" class="close" data-close aria-label="Kapat"></button>
+      </div>
+      <label class="row"><span class="flex items-center gap-3"><span id="room-theme-base" class="theme-dot"></span>Profildeki gibi</span><input type="radio" name="room-theme" value="" class="check" checked></label>
+      <label class="row"><span class="flex items-center gap-3"><span class="theme-dot" data-theme="sari"></span>Sarı</span><input type="radio" name="room-theme" value="sari" class="check"></label>
+      <label class="row"><span class="flex items-center gap-3"><span class="theme-dot" data-theme="turuncu"></span>Açık turuncu</span><input type="radio" name="room-theme" value="turuncu" class="check"></label>
+      <label class="row"><span class="flex items-center gap-3"><span class="theme-dot" data-theme="mavi"></span>Açık mavi</span><input type="radio" name="room-theme" value="mavi" class="check"></label>
+      <label class="row"><span class="flex items-center gap-3"><span class="theme-dot" data-theme="beyaz"></span>Beyaz</span><input type="radio" name="room-theme" value="beyaz" class="check"></label>
+      <label class="row"><span class="flex items-center gap-3"><span class="theme-dot" data-theme="koyu"></span>Koyu</span><input type="radio" name="room-theme" value="koyu" class="check"></label>
+      <p class="note mt-3">Yalnızca bu cihazda, bu oda açıkken geçerli.</p>
     </form>
   </dialog>
 
@@ -534,6 +551,9 @@
         <button id="name-save" class="btn btn-soft">Kaydet</button>
       </div>
     </form>
+    <div class="card mb-4">
+      <button id="room-theme-open" class="row"><span>Bu odanın teması</span><span id="room-theme-value"></span></button>
+    </div>
     <button id="invite" class="btn btn-main w-full" data-invite>Arkadaşını davet et</button>
     <button id="quit" class="btn mt-3 w-full text-danger">Odadan ayrıl</button>
     <button id="delete" class="btn w-full text-danger" hidden>Odayı sil</button>
