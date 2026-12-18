@@ -893,25 +893,7 @@ onSave($('cup-form'), async () => {
 const litres = (n) => (n / 1000).toLocaleString('tr', { maximumFractionDigits: 1 });
 const sum = (days) => days.reduce((n, d) => n + d.total, 0);
 const hits = (days) => days.filter((d) => d.total >= d.goal).length;
-function weekText(days) {
-  const week = days.slice(-7), before = sum(days.slice(0, -7)); // arkadaş yeni katıldıysa 14 günden az gelir
-  return `Toplam ${litres(sum(week))} litre, ${hits(week)} gün hedef tamam.`
-    + (before ? ` Önceki 7 günde ${litres(before)} litre.` : '');
-}
 
-function renderWeek(ul, p, detail) {
-  ul.dataset.color = p.color;
-  ul.replaceChildren(...p.week.slice(-7).map((d) => {
-    const li = $('week-day').content.firstElementChild.cloneNode(true);
-    const date = new Date(d.day + 'T12:00');
-    li.querySelector('[data-text]').textContent =
-      `${date.toLocaleDateString('tr', { weekday: 'long' })}: ${amount(d)}${d.total >= d.goal ? ', hedef tamam' : ''}`;
-    showAnimal(li.querySelector('[data-animal]'), dowOf(d.day), percent(d));
-    li.querySelector('[data-label]').textContent = date.toLocaleDateString('tr', { weekday: 'short' });
-    if (detail) li.querySelector('[data-litre]').textContent = litres(d.total);
-    return li;
-  }));
-}
 
 function renderBadges(ul, p) {
   ul.dataset.color = p.color;
