@@ -42,6 +42,8 @@
   /* iPhone'da saatin arkası: kayan yazılar altından görünmesin */
   body::before { content: ""; position: fixed; z-index: 20; inset: 0 0 auto; height: env(safe-area-inset-top); background: var(--ground); }
   [hidden] { display: none !important; }
+  /* Yakınlaştırma kapalı: çift dokunuş büyütmez (iki parmak: app.js gesturestart, viewport) */
+  html { touch-action: manipulation; }
   button, select, summary, [type="radio"], [type="checkbox"] { cursor: pointer; touch-action: manipulation; }
   button:disabled { cursor: default; opacity: .5; }
   :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
@@ -94,7 +96,7 @@
 /* ---------- Sekmeler ---------- */
 main { min-height: 100dvh; padding: max(1rem, env(safe-area-inset-top)) 1.375rem 1.5rem; }
 main:has(+ nav:not([hidden])) { padding-bottom: calc(var(--tabs) + .25rem); }
-nav { position: fixed; inset: auto 0 0; display: grid; grid-template-columns: repeat(3, 1fr); height: var(--tabs);
+nav { position: fixed; inset: auto 0 0; display: grid; grid-template-columns: repeat(4, 1fr); height: var(--tabs);
   max-width: 28rem; margin-inline: auto; padding-bottom: max(.5rem, env(safe-area-inset-bottom)); background: var(--ground); user-select: none;
   border-top: 1px solid color-mix(in srgb, var(--ink) 10%, transparent); }
 nav button { display: grid; justify-items: center; align-content: center; gap: .125rem; font-size: .875rem; line-height: 1.1; font-weight: 700; color: var(--quiet); }
@@ -102,6 +104,7 @@ nav svg { width: 1.625rem; height: 1.625rem; fill: none; stroke: currentColor; s
 nav [aria-current] { color: var(--ink); }
 nav [aria-current] svg { fill: currentColor; }
 nav [data-tab="gecmis"][aria-current] path { stroke: var(--ground); }
+nav [data-tab="odalar"][aria-current] path + path { stroke: var(--ground); fill: var(--ground); }
 /* Yatay telefon ve açık klavye: sekmeler yer kaplamasın, sayfanın sonunda dursun */
 @media (max-height: 28rem) {
   nav { position: static; }
