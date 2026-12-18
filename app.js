@@ -406,9 +406,11 @@ $('auth-form').onsubmit = async (e) => {
       ? await renew('reset_password', { ...user, p_code: $('auth-code').value })
       : await renew(mode, { ...user, p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone });
     $('auth-form').reset();
+    askWater = mode === 'register';
     if (recovery) showRecovery(recovery); // önce kod: sonraki istek başarısız olsa da görünsün
     else if (mode !== 'login') toast(NO_CODE);
     await boot();
+    offerWater();
   } catch (err) {
     toast(err.message);
   }
@@ -947,6 +949,7 @@ function renderProfile() {
   $('my-streak').textContent = streakText(profile) || 'Hedefini tutturduğun gün seri başlar.';
   if (!coloring) $('color-form').elements.color.value = profile.color;
   $('goal-value').textContent = ml(profile.goal);
+  $('water-value').textContent = localStorage.getItem('su_kilo') ? localStorage.getItem('su_kilo').replace('.', ',') + ' kg' : '';
   $('rooms-count').textContent = `${profile.rooms.length} oda`;
   $('no-rooms').hidden = profile.rooms.length > 0;
   $('other-rooms').replaceChildren(...[...profile.rooms].sort((a, b) => (b.code === code) - (a.code === code)).map(roomCard));
@@ -1004,6 +1007,56 @@ onSave($('goal-form'), async () => {
   await saveProfile({ goal: Number($('edit-goal').value) });
   return 'Kaydedildi.';
 });
+
+// Kiloya göre önerilen hedef. Kilo ve spor yalnızca bu cihazda kalır (su_kilo, su_spor), sunucuya yalnızca hedef gider.
+function waterGoal(kg, sport) { return Math.min(4000, Math.max(1500, Math.round((kg * 33 + (sport ? 500 : 0)) / 100) * 100)); }
+const weight = () => {
+  const text = $('water-kg').value.trim().replace(',', '.');
+  return /^\d{2,3}(\.\d)?$/.test(text) && text >= 30 && text <= 250 ? Number(text) : null;
+};
+function waterError(text = '') {
+  $('water-error').textContent = text;
+  $('water-error').hidden = !text;
+  $('water-kg').toggleAttribute('aria-invalid', Boolean(text));
+}
+function suggestGoal() {
+  const kg = weight();
+  $('water-goal').value = kg ? waterGoal(kg, $('water-sport').checked) : '';
+  if (kg || !$('water-kg').value.trim()) waterError();
+}
+function openWater() {
+  if (!profile) return;
+  $('water-kg').value = (localStorage.getItem('su_kilo') ?? '').replace('.', ',');
+  $('water-sport').checked = localStorage.getItem('su_spor') === '1';
+  waterError();
+  suggestGoal();
+  openSheet('water-dialog');
+}
+$('water-open').onclick = openWater;
+$('water-kg').oninput = $('water-sport').onchange = suggestGoal;
+$('water-kg').onblur = () => { if ($('water-kg').value.trim() && !weight()) waterError(WEIGHT_ERROR); };
+const WEIGHT_ERROR = 'Kilonu 30 ile 250 arasında yaz, örneğin 68 ya da 68,5.';
+onSave($('water-form'), async () => {
+  const kg = weight(), goal = Number($('water-goal').value);
+  if (!kg) {
+    waterError(WEIGHT_ERROR);
+    $('water-kg').focus();
+    throw new Error(WEIGHT_ERROR);
+  }
+  if (!(goal >= 250 && goal <= 10000)) throw new Error('Hedef 250 ile 10.000 ml arasında olmalı.');
+  localStorage.setItem('su_kilo', kg);
+  localStorage.setItem('su_spor', $('water-sport').checked ? '1' : '0');
+  await saveProfile({ goal: Math.round(goal) });
+  return 'Hedefin kaydedildi.';
+});
+// Yeni hesapta bir kez sorulur: kurtarma kodu kaydedilip hesap yüklenince
+let askWater = false;
+function offerWater() {
+  if (!askWater || !profile?.username || $('recovery-dialog').open) return;
+  askWater = false;
+  openWater();
+}
+$('recovery-dialog').addEventListener('close', offerWater);
 
 // ---------- Arkadaş ----------
 
