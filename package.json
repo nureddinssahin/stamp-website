@@ -3,7 +3,7 @@
   "type": "module",
   "scripts": {
     "start": "node dev/server.mjs",
-    "test": "node --test dev/schema.test.mjs dev/yonlendir.test.mjs",
+    "test": "node --test dev/schema.test.mjs dev/yonlendir.test.mjs dev/hedef.test.mjs dev/tema.test.mjs",
     "ios": "node dev/ios.mjs && cap sync ios",
     "css": "tailwindcss -i src/input.css -o styles.css --minify"
   },

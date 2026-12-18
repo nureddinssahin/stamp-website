@@ -24,6 +24,17 @@ const ANIMALS = [
     body: '<path d="M58 160C56 90 88 46 130 46 170 46 198 90 196 150Q196 160 186 160Z"/><ellipse cx="52" cy="106" rx="46" ry="40"/><rect x="66" y="140" width="40" height="52" rx="18"/><rect x="146" y="140" width="40" height="52" rx="18"/>',
     detail: '<circle class="light" cx="136" cy="82" r="17"/><circle class="light" cx="170" cy="112" r="13"/><circle class="light" cx="126" cy="124" r="14"/><circle class="light" cx="158" cy="142" r="9"/>' },
 ];
+// Hayvanın günündeki "Biliyor muydun?" bilgisi, ANIMALS ile aynı sıra
+const FACTS = [
+  'Baykuşlar başlarını 270 dereceye kadar çevirebilir.',
+  'Kedilerin ataları çölde yaşadığı için kediler az su içer, suyun bir kısmını yemeklerinden alır.',
+  'Mavi balina, dünyada yaşamış bilinen en büyük hayvandır.',
+  'İmparator penguenler 500 metreden daha derine dalabilir.',
+  'Tavşanların dişleri ömür boyu uzar, onları kemirerek aşındırırlar.',
+  'Kış uykusundaki ayılar aylarca hiç su içmeden yaşayabilir.',
+  'Deniz kaplumbağalarının gözyaşı gibi görünen şey, deniz suyundan süzdükleri fazla tuzdur.',
+];
+
 
 let animalCount = 0;
 function animalSvg(dow) {

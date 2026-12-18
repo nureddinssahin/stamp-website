@@ -42,6 +42,8 @@
   /* iPhone'da saatin arkası: kayan yazılar altından görünmesin */
   body::before { content: ""; position: fixed; z-index: 20; inset: 0 0 auto; height: env(safe-area-inset-top); background: var(--ground); }
   [hidden] { display: none !important; }
+  /* Yakınlaştırma kapalı: çift dokunuş büyütmez (iki parmak: app.js gesturestart, viewport) */
+  html { touch-action: manipulation; }
   button, select, summary, [type="radio"], [type="checkbox"] { cursor: pointer; touch-action: manipulation; }
   button:disabled { cursor: default; opacity: .5; }
   :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
@@ -94,7 +96,7 @@
 /* ---------- Sekmeler ---------- */
 main { min-height: 100dvh; padding: max(1rem, env(safe-area-inset-top)) 1.375rem 1.5rem; }
 main:has(+ nav:not([hidden])) { padding-bottom: calc(var(--tabs) + .25rem); }
-nav { position: fixed; inset: auto 0 0; display: grid; grid-template-columns: repeat(3, 1fr); height: var(--tabs);
+nav { position: fixed; inset: auto 0 0; display: grid; grid-template-columns: repeat(4, 1fr); height: var(--tabs);
   max-width: 28rem; margin-inline: auto; padding-bottom: max(.5rem, env(safe-area-inset-bottom)); background: var(--ground); user-select: none;
   border-top: 1px solid color-mix(in srgb, var(--ink) 10%, transparent); }
 nav button { display: grid; justify-items: center; align-content: center; gap: .125rem; font-size: .875rem; line-height: 1.1; font-weight: 700; color: var(--quiet); }
@@ -102,6 +104,7 @@ nav svg { width: 1.625rem; height: 1.625rem; fill: none; stroke: currentColor; s
 nav [aria-current] { color: var(--ink); }
 nav [aria-current] svg { fill: currentColor; }
 nav [data-tab="gecmis"][aria-current] path { stroke: var(--ground); }
+nav [data-tab="odalar"][aria-current] path + path { stroke: var(--ground); fill: var(--ground); }
 /* Yatay telefon ve açık klavye: sekmeler yer kaplamasın, sayfanın sonunda dursun */
 @media (max-height: 28rem) {
   nav { position: static; }
@@ -263,3 +266,49 @@ li > .badge { width: 2.5rem; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after, *::backdrop { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Geçmiş: dönem, grafik, takvim ---------- */
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); padding: .25rem; border-radius: 9rem; background: var(--panel); }
+.seg button { min-height: 2.75rem; border-radius: 9rem; font-weight: 700; color: var(--quiet); }
+.seg [aria-pressed="true"] { background: var(--button); color: var(--on-button); }
+.pager { display: flex; align-items: center; gap: .25rem; padding-block: .5rem; }
+.pager h2 { flex: 1; font-size: 1.125rem; text-align: center; }
+.pager-btn { flex: none; width: 2.75rem; height: 2.75rem; border-radius: 50%; }
+.pager-btn::before { content: ""; display: block; width: .625rem; height: .625rem; margin: 0 auto; translate: .125rem 0;
+  border: solid currentColor; border-width: 0 0 2.5px 2.5px; border-radius: 1px; rotate: 45deg; }
+.pager-btn:last-child::before { translate: -.125rem 0; rotate: -135deg; }
+.pager-btn:disabled { opacity: .25; }
+.stats { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: .75rem; margin-top: .75rem;
+  padding-top: .75rem; border-top: 1px solid color-mix(in srgb, var(--ink) 10%, transparent); }
+.stats dt { font-size: .875rem; font-weight: 600; color: var(--quiet); }
+.stats dd { font-size: 1.125rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.chart { position: relative; display: flex; align-items: flex-end; gap: .375rem; height: 8.5rem; margin-top: 1.25rem; }
+.chart[data-span="ay"] { gap: 2px; }
+.chart i { flex: 1; height: calc(var(--h) * 1%); min-height: 3px; border-radius: .375rem .375rem .1875rem .1875rem;
+  background: color-mix(in srgb, var(--water) 40%, var(--empty)); }
+.chart[data-span="ay"] i { border-radius: 2px; }
+.chart i.hit { background: var(--water); }
+.chart i.off { visibility: hidden; }
+/* Hedef çizgisi: kesik çizgi, üstünde yazı */
+.chart::after { content: "Hedef"; position: absolute; inset: auto 0 calc(var(--goal) * 1% - 2px); padding-bottom: 4px; pointer-events: none;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 50%, transparent) 50%, transparent 0) 0 100% / 8px 2px repeat-x;
+  font-size: .75rem; font-weight: 700; line-height: 1.2; text-align: right; color: var(--quiet); }
+.chart-labels { height: auto; margin-top: .375rem; align-items: flex-start; }
+.chart-labels::after { display: none; }
+.chart-labels span { flex: 1; min-width: 0; font-size: .8125rem; font-weight: 700; text-align: center; color: var(--quiet); white-space: nowrap; }
+.chart-labels[data-span="ay"] span { overflow: visible; }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+.cal > li { position: relative; display: grid; place-items: center; min-height: 2.875rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cal .animal { width: 2.375rem; }
+.cal .num { display: grid; place-items: center; width: 2.375rem; height: 2.375rem; border-radius: 50%; }
+.cal .num.off { opacity: .4; }
+.cal .num:not(.part, .off) { color: var(--quiet); }
+.cal .part { background: radial-gradient(closest-side, var(--panel) 80%, transparent 82%),
+  conic-gradient(var(--water) calc(var(--p) * 1%), color-mix(in srgb, var(--water) 25%, transparent) 0); }
+.cal .now::after { content: ""; position: absolute; width: 2.625rem; height: 2.625rem; border: 2px solid var(--ink); border-radius: 50%; }
+.streak-card { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: .875rem .5rem; border-radius: 1.5rem; background: var(--panel);
+  text-align: center; line-height: 1.15; }
+.streak-card dd { font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.streak-card dt { margin-top: .25rem; font-size: .875rem; font-weight: 600; color: var(--quiet); }
+/* Odada değilken Bugün kartı boş kalmasın */
+.card:not(:has(> :not([hidden]))) { display: none; }

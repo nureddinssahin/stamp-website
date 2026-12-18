@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <!-- connect-src: config.js'teki proje adresi, https ve wss olarak -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://jlsdvgrgvutyzvrxzwub.supabase.co wss://jlsdvgrgvutyzvrxzwub.supabase.co; base-uri 'none'; form-action 'self'">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
   <title>GluBlu</title>
   <meta name="description" content="Arkadaşlarınla aynı odada su takibi. Kim ne kadar içti anında görün.">
   <meta name="theme-color" content="#fff0b8">
@@ -13,8 +13,8 @@
   <link rel="manifest" href="manifest.webmanifest?v=5">
   <link rel="preload" href="fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/nunito-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=5">
-  <script src="theme.js?v=5"></script>
+  <link rel="stylesheet" href="styles.css?v=6">
+  <script src="theme.js?v=6"></script>
 </head>
 <body>
   <main class="mx-auto flex max-w-md flex-col">
@@ -90,7 +90,7 @@
       <p id="entry-text" class="mt-1 text-lg leading-snug wrap-anywhere text-quiet"></p>
       <div id="rooms" class="mt-5 space-y-3"></div>
       <button id="entry-submit" class="btn btn-main mt-5 w-full"></button>
-      <form id="link-form" class="mt-8">
+      <form id="link-form" class="link-form mt-8">
         <label for="link" class="label">Davet linkin var mı?</label>
         <div class="flex flex-wrap gap-2">
           <input id="link" class="field flex-1 basis-32" required autocomplete="off" placeholder="Buraya yapıştır">
@@ -108,10 +108,11 @@
       <p id="my-left" aria-live="polite" class="note"></p>
       <div id="stage">
         <div class="line">
-          <div id="mine" class="who">
-            <div id="my-animal" class="live"></div>
-            <p class="tag"><b id="my-ml"></b><span>Sen</span></p>
-          </div>
+          <button id="mine" class="who" aria-haspopup="dialog">
+            <span id="my-animal" class="live block"></span>
+            <span class="tag"><b id="my-ml"></b><span>Sen</span></span>
+            <span class="sr-only">, günün özeti</span>
+          </button>
           <ul id="friends" class="contents" aria-label="Odadakiler"></ul>
           <button id="alone" class="who" data-invite hidden>
             <span id="ghost" class="ghost block"></span>
@@ -129,12 +130,46 @@
     </section>
 
     <section id="history" hidden>
-      <h1>Haftan</h1>
-      <p id="week-sum" class="note"></p>
-      <ul id="week" class="mt-5 grid grid-cols-7 gap-1 text-center text-[min(.875rem,3.7vw)] font-semibold" aria-label="Son 7 gün"></ul>
+      <h1>Geçmişin</h1>
+      <div class="seg mt-4" role="group" aria-label="Dönem">
+        <button data-span="hafta" aria-pressed="true">Hafta</button>
+        <button data-span="ay" aria-pressed="false">Ay</button>
+        <button data-span="yil" aria-pressed="false">Yıl</button>
+      </div>
+      <div id="past-box" class="mt-3 rounded-3xl bg-panel px-4.5 pb-4">
+        <div class="pager">
+          <button id="span-prev" class="pager-btn" aria-label="Önceki"></button>
+          <h2 id="span-title" aria-live="polite"></h2>
+          <button id="span-next" class="pager-btn" aria-label="Sonraki"></button>
+        </div>
+        <p class="text-sm font-semibold text-quiet">Günlük ortalama</p>
+        <p class="text-4xl font-bold tabular-nums"><span id="past-avg"></span> <small class="text-lg text-quiet">ml</small></p>
+        <dl class="stats">
+          <div><dt>Hedef tuttu</dt><dd id="past-hit"></dd></div>
+          <div><dt>En iyi gün</dt><dd id="past-best"></dd></div>
+          <div><dt>Toplam</dt><dd id="past-sum"></dd></div>
+        </dl>
+        <div id="chart" class="chart" aria-hidden="true"></div>
+        <div id="chart-labels" class="chart chart-labels" aria-hidden="true"></div>
+        <ul id="chart-text" class="sr-only" aria-label="Grafikteki değerler"></ul>
+        <p id="past-note" class="note mt-3" hidden>Şimdilik yalnızca son günler görünüyor.</p>
+      </div>
+      <div id="cal-box" class="mt-3 rounded-3xl bg-panel px-3 pb-3">
+        <div class="pager">
+          <button id="cal-prev" class="pager-btn" aria-label="Önceki ay"></button>
+          <h2 id="cal-title" aria-live="polite"></h2>
+          <button id="cal-next" class="pager-btn" aria-label="Sonraki ay"></button>
+        </div>
+        <ol class="cal text-sm text-quiet" aria-hidden="true"><li>Pzt</li><li>Sal</li><li>Çar</li><li>Per</li><li>Cum</li><li>Cmt</li><li>Paz</li></ol>
+        <ol id="cal" class="cal" aria-labelledby="cal-title"></ol>
+      </div>
+      <dl class="mt-3 grid grid-cols-3 gap-2">
+        <div class="streak-card"><dt>Şu anki seri</dt><dd id="streak-now"></dd></div>
+        <div class="streak-card"><dt>En uzun seri</dt><dd id="streak-best"></dd></div>
+        <div class="streak-card"><dt>Hedef tamam</dt><dd id="streak-days"></dd></div>
+      </dl>
       <div class="card mt-5">
         <p id="today-box" class="row"><span>Bugün</span><span id="my-total" class="tabular-nums"></span></p>
-        <button id="week-open" class="row"><span>Son 7 gün</span><span id="week-total"></span></button>
         <button id="feed-open" class="row"><span>Bugünün akışı</span><span id="feed-count"></span></button>
       </div>
       <h2 class="group-title">Rozetlerin</h2>
@@ -148,6 +183,30 @@
         <ul id="days" class="card empty:hidden"></ul>
         <button id="days-more" class="btn mt-1 w-full text-base" aria-controls="days"></button>
       </div>
+    </section>
+
+    <section id="odalar" hidden>
+      <h1>Odaların</h1>
+      <p id="rooms-text" class="note"></p>
+      <div id="here-box">
+        <h2 class="group-title">Bu oda</h2>
+        <div id="here-room"></div>
+        <div class="card mt-3">
+          <button class="row" data-invite><span>Arkadaşını davet et</span></button>
+          <button id="room-theme-open" class="row"><span>Odanın teması</span><span id="room-theme-value"></span></button>
+          <button id="settings" class="row"><span>Oda ayarları</span></button>
+        </div>
+      </div>
+      <h2 id="others-title" class="group-title"></h2>
+      <div id="other-rooms" class="space-y-3"></div>
+      <button id="new-room" class="btn btn-main mt-8 w-full">Yeni oda kur</button>
+      <form class="link-form mt-6">
+        <label for="join-link" class="label">Davet linkin var mı?</label>
+        <div class="flex flex-wrap gap-2">
+          <input id="join-link" class="field flex-1 basis-32" required autocomplete="off" placeholder="Buraya yapıştır">
+          <button class="btn btn-soft">Gir</button>
+        </div>
+      </form>
     </section>
 
     <section id="profile" hidden>
@@ -169,18 +228,12 @@
 
       <h2 class="group-title">Ayarlar</h2>
       <div class="card">
-      <button class="row" data-open="theme-dialog"><span>Tema</span><span id="theme-value"></span></button>
       <button id="goal-open" class="row"><span>Günlük hedef</span><span id="goal-value"></span></button>
+      <button id="water-open" class="row"><span>Kiloma göre hesapla</span><span id="water-value"></span></button>
       <button class="row" data-open="reminder-dialog"><span>Hatırlatma</span><span id="interval-value"></span></button>
       <button class="row" data-open="push-dialog"><span>Bildirimler</span><span id="push-value"></span></button>
       <button class="row" data-open="quiet-dialog"><span>Sessiz saatler</span><span id="quiet-value"></span></button>
       <label class="row"><span>Su sesi</span><input id="sound" type="checkbox" role="switch" class="switch"></label>
-      </div>
-
-      <h2 class="group-title">Odalar</h2>
-      <div class="card">
-      <button id="settings" class="row"><span>Bu oda</span><span id="room-title"></span></button>
-      <button class="row" data-open="rooms-dialog"><span>Odalarım</span><span id="rooms-count"></span></button>
       </div>
 
       <h2 class="group-title">Hesabın</h2>
@@ -201,6 +254,7 @@
 
   <nav id="tabs" aria-label="Sekmeler" hidden>
     <button data-tab="bugun"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C16 8 18.5 11 18.5 14.5a6.5 6.5 0 0 1-13 0C5.5 11 8 8 12 3Z"/></svg>Bugün</button>
+    <button data-tab="odalar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M10 20v-5h4v5"/></svg>Odalar</button>
     <button data-tab="gecmis"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="4"/><path d="M8 3v4M16 3v4M4 10.5h16"/></svg>Geçmiş</button>
     <button data-tab="profil"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c1-4.5 4-6 7.5-6s6.5 1.5 7.5 6"/></svg>Profil</button>
   </nav>
@@ -230,14 +284,6 @@
     </button>
   </template>
   <template id="crown"><svg viewBox="0 0 24 24" class="mb-1 ml-2 inline size-5 fill-(--gold)" role="img" aria-label="Günün birincisi"><path d="M3 19h18l1.5-12-6 4L12 4 7.5 11l-6-4Z"/></svg></template>
-  <template id="week-day">
-    <li>
-      <span class="sr-only" data-text></span>
-      <span class="block" aria-hidden="true" data-animal></span>
-      <span class="block" aria-hidden="true" data-label></span>
-      <span class="block font-medium tabular-nums text-quiet" aria-hidden="true" data-litre></span>
-    </li>
-  </template>
   <template id="badge-item">
     <li>
       <p class="-mx-2 mt-1 text-[.85rem] leading-tight whitespace-nowrap font-semibold" data-name></p>
@@ -270,7 +316,6 @@
     <div id="friend-animal" class="live mx-auto -mt-1 w-26"></div>
     <h2 id="friend-title" tabindex="-1" autofocus class="mt-2 text-center text-2xl"></h2>
     <p id="friend-total" class="text-center text-xl font-bold tabular-nums"></p>
-    <p id="friend-streak" class="note text-center"></p>
     <form id="nudge-form" class="mt-4">
       <p class="note mb-2 text-center">Hazır mesajlar dokununca hemen gider.</p>
       <div class="flex flex-wrap gap-2">
@@ -284,18 +329,22 @@
       </div>
     </form>
     <button id="friend-heart" class="btn btn-soft mt-3 w-full disabled:text-quiet disabled:opacity-100"></button>
-    <details id="friend-more" class="mt-2">
-      <summary class="row">Haftası ve rozetleri</summary>
-      <p id="friend-wait" class="note">Yükleniyor…</p>
-      <div id="friend-detail">
-        <ul id="friend-week" class="grid grid-cols-7 gap-1 text-center text-[min(.875rem,3.7vw)] font-semibold" aria-label="Son 7 gün, litre"></ul>
-        <p id="friend-week-text" class="note mt-2"></p>
-        <ul id="friend-badges" class="badges"></ul>
-        <ul id="friend-streaks" class="mt-4 grid grid-cols-3 gap-2"></ul>
-      </div>
-    </details>
     <button id="remove" class="btn mt-2 w-full text-danger">Odadan çıkar</button>
     <button id="report" class="btn w-full text-base text-quiet">Şikâyet et ya da engelle</button>
+  </dialog>
+
+  <dialog id="me-dialog" aria-labelledby="me-title">
+    <div class="head justify-end">
+      <button type="button" class="close" data-close aria-label="Kapat"></button>
+    </div>
+    <div id="me-animal" class="live mx-auto -mt-1 w-26"></div>
+    <h2 id="me-title" tabindex="-1" autofocus class="mt-2 text-center text-2xl">Senin günün</h2>
+    <p id="me-total" class="text-center text-xl font-bold tabular-nums"></p>
+    <p id="me-left" class="note text-center"></p>
+    <p id="me-fact" class="fact"></p>
+    <h3 class="group-title">Bugün içtiklerin</h3>
+    <p id="me-none" class="note px-4.5">Bugün henüz bir şey eklemedin.</p>
+    <ul id="me-drinks" class="card"></ul>
   </dialog>
 
   <dialog id="report-dialog" aria-labelledby="report-title">
@@ -357,15 +406,6 @@
     </form>
   </dialog>
 
-  <dialog id="week-dialog" aria-labelledby="week-title">
-    <div class="head">
-      <h2 id="week-title" tabindex="-1" autofocus>Son 7 gün</h2>
-      <button type="button" class="close" data-close aria-label="Kapat"></button>
-    </div>
-    <p id="week-text" class="note"></p>
-    <ul id="week-rows" class="mt-2"></ul>
-  </dialog>
-
   <dialog id="feed-dialog" aria-labelledby="feed-title">
     <div class="head">
       <h2 id="feed-title" tabindex="-1" autofocus>Bugünün akışı</h2>
@@ -408,18 +448,43 @@
     </form>
   </dialog>
 
-  <dialog id="theme-dialog" aria-labelledby="theme-title">
-    <form id="theme-form">
+  <dialog id="water-dialog" aria-labelledby="water-title">
+    <form id="water-form" class="grid gap-4" novalidate>
       <div class="head">
-        <h2 id="theme-title" tabindex="-1" autofocus>Tema</h2>
+        <h2 id="water-title" tabindex="-1" autofocus>Günde ne kadar su?</h2>
         <button type="button" class="close" data-close aria-label="Kapat"></button>
       </div>
-      <label class="row"><span class="flex items-center gap-3"><span class="theme-dot" data-theme=""></span>Telefona göre</span><input type="radio" name="theme" value="" class="check" checked></label>
-      <label class="row"><span class="flex items-center gap-3"><span class="theme-dot" data-theme="sari"></span>Sarı</span><input type="radio" name="theme" value="sari" class="check"></label>
-      <label class="row"><span class="flex items-center gap-3"><span class="theme-dot" data-theme="turuncu"></span>Açık turuncu</span><input type="radio" name="theme" value="turuncu" class="check"></label>
-      <label class="row"><span class="flex items-center gap-3"><span class="theme-dot" data-theme="mavi"></span>Açık mavi</span><input type="radio" name="theme" value="mavi" class="check"></label>
-      <label class="row"><span class="flex items-center gap-3"><span class="theme-dot" data-theme="beyaz"></span>Beyaz</span><input type="radio" name="theme" value="beyaz" class="check"></label>
-      <label class="row"><span class="flex items-center gap-3"><span class="theme-dot" data-theme="koyu"></span>Koyu</span><input type="radio" name="theme" value="koyu" class="check"></label>
+      <p class="note">Kilonu yaz, sana bir hedef önereyim. Kilon yalnızca bu telefonda kalır.</p>
+      <div>
+        <label for="water-kg" class="label">Kilon (kg)</label>
+        <input id="water-kg" class="field" type="text" inputmode="decimal" autocomplete="off" placeholder="Örneğin 68" aria-describedby="water-error">
+        <p id="water-error" class="mt-2 font-bold text-danger" hidden></p>
+      </div>
+      <label class="row card px-5"><span>Spor yapıyorum</span><input id="water-sport" type="checkbox" role="switch" class="switch"></label>
+      <div>
+        <label for="water-goal" class="label">Önerilen günlük hedef (ml)</label>
+        <input id="water-goal" class="field" type="number" inputmode="numeric" min="250" max="10000" step="1" aria-describedby="water-how">
+        <p id="water-how" class="note mt-2">Kilon × 33 ml, spor yapıyorsan 500 ml daha. İstersen değiştir. Bu bir tahmindir, tıbbi öneri değildir.</p>
+      </div>
+      <button class="btn btn-main">Hedefim olsun</button>
+      <button type="button" class="btn -mt-3 text-base" data-close>Şimdi değil</button>
+    </form>
+  </dialog>
+
+
+  <dialog id="room-theme-dialog" aria-labelledby="room-theme-title">
+    <form id="room-theme-form">
+      <div class="head">
+        <h2 id="room-theme-title" tabindex="-1" autofocus>Odanın teması</h2>
+        <button type="button" class="close" data-close aria-label="Kapat"></button>
+      </div>
+      <label class="row"><span class="flex items-center gap-3"><span class="theme-dot" data-theme=""></span>Telefona göre</span><input type="radio" name="room-theme" value="" class="check" checked></label>
+      <label class="row"><span class="flex items-center gap-3"><span class="theme-dot" data-theme="sari"></span>Sarı</span><input type="radio" name="room-theme" value="sari" class="check"></label>
+      <label class="row"><span class="flex items-center gap-3"><span class="theme-dot" data-theme="turuncu"></span>Açık turuncu</span><input type="radio" name="room-theme" value="turuncu" class="check"></label>
+      <label class="row"><span class="flex items-center gap-3"><span class="theme-dot" data-theme="mavi"></span>Açık mavi</span><input type="radio" name="room-theme" value="mavi" class="check"></label>
+      <label class="row"><span class="flex items-center gap-3"><span class="theme-dot" data-theme="beyaz"></span>Beyaz</span><input type="radio" name="room-theme" value="beyaz" class="check"></label>
+      <label class="row"><span class="flex items-center gap-3"><span class="theme-dot" data-theme="koyu"></span>Koyu</span><input type="radio" name="room-theme" value="koyu" class="check"></label>
+      <p class="note mt-3">Yalnızca senin telefonunda geçerli. Odadaki herkes kendi temasını seçer.</p>
     </form>
   </dialog>
 
@@ -478,16 +543,6 @@
       <h3 class="label mt-4">Engellediklerin</h3>
       <ul id="blocked"></ul>
     </div>
-  </dialog>
-
-  <dialog id="rooms-dialog" aria-labelledby="rooms-title">
-    <div class="head">
-      <h2 id="rooms-title" tabindex="-1" autofocus>Odalarım</h2>
-      <button type="button" class="close" data-close aria-label="Kapat"></button>
-    </div>
-    <p id="no-rooms" class="note">Henüz odan yok.</p>
-    <div id="other-rooms" class="space-y-3"></div>
-    <a href="#/" class="btn btn-main mt-4 w-full">Oda kur ya da katıl</a>
   </dialog>
 
   <dialog id="user-dialog" aria-labelledby="user-title">
@@ -623,7 +678,7 @@
 
   <script src="vendor/supabase.js"></script>
   <script src="config.js"></script>
-  <script src="animals.js?v=5"></script>
-  <script src="app.js?v=8"></script>
+  <script src="animals.js?v=6"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>

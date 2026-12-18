@@ -101,7 +101,7 @@ function toast(text) {
 }
 
 function show(id, message, retry = false) {
-  for (const view of ['message', 'intro', 'auth', 'entry', 'room', 'history', 'profile']) $(view).hidden = view !== id;
+  for (const view of ['message', 'intro', 'auth', 'entry', 'room', 'odalar', 'history', 'profile']) $(view).hidden = view !== id;
   $('tabs').hidden = ['message', 'intro', 'auth'].includes(id);
   if (message) $('message-text').textContent = message;
   $('retry').hidden = !retry;
@@ -110,6 +110,9 @@ $('retry').onclick = () => {
   show('message', 'Yükleniyor…');
   profile === undefined ? boot() : route();
 };
+
+// iPhone Safari viewport'taki user-scalable=no'yu yok sayar: iki parmakla büyütme burada durdurulur
+document.addEventListener('gesturestart', (e) => e.preventDefault());
 
 // ---------- Sekmeler, pencereler ve geri tuşu ----------
 
@@ -124,8 +127,10 @@ function showTab() {
     if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   }
-  for (const id of ['today-box', 'feed-open', 'days-box', 'settings']) $(id).hidden = !inRoom;
-  show(tab === 'gecmis' ? 'history' : tab === 'profil' ? 'profile' : inRoom ? 'room' : 'entry');
+  for (const id of ['today-box', 'feed-open', 'days-box', 'here-box']) $(id).hidden = !inRoom;
+  const opening = tab === 'odalar' && $('odalar').hidden;
+  show(tab === 'gecmis' ? 'history' : tab === 'profil' ? 'profile' : tab === 'odalar' ? 'odalar' : inRoom ? 'room' : 'entry');
+  if (opening && profile?.rooms) loadRooms(); // hayvanlar odaların bugünkü haliyle çizilsin
 }
 
 for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => {
@@ -406,9 +411,11 @@ $('auth-form').onsubmit = async (e) => {
       ? await renew('reset_password', { ...user, p_code: $('auth-code').value })
       : await renew(mode, { ...user, p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone });
     $('auth-form').reset();
+    askWater = mode === 'register';
     if (recovery) showRecovery(recovery); // önce kod: sonraki istek başarısız olsa da görünsün
     else if (mode !== 'login') toast(NO_CODE);
     await boot();
+    offerWater();
   } catch (err) {
     toast(err.message);
   }
@@ -448,6 +455,7 @@ function route() {
   syncHistory(); // kurtarma kodu penceresi açık kalmış olabilir
   code = location.hash.match(/^#\/room\/([\w-]+)/)?.[1] ?? null;
   if (code) history.replaceState(history.state, '', '#/room/' + code); // eski kişisel linkteki kimliği adresten siler
+  applyTheme(); // oda değişti: kendi teması varsa o
   loadSeq++;
   if (!profile?.username) return isNew() ? showIntro() : showAuth($('auth').hidden ? undefined : authMode);
   renderProfile();
@@ -600,6 +608,7 @@ function news() {
 function leave(text) {
   loadSeq++; // yoldaki cevap bu mesajın üstüne yazmasın
   if (localStorage.getItem('su_last_room') === code) localStorage.removeItem('su_last_room');
+  saveRoomTheme(''); // oda artık yok: teması da kalmasın
   closeDialogs(); // mesaj kapanan pencereyle birlikte kaybolmasın
   toast(text);
   go('#/', true); // geri tuşu kapanan odaya dönmesin
@@ -678,8 +687,8 @@ function render() {
     showAnimal(li.querySelector('[data-animal]'), dow, percent(m), m);
   }
   renderFriend();
+  if ($('me-dialog').open) renderMe();
 
-  $('room-title').textContent = state.name || 'Adı yok';
   $('room-dialog-title').textContent = state.name || 'Bu oda';
   $('name-form').hidden = $('delete').hidden = !state.founder;
   $('blocked-box').hidden = !state.blocked?.length;
@@ -886,25 +895,7 @@ onSave($('cup-form'), async () => {
 const litres = (n) => (n / 1000).toLocaleString('tr', { maximumFractionDigits: 1 });
 const sum = (days) => days.reduce((n, d) => n + d.total, 0);
 const hits = (days) => days.filter((d) => d.total >= d.goal).length;
-function weekText(days) {
-  const week = days.slice(-7), before = sum(days.slice(0, -7)); // arkadaş yeni katıldıysa 14 günden az gelir
-  return `Toplam ${litres(sum(week))} litre, ${hits(week)} gün hedef tamam.`
-    + (before ? ` Önceki 7 günde ${litres(before)} litre.` : '');
-}
 
-function renderWeek(ul, p, detail) {
-  ul.dataset.color = p.color;
-  ul.replaceChildren(...p.week.slice(-7).map((d) => {
-    const li = $('week-day').content.firstElementChild.cloneNode(true);
-    const date = new Date(d.day + 'T12:00');
-    li.querySelector('[data-text]').textContent =
-      `${date.toLocaleDateString('tr', { weekday: 'long' })}: ${amount(d)}${d.total >= d.goal ? ', hedef tamam' : ''}`;
-    showAnimal(li.querySelector('[data-animal]'), dowOf(d.day), percent(d));
-    li.querySelector('[data-label]').textContent = date.toLocaleDateString('tr', { weekday: 'short' });
-    if (detail) li.querySelector('[data-litre]').textContent = litres(d.total);
-    return li;
-  }));
-}
 
 function renderBadges(ul, p) {
   ul.dataset.color = p.color;
@@ -929,13 +920,160 @@ function renderStreaks(ul, p) {
   }));
 }
 
+// ---------- Geçmiş: grafik ve takvim ----------
+
+// Günler 'YYYY-AA-GG' metnidir, hesap UTC'de yapılır: yaz saati günü kaydırmasın
+const addDays = (day, n) => new Date(Date.parse(day) + n * 864e5).toISOString().slice(0, 10);
+const addMonths = (first, n) => { // first: ayın 1'i
+  const d = new Date(first);
+  d.setUTCMonth(d.getUTCMonth() + n);
+  return d.toISOString().slice(0, 10);
+};
+const dateText = (day, options) => new Date(day + 'T12:00').toLocaleDateString('tr', options);
+const hit = (d) => d.total >= d.goal;
+
+// days: kendi günlerim (get_history), years: istenen yıllar. old: sunucuda 013 yok, profildeki ve odadaki son günlerle yetinilir
+const past = { span: 'hafta' };
+const pastDay = (day) => past.days.get(day) ?? { day, total: 0, goal: profile.goal };
+
+function loadYear(year) {
+  if (past.years.has(year)) return;
+  const used = token;
+  past.years.set(year, rpc('get_history', { p_from: year + '-01-01', p_to: year + '-12-31' }).then((found) => {
+    if (used !== token || !found) return;
+    for (const day of past.days.keys()) if (day.startsWith(year)) past.days.delete(day); // geri alınan gün kalmasın
+    for (const d of found.days) past.days.set(d.day, d);
+    past.first = found.first;
+    past.old = false;
+  }, () => {
+    if (used === token) past.old = true; // yıl yine de yüklendi sayılır: her çizimde yeniden istenmesin, Geçmiş'e dönünce denenir
+  }).then(() => used === token && profile?.username && renderPast()));
+}
+
+function oldDays() {
+  const my = state?.members.find((m) => m.id === state.me)?.name;
+  for (const d of [...(state?.days ?? []).map((x) => ({ day: x.day, ...x.members.find((m) => m.name === my) })), ...profile.week])
+    if (d.total != null) past.days.set(d.day, { day: d.day, total: d.total, goal: d.goal });
+  past.first = [...past.days.values()].filter((d) => d.total).map((d) => d.day).sort()[0] ?? null;
+}
+
+function renderPast() {
+  if (past.token !== token) // başka hesap: önceki kişinin günleri görünmesin
+    Object.assign(past, { token, days: new Map(), years: new Map(), first: null, old: false, week: null, month: null, year: null });
+  const today = profile.week.at(-1).day, { span } = past;
+  past.week ??= today;
+  past.month ??= today.slice(0, 8) + '01';
+  past.year ??= today.slice(0, 4);
+  const from = span === 'hafta' ? addDays(past.week, -((dowOf(past.week) + 6) % 7)) : span === 'ay' ? past.month : past.year + '-01-01';
+  const to = span === 'hafta' ? addDays(from, 6) : span === 'ay' ? addDays(addMonths(from, 1), -1) : past.year + '-12-31';
+  // her tarihe gidilir; gelecek yıllar sunucuya sorulmaz, boş görünür
+  if (!$('history').hidden) for (const year of new Set([from, to, past.month].map((d) => d.slice(0, 4)))) if (year <= today.slice(0, 4)) loadYear(year);
+  if (past.old) oldDays();
+
+  const known = (day) => past.first !== null && day >= past.first && day <= today;
+  const days = [];
+  for (let day = from; day <= to; day = addDays(day, 1)) days.push(day);
+  const seen = days.filter(known).map(pastDay);
+  const done = seen.filter((d) => d.day < today || hit(d)); // bugün bitmedi: hedef dolmadıysa ortalamayı düşürmesin
+  const best = seen.reduce((b, d) => (d.total > (b?.total ?? 0) ? d : b), null);
+  for (const b of document.querySelectorAll('[data-span]')) b.setAttribute('aria-pressed', b.dataset.span === span);
+  $('past-avg').textContent = done.length ? Math.round(sum(done) / done.length).toLocaleString('tr') : '–';
+  $('past-hit').textContent = done.length ? `%${Math.floor((hits(done) / done.length) * 100)}` : '–';
+  $('past-best').textContent = best ? ml(best.total) : '–';
+  $('past-sum').textContent = `${litres(sum(seen))} L`;
+  $('past-note').hidden = !past.old;
+
+  // Yıl: her ay bir çubuk, o ayın günlük ortalaması
+  const bars = span === 'yil' ? Array.from({ length: 12 }, (_, i) => {
+    const month = `${past.year}-${String(i + 1).padStart(2, '0')}-01`, inMonth = done.filter((d) => d.day.slice(0, 7) === month.slice(0, 7));
+    const value = inMonth.length ? Math.round(sum(inMonth) / inMonth.length) : 0;
+    return { value, off: !inMonth.length, hit: value > 0 && value >= profile.goal, label: dateText(month, { month: 'narrow' }),
+      text: inMonth.length > 0 && `${dateText(month, { month: 'long' })}: günde ortalama ${ml(value)}` };
+  }) : days.map((day) => {
+    const d = pastDay(day), on = known(day);
+    return { value: on ? d.total : 0, off: !on, hit: on && hit(d),
+      label: span === 'hafta' ? dateText(day, { weekday: 'short' }) : [1, 8, 15, 22, 29].includes(+day.slice(8)) ? +day.slice(8) : '',
+      text: on && `${dayLabel(day)}: ${amount(d)}${hit(d) ? ', hedef tamam' : ''}` };
+  });
+  // shortcut: çizgi bugünkü hedefte; hedef sık değişirse günlerin kendi hedefini de göster
+  const top = Math.max(profile.goal, ...bars.map((b) => b.value)) * 1.15;
+  $('past-box').dataset.color = $('cal-box').dataset.color = profile.color;
+  $('chart').dataset.span = $('chart-labels').dataset.span = span;
+  $('chart').style.setProperty('--goal', (profile.goal / top) * 100);
+  $('chart').replaceChildren(...bars.map((b) => {
+    const bar = document.createElement('i');
+    bar.style.setProperty('--h', (b.value / top) * 100);
+    bar.classList.toggle('hit', b.hit);
+    bar.classList.toggle('off', b.off); // gelmemiş ya da kaydı olmayan gün: boş, içilmeyen gün ince çizgi
+    return bar;
+  }));
+  $('chart-labels').replaceChildren(...bars.map((b) => Object.assign(document.createElement('span'), { textContent: b.label })));
+  $('chart-text').replaceChildren(...bars.filter((b) => b.text).map((b) => Object.assign(document.createElement('li'), { textContent: b.text })));
+  $('span-title').textContent = span === 'yil' ? past.year : span === 'ay' ? dateText(from, { month: 'long', year: 'numeric' })
+    : `${dateText(from, from.slice(5, 7) === to.slice(5, 7) ? { day: 'numeric' } : { day: 'numeric', month: 'long' })} – ${dateText(to, { day: 'numeric', month: 'long' })}`;
+  const name = { hafta: 'hafta', ay: 'ay', yil: 'yıl' }[span];
+  $('span-prev').setAttribute('aria-label', 'Önceki ' + name);
+  $('span-next').setAttribute('aria-label', 'Sonraki ' + name);
+
+  // Takvim: hedef tutan gün o günün hayvanı, yarım kalan gün halka, bugün çerçeveli
+  const end = addDays(addMonths(past.month, 1), -1), cells = [];
+  for (let i = (dowOf(past.month) + 6) % 7; i > 0; i--) {
+    cells.push(document.createElement('li'));
+    cells.at(-1).setAttribute('aria-hidden', 'true');
+  }
+  for (let day = past.month; day <= end; day = addDays(day, 1)) {
+    const d = pastDay(day), on = known(day), li = document.createElement('li'), text = document.createElement('span');
+    li.classList.toggle('now', day === today);
+    if (on && hit(d)) {
+      const svg = animalSvg(dowOf(day));
+      fillAnimal(svg, 100);
+      li.append(svg);
+    } else {
+      const n = document.createElement('span');
+      n.className = on ? (d.total ? 'num part' : 'num') : 'num off';
+      n.setAttribute('aria-hidden', 'true');
+      n.style.setProperty('--p', on ? percent(d) : 0);
+      n.textContent = +day.slice(8);
+      li.append(n);
+    }
+    text.className = 'sr-only';
+    text.textContent = dateText(day, { day: 'numeric', month: 'long' }) + (day === today ? ', bugün' : '')
+      + (on ? `: ${hit(d) ? `${ml(d.total)}, hedef tamam` : amount(d)}` : '');
+    li.append(text);
+    cells.push(li);
+  }
+  $('cal').replaceChildren(...cells);
+  $('cal-title').textContent = dateText(past.month, { month: 'long', year: 'numeric' });
+
+  $('streak-now').textContent = `${profile.streak} gün`;
+  $('streak-best').textContent = `${profile.best} gün`;
+  $('streak-days').textContent = `${Object.values(profile.badges).reduce((n, b) => n + b.n, 0)} gün`;
+}
+
+for (const b of document.querySelectorAll('[data-span]')) b.onclick = () => {
+  past.span = b.dataset.span;
+  renderPast();
+};
+function movePast(n) {
+  if (past.span === 'hafta') past.week = addDays(past.week, 7 * n);
+  else if (past.span === 'ay') past.month = addMonths(past.month, n);
+  else past.year = String(Number(past.year) + n);
+  renderPast();
+}
+$('span-prev').onclick = () => movePast(-1);
+$('span-next').onclick = () => movePast(1);
+$('cal-prev').onclick = () => {
+  past.month = addMonths(past.month, -1);
+  renderPast();
+};
+$('cal-next').onclick = () => {
+  past.month = addMonths(past.month, 1);
+  renderPast();
+};
+
 function renderProfile() {
-  const week = profile.week.slice(-7), done = hits(week), won = STREAKS.filter((days) => profile.best >= days).length;
-  $('week-sum').textContent = done ? `${done} gün hedefini tutturdun, güzel gidiyor.` : 'Su ekledikçe hayvanların dolar.';
-  renderWeek($('week'), profile);
-  $('week-total').textContent = `${litres(sum(week))} litre`;
-  $('week-text').textContent = weekText(profile.week);
-  $('week-rows').replaceChildren(...week.toReversed().map((d) => row(dayLabel(d.day), amount(d))));
+  const week = profile.week.slice(-7), won = STREAKS.filter((days) => profile.best >= days).length;
+  renderPast();
   renderBadges($('badge-list'), profile);
   $('streaks-won').textContent = won ? `${won} / ${STREAKS.length}` : 'İlki 7 günde';
   $('streaks-text').textContent = streakText(profile);
@@ -947,9 +1085,23 @@ function renderProfile() {
   $('my-streak').textContent = streakText(profile) || 'Hedefini tutturduğun gün seri başlar.';
   if (!coloring) $('color-form').elements.color.value = profile.color;
   $('goal-value').textContent = ml(profile.goal);
-  $('rooms-count').textContent = `${profile.rooms.length} oda`;
-  $('no-rooms').hidden = profile.rooms.length > 0;
-  $('other-rooms').replaceChildren(...[...profile.rooms].sort((a, b) => (b.code === code) - (a.code === code)).map(roomCard));
+  const old = localStorage.getItem('su_theme'); // eski Profil teması: bir kez bütün odalara geçer, sonra kalkar
+  if (old) {
+    const all = roomThemes();
+    for (const r of profile.rooms) all[r.code] ??= old;
+    localStorage.setItem('su_room_themes', JSON.stringify(all));
+    localStorage.removeItem('su_theme');
+    applyTheme();
+  }
+  if (code) roomThemeRow();
+  $('water-value').textContent = localStorage.getItem('su_kilo') ? localStorage.getItem('su_kilo').replace('.', ',') + ' kg' : '';
+  const n = profile.rooms.length, here = profile.rooms.find((r) => r.code === code);
+  $('rooms-text').textContent = n > 1 ? `${n} odadasın. Geçmek için birine dokun.`
+    : n ? 'Yeni bir oda kurabilir ya da davet linkiyle başka bir odaya katılabilirsin.' : 'Henüz odan yok. Bir oda kur ya da davet linkiyle katıl.';
+  $('here-room').replaceChildren(...(here ? [roomCard(here)] : []));
+  $('other-rooms').replaceChildren(...profile.rooms.filter((r) => r !== here).map(roomCard));
+  $('others-title').textContent = here ? 'Diğer odaların' : 'Odaların';
+  $('others-title').hidden = n === (here ? 1 : 0);
 }
 
 async function refreshProfile() {
@@ -959,10 +1111,10 @@ async function refreshProfile() {
     return toast(e.message);
   }
   if (!profile) return sessionEnded();
+  past.years?.delete(profile.week.at(-1).day.slice(0, 4)); // bu yıl yeniden gelsin, bugünkü su da görünsün
   if (profile.username) renderProfile();
 }
 
-$('week-open').onclick = () => openSheet('week-dialog');
 $('feed-open').onclick = () => openSheet('feed-dialog');
 $('streaks-open').onclick = () => openSheet('streaks-dialog');
 
@@ -1005,6 +1157,56 @@ onSave($('goal-form'), async () => {
   return 'Kaydedildi.';
 });
 
+// Kiloya göre önerilen hedef. Kilo ve spor yalnızca bu cihazda kalır (su_kilo, su_spor), sunucuya yalnızca hedef gider.
+function waterGoal(kg, sport) { return Math.min(4000, Math.max(1500, Math.round((kg * 33 + (sport ? 500 : 0)) / 100) * 100)); }
+const weight = () => {
+  const text = $('water-kg').value.trim().replace(',', '.');
+  return /^\d{2,3}(\.\d)?$/.test(text) && text >= 30 && text <= 250 ? Number(text) : null;
+};
+function waterError(text = '') {
+  $('water-error').textContent = text;
+  $('water-error').hidden = !text;
+  $('water-kg').toggleAttribute('aria-invalid', Boolean(text));
+}
+function suggestGoal() {
+  const kg = weight();
+  $('water-goal').value = kg ? waterGoal(kg, $('water-sport').checked) : '';
+  if (kg || !$('water-kg').value.trim()) waterError();
+}
+function openWater() {
+  if (!profile) return;
+  $('water-kg').value = (localStorage.getItem('su_kilo') ?? '').replace('.', ',');
+  $('water-sport').checked = localStorage.getItem('su_spor') === '1';
+  waterError();
+  suggestGoal();
+  openSheet('water-dialog');
+}
+$('water-open').onclick = openWater;
+$('water-kg').oninput = $('water-sport').onchange = suggestGoal;
+$('water-kg').onblur = () => { if ($('water-kg').value.trim() && !weight()) waterError(WEIGHT_ERROR); };
+const WEIGHT_ERROR = 'Kilonu 30 ile 250 arasında yaz, örneğin 68 ya da 68,5.';
+onSave($('water-form'), async () => {
+  const kg = weight(), goal = Number($('water-goal').value);
+  if (!kg) {
+    waterError(WEIGHT_ERROR);
+    $('water-kg').focus();
+    throw new Error(WEIGHT_ERROR);
+  }
+  if (!(goal >= 250 && goal <= 10000)) throw new Error('Hedef 250 ile 10.000 ml arasında olmalı.');
+  localStorage.setItem('su_kilo', kg);
+  localStorage.setItem('su_spor', $('water-sport').checked ? '1' : '0');
+  await saveProfile({ goal: Math.round(goal) });
+  return 'Hedefin kaydedildi.';
+});
+// Yeni hesapta bir kez sorulur: kurtarma kodu kaydedilip hesap yüklenince
+let askWater = false;
+function offerWater() {
+  if (!askWater || !profile?.username || $('recovery-dialog').open) return;
+  askWater = false;
+  openWater();
+}
+$('recovery-dialog').addEventListener('close', offerWater);
+
 // ---------- Arkadaş ----------
 
 let friendId = null;
@@ -1023,32 +1225,34 @@ function renderFriend() {
   heart.onclick = () => act(heart, 'send_cheer', { p_drink: drink.id }, 'Kalbin gönderildi.');
 }
 
-async function openFriend(id) {
-  const room = code;
+function openFriend(id) {
   friendId = id;
   $('nudge-form').reset();
-  $('friend-streak').textContent = streakText({ streak: state.members.find((m) => m.id === id).streak });
-  $('friend-more').open = false;
-  $('friend-wait').textContent = 'Yükleniyor…';
-  $('friend-wait').hidden = false;
-  $('friend-detail').hidden = true;
   $('remove').hidden = !state.founder;
   renderFriend();
   openSheet('friend-dialog');
-  try {
-    const friend = await rpc('get_friend', { p_code: room, p_member: id });
-    if (room !== code || id !== friendId) return;
-    $('friend-streak').textContent = streakText(friend);
-    renderWeek($('friend-week'), friend, true);
-    $('friend-week-text').textContent = weekText(friend.week);
-    renderBadges($('friend-badges'), friend);
-    renderStreaks($('friend-streaks'), friend);
-    $('friend-wait').hidden = true;
-    $('friend-detail').hidden = false;
-  } catch (e) {
-    if (id === friendId) $('friend-wait').textContent = e.message;
-  }
 }
+
+// ---------- Senin günün ----------
+
+function renderMe() {
+  const me = state.members.find((m) => m.id === state.me), dow = dowOf(state.today), done = percent(me);
+  $('me-dialog').dataset.color = me.color;
+  showAnimal($('me-animal'), dow, done, me);
+  $('me-total').textContent = `${amount(me)}, %${done}`;
+  $('me-left').textContent = [done >= 100 ? 'Hedef tamam' : `Hedefe ${ml(me.goal - me.total)} kaldı`, streakText(me)].filter(Boolean).join(' · ');
+  $('me-fact').replaceChildren(Object.assign(document.createElement('b'), { textContent: `Bugün ${ANIMALS[dow].name} günü. Biliyor muydun?` }), ' ' + FACTS[dow]);
+  const drinks = state.feed.filter((d) => d.mine);
+  $('me-none').hidden = drinks.length > 0;
+  $('me-drinks').hidden = !drinks.length;
+  $('me-drinks').replaceChildren(...drinks.map((d) => row(
+    new Date(d.at).toLocaleTimeString('tr', { hour: '2-digit', minute: '2-digit' }),
+    ml(d.ml) + ({ cay: ' çay', kahve: ' kahve' }[d.kind] ?? '') + (d.cheers.length ? ` · ${d.cheers.length} kalp` : ''))));
+}
+$('mine').onclick = () => {
+  renderMe();
+  openSheet('me-dialog');
+};
 
 $('remove').onclick = () => {
   $('remove-title').textContent = `${$('friend-title').textContent} odadan çıkarılsın mı?`;
@@ -1149,6 +1353,23 @@ $('settings').onclick = () => {
   $('room-name').value = state.name || '';
   openSheet('room-dialog');
 };
+const roomTheme = $('room-theme-form');
+function roomThemeRow() {
+  roomTheme.querySelector(`[value="${roomThemes()[code] ?? ''}"]`).checked = true;
+  $('room-theme-value').textContent = roomTheme.querySelector(':checked').closest('label').textContent.trim();
+}
+function saveRoomTheme(value) {
+  const all = roomThemes();
+  if (value) all[code] = value;
+  else delete all[code];
+  localStorage.setItem('su_room_themes', JSON.stringify(all));
+}
+$('room-theme-open').onclick = () => openSheet('room-theme-dialog');
+roomTheme.onchange = () => {
+  saveRoomTheme(roomTheme.elements['room-theme'].value);
+  applyTheme();
+  roomThemeRow();
+};
 onSave($('name-form'), async () => {
   await save('rename_room', { p_code: code, p_name: $('room-name').value });
   return 'Odanın adı kaydedildi.';
@@ -1190,12 +1411,12 @@ for (const b of document.querySelectorAll('[data-invite]')) b.onclick = async ()
 
 // ---------- Oda kur / katıl ----------
 
-$('link-form').onsubmit = (e) => {
+for (const form of document.querySelectorAll('.link-form')) form.onsubmit = (e) => {
   e.preventDefault();
-  const hash = $('link').value.match(/#\/room\/[\w-]+/)?.[0];
+  const input = form.querySelector('input'), hash = input.value.match(/#\/room\/[\w-]+/)?.[0];
   if (!hash) return toast('Bu bir GluBlu linki değil.');
-  $('link').value = '';
-  if (hash === location.hash) return toast('Zaten bu odanın katılma sayfasındasın.');
+  input.value = '';
+  if (hash === location.hash) return toast(state?.me ? 'Zaten bu odadasın.' : 'Zaten bu odanın katılma sayfasındasın.');
   go(hash);
 };
 
@@ -1237,7 +1458,6 @@ function loadRooms() {
     }, () => {}); // gelmezse kart yalnızca adlarla kalır
   }
 }
-document.querySelector('[data-open="rooms-dialog"]').addEventListener('click', loadRooms);
 
 function showEntry() {
   $('entry-title').textContent = code ? (state?.name ? `Odaya katıl: ${state.name}` : 'Odaya katıl') : `Merhaba ${profile.username}`;
@@ -1252,17 +1472,18 @@ function showEntry() {
   showTab();
 }
 
-$('entry-submit').onclick = async () => {
-  if (code) return act($('entry-submit'), 'join_room', {});
-  $('entry-submit').disabled = true;
+async function createRoom(button) {
+  button.disabled = true;
   try {
     await go('#/room/' + (await rpc('create_room')));
   } catch (err) {
     toast(writeError(err));
     if (err.lost) route(); // oda yine de kurulmuşsa listede görünsün
   }
-  $('entry-submit').disabled = false;
-};
+  button.disabled = false;
+}
+$('entry-submit').onclick = () => (code ? act($('entry-submit'), 'join_room', {}) : createRoom($('entry-submit')));
+$('new-room').onclick = () => createRoom($('new-room'));
 
 // ---------- Hatırlatma ----------
 
@@ -1305,17 +1526,6 @@ async function drip() {
 $('sound').checked = localStorage.getItem('su_sound') !== '0';
 $('sound').onchange = () => localStorage.setItem('su_sound', $('sound').checked ? '1' : '0');
 
-const { theme } = $('theme-form').elements;
-if (localStorage.getItem('su_theme')) theme.value = localStorage.getItem('su_theme'); // theme.value = '' hiçbir şeyi seçmez
-function themeRow() {
-  $('theme-value').textContent = $('theme-form').querySelector(':checked')?.closest('label').textContent.trim() ?? '';
-}
-themeRow();
-$('theme-form').onchange = () => {
-  localStorage.setItem('su_theme', theme.value);
-  applyTheme();
-  themeRow();
-};
 
 function isQuiet() {
   if (!$('quiet').checked) return false;
