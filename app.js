@@ -101,7 +101,7 @@ function toast(text) {
 }
 
 function show(id, message, retry = false) {
-  for (const view of ['message', 'intro', 'auth', 'entry', 'room', 'history', 'profile']) $(view).hidden = view !== id;
+  for (const view of ['message', 'intro', 'auth', 'entry', 'room', 'odalar', 'history', 'profile']) $(view).hidden = view !== id;
   $('tabs').hidden = ['message', 'intro', 'auth'].includes(id);
   if (message) $('message-text').textContent = message;
   $('retry').hidden = !retry;
@@ -110,6 +110,9 @@ $('retry').onclick = () => {
   show('message', 'Yükleniyor…');
   profile === undefined ? boot() : route();
 };
+
+// iPhone Safari viewport'taki user-scalable=no'yu yok sayar: iki parmakla büyütme burada durdurulur
+document.addEventListener('gesturestart', (e) => e.preventDefault());
 
 // ---------- Sekmeler, pencereler ve geri tuşu ----------
 
@@ -124,8 +127,10 @@ function showTab() {
     if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   }
-  for (const id of ['today-box', 'feed-open', 'days-box', 'settings']) $(id).hidden = !inRoom;
-  show(tab === 'gecmis' ? 'history' : tab === 'profil' ? 'profile' : inRoom ? 'room' : 'entry');
+  for (const id of ['today-box', 'feed-open', 'days-box', 'here-box']) $(id).hidden = !inRoom;
+  const opening = tab === 'odalar' && $('odalar').hidden;
+  show(tab === 'gecmis' ? 'history' : tab === 'profil' ? 'profile' : tab === 'odalar' ? 'odalar' : inRoom ? 'room' : 'entry');
+  if (opening && profile?.rooms) loadRooms(); // hayvanlar odaların bugünkü haliyle çizilsin
 }
 
 for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => {
@@ -679,7 +684,6 @@ function render() {
   }
   renderFriend();
 
-  $('room-title').textContent = state.name || 'Adı yok';
   $('room-dialog-title').textContent = state.name || 'Bu oda';
   $('name-form').hidden = $('delete').hidden = !state.founder;
   $('blocked-box').hidden = !state.blocked?.length;
@@ -947,9 +951,13 @@ function renderProfile() {
   $('my-streak').textContent = streakText(profile) || 'Hedefini tutturduğun gün seri başlar.';
   if (!coloring) $('color-form').elements.color.value = profile.color;
   $('goal-value').textContent = ml(profile.goal);
-  $('rooms-count').textContent = `${profile.rooms.length} oda`;
-  $('no-rooms').hidden = profile.rooms.length > 0;
-  $('other-rooms').replaceChildren(...[...profile.rooms].sort((a, b) => (b.code === code) - (a.code === code)).map(roomCard));
+  const n = profile.rooms.length, here = profile.rooms.find((r) => r.code === code);
+  $('rooms-text').textContent = n > 1 ? `${n} odadasın. Geçmek için birine dokun.`
+    : n ? 'Yeni bir oda kurabilir ya da davet linkiyle başka bir odaya katılabilirsin.' : 'Henüz odan yok. Bir oda kur ya da davet linkiyle katıl.';
+  $('here-room').replaceChildren(...(here ? [roomCard(here)] : []));
+  $('other-rooms').replaceChildren(...profile.rooms.filter((r) => r !== here).map(roomCard));
+  $('others-title').textContent = here ? 'Diğer odaların' : 'Odaların';
+  $('others-title').hidden = n === (here ? 1 : 0);
 }
 
 async function refreshProfile() {
@@ -1190,12 +1198,12 @@ for (const b of document.querySelectorAll('[data-invite]')) b.onclick = async ()
 
 // ---------- Oda kur / katıl ----------
 
-$('link-form').onsubmit = (e) => {
+for (const form of document.querySelectorAll('.link-form')) form.onsubmit = (e) => {
   e.preventDefault();
-  const hash = $('link').value.match(/#\/room\/[\w-]+/)?.[0];
+  const input = form.querySelector('input'), hash = input.value.match(/#\/room\/[\w-]+/)?.[0];
   if (!hash) return toast('Bu bir GluBlu linki değil.');
-  $('link').value = '';
-  if (hash === location.hash) return toast('Zaten bu odanın katılma sayfasındasın.');
+  input.value = '';
+  if (hash === location.hash) return toast(state?.me ? 'Zaten bu odadasın.' : 'Zaten bu odanın katılma sayfasındasın.');
   go(hash);
 };
 
@@ -1237,7 +1245,6 @@ function loadRooms() {
     }, () => {}); // gelmezse kart yalnızca adlarla kalır
   }
 }
-document.querySelector('[data-open="rooms-dialog"]').addEventListener('click', loadRooms);
 
 function showEntry() {
   $('entry-title').textContent = code ? (state?.name ? `Odaya katıl: ${state.name}` : 'Odaya katıl') : `Merhaba ${profile.username}`;
@@ -1252,17 +1259,18 @@ function showEntry() {
   showTab();
 }
 
-$('entry-submit').onclick = async () => {
-  if (code) return act($('entry-submit'), 'join_room', {});
-  $('entry-submit').disabled = true;
+async function createRoom(button) {
+  button.disabled = true;
   try {
     await go('#/room/' + (await rpc('create_room')));
   } catch (err) {
     toast(writeError(err));
     if (err.lost) route(); // oda yine de kurulmuşsa listede görünsün
   }
-  $('entry-submit').disabled = false;
-};
+  button.disabled = false;
+}
+$('entry-submit').onclick = () => (code ? act($('entry-submit'), 'join_room', {}) : createRoom($('entry-submit')));
+$('new-room').onclick = () => createRoom($('new-room'));
 
 // ---------- Hatırlatma ----------
 

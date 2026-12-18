@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <!-- connect-src: config.js'teki proje adresi, https ve wss olarak -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://jlsdvgrgvutyzvrxzwub.supabase.co wss://jlsdvgrgvutyzvrxzwub.supabase.co; base-uri 'none'; form-action 'self'">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
   <title>GluBlu</title>
   <meta name="description" content="Arkadaşlarınla aynı odada su takibi. Kim ne kadar içti anında görün.">
   <meta name="theme-color" content="#fff0b8">
@@ -90,7 +90,7 @@
       <p id="entry-text" class="mt-1 text-lg leading-snug wrap-anywhere text-quiet"></p>
       <div id="rooms" class="mt-5 space-y-3"></div>
       <button id="entry-submit" class="btn btn-main mt-5 w-full"></button>
-      <form id="link-form" class="mt-8">
+      <form id="link-form" class="link-form mt-8">
         <label for="link" class="label">Davet linkin var mı?</label>
         <div class="flex flex-wrap gap-2">
           <input id="link" class="field flex-1 basis-32" required autocomplete="off" placeholder="Buraya yapıştır">
@@ -150,6 +150,29 @@
       </div>
     </section>
 
+    <section id="odalar" hidden>
+      <h1>Odaların</h1>
+      <p id="rooms-text" class="note"></p>
+      <div id="here-box">
+        <h2 class="group-title">Bu oda</h2>
+        <div id="here-room"></div>
+        <div class="card mt-3">
+          <button class="row" data-invite><span>Arkadaşını davet et</span></button>
+          <button id="settings" class="row"><span>Oda ayarları</span></button>
+        </div>
+      </div>
+      <h2 id="others-title" class="group-title"></h2>
+      <div id="other-rooms" class="space-y-3"></div>
+      <button id="new-room" class="btn btn-main mt-8 w-full">Yeni oda kur</button>
+      <form class="link-form mt-6">
+        <label for="join-link" class="label">Davet linkin var mı?</label>
+        <div class="flex flex-wrap gap-2">
+          <input id="join-link" class="field flex-1 basis-32" required autocomplete="off" placeholder="Buraya yapıştır">
+          <button class="btn btn-soft">Gir</button>
+        </div>
+      </form>
+    </section>
+
     <section id="profile" hidden>
       <div id="profile-animal" class="mx-auto w-30"></div>
       <h1 id="my-name" class="mt-2 text-center"></h1>
@@ -177,12 +200,6 @@
       <label class="row"><span>Su sesi</span><input id="sound" type="checkbox" role="switch" class="switch"></label>
       </div>
 
-      <h2 class="group-title">Odalar</h2>
-      <div class="card">
-      <button id="settings" class="row"><span>Bu oda</span><span id="room-title"></span></button>
-      <button class="row" data-open="rooms-dialog"><span>Odalarım</span><span id="rooms-count"></span></button>
-      </div>
-
       <h2 class="group-title">Hesabın</h2>
       <div class="card">
       <button id="change-user" class="row"><span>Kullanıcı adını değiştir</span></button>
@@ -201,6 +218,7 @@
 
   <nav id="tabs" aria-label="Sekmeler" hidden>
     <button data-tab="bugun"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C16 8 18.5 11 18.5 14.5a6.5 6.5 0 0 1-13 0C5.5 11 8 8 12 3Z"/></svg>Bugün</button>
+    <button data-tab="odalar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M10 20v-5h4v5"/></svg>Odalar</button>
     <button data-tab="gecmis"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="4"/><path d="M8 3v4M16 3v4M4 10.5h16"/></svg>Geçmiş</button>
     <button data-tab="profil"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c1-4.5 4-6 7.5-6s6.5 1.5 7.5 6"/></svg>Profil</button>
   </nav>
@@ -478,16 +496,6 @@
       <h3 class="label mt-4">Engellediklerin</h3>
       <ul id="blocked"></ul>
     </div>
-  </dialog>
-
-  <dialog id="rooms-dialog" aria-labelledby="rooms-title">
-    <div class="head">
-      <h2 id="rooms-title" tabindex="-1" autofocus>Odalarım</h2>
-      <button type="button" class="close" data-close aria-label="Kapat"></button>
-    </div>
-    <p id="no-rooms" class="note">Henüz odan yok.</p>
-    <div id="other-rooms" class="space-y-3"></div>
-    <a href="#/" class="btn btn-main mt-4 w-full">Oda kur ya da katıl</a>
   </dialog>
 
   <dialog id="user-dialog" aria-labelledby="user-title">
