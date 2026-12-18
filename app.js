@@ -1085,6 +1085,15 @@ function renderProfile() {
   $('my-streak').textContent = streakText(profile) || 'Hedefini tutturduğun gün seri başlar.';
   if (!coloring) $('color-form').elements.color.value = profile.color;
   $('goal-value').textContent = ml(profile.goal);
+  const old = localStorage.getItem('su_theme'); // eski Profil teması: bir kez bütün odalara geçer, sonra kalkar
+  if (old) {
+    const all = roomThemes();
+    for (const r of profile.rooms) all[r.code] ??= old;
+    localStorage.setItem('su_room_themes', JSON.stringify(all));
+    localStorage.removeItem('su_theme');
+    applyTheme();
+  }
+  if (code) roomThemeRow();
   $('water-value').textContent = localStorage.getItem('su_kilo') ? localStorage.getItem('su_kilo').replace('.', ',') + ' kg' : '';
   const n = profile.rooms.length, here = profile.rooms.find((r) => r.code === code);
   $('rooms-text').textContent = n > 1 ? `${n} odadasın. Geçmek için birine dokun.`
@@ -1342,13 +1351,11 @@ $('undo').onclick = () => act($('undo'), 'undo_water', {}, state.undo < state.to
 
 $('settings').onclick = () => {
   $('room-name').value = state.name || '';
-  roomThemeRow();
   openSheet('room-dialog');
 };
 const roomTheme = $('room-theme-form');
 function roomThemeRow() {
   roomTheme.querySelector(`[value="${roomThemes()[code] ?? ''}"]`).checked = true;
-  $('room-theme-base').dataset.theme = localStorage.getItem('su_theme') ?? ''; // "Profildeki gibi" o temanın rengini gösterir
   $('room-theme-value').textContent = roomTheme.querySelector(':checked').closest('label').textContent.trim();
 }
 function saveRoomTheme(value) {
@@ -1357,10 +1364,7 @@ function saveRoomTheme(value) {
   else delete all[code];
   localStorage.setItem('su_room_themes', JSON.stringify(all));
 }
-$('room-theme-open').onclick = () => {
-  $('room-dialog').close();
-  openSheet('room-theme-dialog');
-};
+$('room-theme-open').onclick = () => openSheet('room-theme-dialog');
 roomTheme.onchange = () => {
   saveRoomTheme(roomTheme.elements['room-theme'].value);
   applyTheme();
@@ -1522,17 +1526,6 @@ async function drip() {
 $('sound').checked = localStorage.getItem('su_sound') !== '0';
 $('sound').onchange = () => localStorage.setItem('su_sound', $('sound').checked ? '1' : '0');
 
-const { theme } = $('theme-form').elements;
-if (localStorage.getItem('su_theme')) theme.value = localStorage.getItem('su_theme'); // theme.value = '' hiçbir şeyi seçmez
-function themeRow() {
-  $('theme-value').textContent = $('theme-form').querySelector(':checked')?.closest('label').textContent.trim() ?? '';
-}
-themeRow();
-$('theme-form').onchange = () => {
-  localStorage.setItem('su_theme', theme.value);
-  applyTheme();
-  themeRow();
-};
 
 function isQuiet() {
   if (!$('quiet').checked) return false;
