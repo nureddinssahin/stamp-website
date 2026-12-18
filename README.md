@@ -5,7 +5,7 @@ Arkadaşlarla aynı odada, canlı su takibi. Statik site (HTML, JS, Tailwind CSS
 ## Kurulum
 
 1. [supabase.com](https://supabase.com) üzerinde ücretsiz bir proje aç.
-2. **SQL Editor**'e `supabase/` içindeki dosyaları sırayla (`schema.sql`, `002_gunler.sql`, `003_ozellikler.sql`, `004_rozetler.sql`, `005_bildirim.sql`, `006_akilli_hatirlatma.sql`, `007_ayrilma.sql`, `008_hesaplar.sql`, `009_gelistirmeler.sql`, `010_icecekler.sql`, `011_guvenlik.sql`, `012_duzeltmeler.sql`) yapıştırıp birer kez çalıştır.
+2. **SQL Editor**'e `supabase/` içindeki dosyaları sırayla (`schema.sql`, `002_gunler.sql`, `003_ozellikler.sql`, `004_rozetler.sql`, `005_bildirim.sql`, `006_akilli_hatirlatma.sql`, `007_ayrilma.sql`, `008_hesaplar.sql`, `009_gelistirmeler.sql`, `010_icecekler.sql`, `011_guvenlik.sql`, `012_duzeltmeler.sql`, `013_gecmis.sql`) yapıştırıp birer kez çalıştır.
    Bildirimler için **Edge Functions**'ta `bright-responder` adıyla (`kick_push` bu adı çağırır) `supabase/functions/push/index.ts` dosyasını yayınla, JWT doğrulamasını kapat
    ve fonksiyonu bir kez çağır (imza anahtarını üretir).
 3. **Realtime > Settings** altında "Allow public access" açık olsun.
@@ -49,7 +49,7 @@ Yazı tipi Nunito `fonts/` klasöründedir (SIL Open Font License, `fonts/OFL.tx
 
 ## Bilinen sınırlar
 
-- Oda, kurucusu silene kadar kalır. Bütün günler saklanır, ekranda son 30 gün görünür.
+- Oda, kurucusu silene kadar kalır. Bütün günler saklanır. Geçmiş sekmesi kendi günlerinin hepsini gösterir, odadaki "Önceki günler" son 30 günü.
 - E-posta olmadığı için şifresini ve kurtarma kodunu kaybeden kişi hesabını geri alamaz.
 - Odadan çıkarılan kişi davet linkini biliyorsa yeniden katılabilir.
 - Hesabını silen kişi arkadaşlarının geçmişinden de çıkar, birlikte kazanılan altın rozetler normale dönebilir.

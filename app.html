@@ -130,12 +130,46 @@
     </section>
 
     <section id="history" hidden>
-      <h1>Haftan</h1>
-      <p id="week-sum" class="note"></p>
-      <ul id="week" class="mt-5 grid grid-cols-7 gap-1 text-center text-[min(.875rem,3.7vw)] font-semibold" aria-label="Son 7 gün"></ul>
+      <h1>Geçmişin</h1>
+      <div class="seg mt-4" role="group" aria-label="Dönem">
+        <button data-span="hafta" aria-pressed="true">Hafta</button>
+        <button data-span="ay" aria-pressed="false">Ay</button>
+        <button data-span="yil" aria-pressed="false">Yıl</button>
+      </div>
+      <div id="past-box" class="mt-3 rounded-3xl bg-panel px-4.5 pb-4">
+        <div class="pager">
+          <button id="span-prev" class="pager-btn" aria-label="Önceki"></button>
+          <h2 id="span-title" aria-live="polite"></h2>
+          <button id="span-next" class="pager-btn" aria-label="Sonraki"></button>
+        </div>
+        <p class="text-sm font-semibold text-quiet">Günlük ortalama</p>
+        <p class="text-4xl font-bold tabular-nums"><span id="past-avg"></span> <small class="text-lg text-quiet">ml</small></p>
+        <dl class="stats">
+          <div><dt>Hedef tuttu</dt><dd id="past-hit"></dd></div>
+          <div><dt>En iyi gün</dt><dd id="past-best"></dd></div>
+          <div><dt>Toplam</dt><dd id="past-sum"></dd></div>
+        </dl>
+        <div id="chart" class="chart" aria-hidden="true"></div>
+        <div id="chart-labels" class="chart chart-labels" aria-hidden="true"></div>
+        <ul id="chart-text" class="sr-only" aria-label="Grafikteki değerler"></ul>
+        <p id="past-note" class="note mt-3" hidden>Şimdilik yalnızca son günler görünüyor.</p>
+      </div>
+      <div id="cal-box" class="mt-3 rounded-3xl bg-panel px-3 pb-3">
+        <div class="pager">
+          <button id="cal-prev" class="pager-btn" aria-label="Önceki ay"></button>
+          <h2 id="cal-title" aria-live="polite"></h2>
+          <button id="cal-next" class="pager-btn" aria-label="Sonraki ay"></button>
+        </div>
+        <ol class="cal text-sm text-quiet" aria-hidden="true"><li>Pzt</li><li>Sal</li><li>Çar</li><li>Per</li><li>Cum</li><li>Cmt</li><li>Paz</li></ol>
+        <ol id="cal" class="cal" aria-labelledby="cal-title"></ol>
+      </div>
+      <dl class="mt-3 grid grid-cols-3 gap-2">
+        <div class="streak-card"><dt>Şu anki seri</dt><dd id="streak-now"></dd></div>
+        <div class="streak-card"><dt>En uzun seri</dt><dd id="streak-best"></dd></div>
+        <div class="streak-card"><dt>Hedef tamam</dt><dd id="streak-days"></dd></div>
+      </dl>
       <div class="card mt-5">
         <p id="today-box" class="row"><span>Bugün</span><span id="my-total" class="tabular-nums"></span></p>
-        <button id="week-open" class="row"><span>Son 7 gün</span><span id="week-total"></span></button>
         <button id="feed-open" class="row"><span>Bugünün akışı</span><span id="feed-count"></span></button>
       </div>
       <h2 class="group-title">Rozetlerin</h2>
@@ -378,15 +412,6 @@
       </div>
       <button class="btn btn-main">Ekle</button>
     </form>
-  </dialog>
-
-  <dialog id="week-dialog" aria-labelledby="week-title">
-    <div class="head">
-      <h2 id="week-title" tabindex="-1" autofocus>Son 7 gün</h2>
-      <button type="button" class="close" data-close aria-label="Kapat"></button>
-    </div>
-    <p id="week-text" class="note"></p>
-    <ul id="week-rows" class="mt-2"></ul>
   </dialog>
 
   <dialog id="feed-dialog" aria-labelledby="feed-title">

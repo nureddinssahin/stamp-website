@@ -936,13 +936,163 @@ function renderStreaks(ul, p) {
   }));
 }
 
+// ---------- Geçmiş: grafik ve takvim ----------
+
+// Günler 'YYYY-AA-GG' metnidir, hesap UTC'de yapılır: yaz saati günü kaydırmasın
+const addDays = (day, n) => new Date(Date.parse(day) + n * 864e5).toISOString().slice(0, 10);
+const addMonths = (first, n) => { // first: ayın 1'i
+  const d = new Date(first);
+  d.setUTCMonth(d.getUTCMonth() + n);
+  return d.toISOString().slice(0, 10);
+};
+const dateText = (day, options) => new Date(day + 'T12:00').toLocaleDateString('tr', options);
+const hit = (d) => d.total >= d.goal;
+
+// days: kendi günlerim (get_history), years: istenen yıllar. old: sunucuda 013 yok, profildeki ve odadaki son günlerle yetinilir
+const past = { span: 'hafta' };
+const pastDay = (day) => past.days.get(day) ?? { day, total: 0, goal: profile.goal };
+
+function loadYear(year) {
+  if (past.years.has(year)) return;
+  const used = token;
+  past.years.set(year, rpc('get_history', { p_from: year + '-01-01', p_to: year + '-12-31' }).then((found) => {
+    if (used !== token || !found) return;
+    for (const day of past.days.keys()) if (day.startsWith(year)) past.days.delete(day); // geri alınan gün kalmasın
+    for (const d of found.days) past.days.set(d.day, d);
+    past.first = found.first;
+    past.old = false;
+  }, () => {
+    if (used === token) past.old = true; // yıl yine de yüklendi sayılır: her çizimde yeniden istenmesin, Geçmiş'e dönünce denenir
+  }).then(() => used === token && profile?.username && renderPast()));
+}
+
+function oldDays() {
+  const my = state?.members.find((m) => m.id === state.me)?.name;
+  for (const d of [...(state?.days ?? []).map((x) => ({ day: x.day, ...x.members.find((m) => m.name === my) })), ...profile.week])
+    if (d.total != null) past.days.set(d.day, { day: d.day, total: d.total, goal: d.goal });
+  past.first = [...past.days.values()].filter((d) => d.total).map((d) => d.day).sort()[0] ?? null;
+}
+
+function renderPast() {
+  if (past.token !== token) // başka hesap: önceki kişinin günleri görünmesin
+    Object.assign(past, { token, days: new Map(), years: new Map(), first: null, old: false, week: null, month: null, year: null });
+  const today = profile.week.at(-1).day, { span } = past;
+  past.week ??= today;
+  past.month ??= today.slice(0, 8) + '01';
+  past.year ??= today.slice(0, 4);
+  const from = span === 'hafta' ? addDays(past.week, -((dowOf(past.week) + 6) % 7)) : span === 'ay' ? past.month : past.year + '-01-01';
+  const to = span === 'hafta' ? addDays(from, 6) : span === 'ay' ? addDays(addMonths(from, 1), -1) : past.year + '-12-31';
+  if (!$('history').hidden) for (const year of new Set([from, to, past.month].map((d) => d.slice(0, 4)))) loadYear(year);
+  if (past.old) oldDays();
+
+  const known = (day) => past.first !== null && day >= past.first && day <= today;
+  const days = [];
+  for (let day = from; day <= to; day = addDays(day, 1)) days.push(day);
+  const seen = days.filter(known).map(pastDay);
+  const done = seen.filter((d) => d.day < today || hit(d)); // bugün bitmedi: hedef dolmadıysa ortalamayı düşürmesin
+  const best = seen.reduce((b, d) => (d.total > (b?.total ?? 0) ? d : b), null);
+  for (const b of document.querySelectorAll('[data-span]')) b.setAttribute('aria-pressed', b.dataset.span === span);
+  $('past-avg').textContent = done.length ? Math.round(sum(done) / done.length).toLocaleString('tr') : '–';
+  $('past-hit').textContent = done.length ? `%${Math.floor((hits(done) / done.length) * 100)}` : '–';
+  $('past-best').textContent = best ? ml(best.total) : '–';
+  $('past-sum').textContent = `${litres(sum(seen))} L`;
+  $('past-note').hidden = !past.old;
+
+  // Yıl: her ay bir çubuk, o ayın günlük ortalaması
+  const bars = span === 'yil' ? Array.from({ length: 12 }, (_, i) => {
+    const month = `${past.year}-${String(i + 1).padStart(2, '0')}-01`, inMonth = done.filter((d) => d.day.slice(0, 7) === month.slice(0, 7));
+    const value = inMonth.length ? Math.round(sum(inMonth) / inMonth.length) : 0;
+    return { value, off: !inMonth.length, hit: value > 0 && value >= profile.goal, label: dateText(month, { month: 'narrow' }),
+      text: inMonth.length > 0 && `${dateText(month, { month: 'long' })}: günde ortalama ${ml(value)}` };
+  }) : days.map((day) => {
+    const d = pastDay(day), on = known(day);
+    return { value: on ? d.total : 0, off: !on, hit: on && hit(d),
+      label: span === 'hafta' ? dateText(day, { weekday: 'short' }) : [1, 8, 15, 22, 29].includes(+day.slice(8)) ? +day.slice(8) : '',
+      text: on && `${dayLabel(day)}: ${amount(d)}${hit(d) ? ', hedef tamam' : ''}` };
+  });
+  // shortcut: çizgi bugünkü hedefte; hedef sık değişirse günlerin kendi hedefini de göster
+  const top = Math.max(profile.goal, ...bars.map((b) => b.value)) * 1.15;
+  $('past-box').dataset.color = $('cal-box').dataset.color = profile.color;
+  $('chart').dataset.span = $('chart-labels').dataset.span = span;
+  $('chart').style.setProperty('--goal', (profile.goal / top) * 100);
+  $('chart').replaceChildren(...bars.map((b) => {
+    const bar = document.createElement('i');
+    bar.style.setProperty('--h', (b.value / top) * 100);
+    bar.classList.toggle('hit', b.hit);
+    bar.classList.toggle('off', b.off); // gelmemiş ya da kaydı olmayan gün: boş, içilmeyen gün ince çizgi
+    return bar;
+  }));
+  $('chart-labels').replaceChildren(...bars.map((b) => Object.assign(document.createElement('span'), { textContent: b.label })));
+  $('chart-text').replaceChildren(...bars.filter((b) => b.text).map((b) => Object.assign(document.createElement('li'), { textContent: b.text })));
+  $('span-title').textContent = span === 'yil' ? past.year : span === 'ay' ? dateText(from, { month: 'long', year: 'numeric' })
+    : `${dateText(from, from.slice(5, 7) === to.slice(5, 7) ? { day: 'numeric' } : { day: 'numeric', month: 'long' })} – ${dateText(to, { day: 'numeric', month: 'long' })}`;
+  const name = { hafta: 'hafta', ay: 'ay', yil: 'yıl' }[span];
+  $('span-prev').setAttribute('aria-label', 'Önceki ' + name);
+  $('span-next').setAttribute('aria-label', 'Sonraki ' + name);
+  $('span-prev').disabled = from <= (past.first ?? today);
+  $('span-next').disabled = to >= today;
+
+  // Takvim: hedef tutan gün o günün hayvanı, yarım kalan gün halka, bugün çerçeveli
+  const end = addDays(addMonths(past.month, 1), -1), cells = [];
+  for (let i = (dowOf(past.month) + 6) % 7; i > 0; i--) {
+    cells.push(document.createElement('li'));
+    cells.at(-1).setAttribute('aria-hidden', 'true');
+  }
+  for (let day = past.month; day <= end; day = addDays(day, 1)) {
+    const d = pastDay(day), on = known(day), li = document.createElement('li'), text = document.createElement('span');
+    li.classList.toggle('now', day === today);
+    if (on && hit(d)) {
+      const svg = animalSvg(dowOf(day));
+      fillAnimal(svg, 100);
+      li.append(svg);
+    } else {
+      const n = document.createElement('span');
+      n.className = on ? (d.total ? 'num part' : 'num') : 'num off';
+      n.setAttribute('aria-hidden', 'true');
+      n.style.setProperty('--p', on ? percent(d) : 0);
+      n.textContent = +day.slice(8);
+      li.append(n);
+    }
+    text.className = 'sr-only';
+    text.textContent = dateText(day, { day: 'numeric', month: 'long' }) + (day === today ? ', bugün' : '')
+      + (on ? `: ${hit(d) ? `${ml(d.total)}, hedef tamam` : amount(d)}` : '');
+    li.append(text);
+    cells.push(li);
+  }
+  $('cal').replaceChildren(...cells);
+  $('cal-title').textContent = dateText(past.month, { month: 'long', year: 'numeric' });
+  $('cal-prev').disabled = past.month <= (past.first ?? today);
+  $('cal-next').disabled = end >= today;
+
+  $('streak-now').textContent = `${profile.streak} gün`;
+  $('streak-best').textContent = `${profile.best} gün`;
+  $('streak-days').textContent = `${Object.values(profile.badges).reduce((n, b) => n + b.n, 0)} gün`;
+}
+
+for (const b of document.querySelectorAll('[data-span]')) b.onclick = () => {
+  past.span = b.dataset.span;
+  renderPast();
+};
+function movePast(n) {
+  if (past.span === 'hafta') past.week = addDays(past.week, 7 * n);
+  else if (past.span === 'ay') past.month = addMonths(past.month, n);
+  else past.year = String(Number(past.year) + n);
+  renderPast();
+}
+$('span-prev').onclick = () => movePast(-1);
+$('span-next').onclick = () => movePast(1);
+$('cal-prev').onclick = () => {
+  past.month = addMonths(past.month, -1);
+  renderPast();
+};
+$('cal-next').onclick = () => {
+  past.month = addMonths(past.month, 1);
+  renderPast();
+};
+
 function renderProfile() {
-  const week = profile.week.slice(-7), done = hits(week), won = STREAKS.filter((days) => profile.best >= days).length;
-  $('week-sum').textContent = done ? `${done} gün hedefini tutturdun, güzel gidiyor.` : 'Su ekledikçe hayvanların dolar.';
-  renderWeek($('week'), profile);
-  $('week-total').textContent = `${litres(sum(week))} litre`;
-  $('week-text').textContent = weekText(profile.week);
-  $('week-rows').replaceChildren(...week.toReversed().map((d) => row(dayLabel(d.day), amount(d))));
+  const week = profile.week.slice(-7), won = STREAKS.filter((days) => profile.best >= days).length;
+  renderPast();
   renderBadges($('badge-list'), profile);
   $('streaks-won').textContent = won ? `${won} / ${STREAKS.length}` : 'İlki 7 günde';
   $('streaks-text').textContent = streakText(profile);
@@ -971,10 +1121,10 @@ async function refreshProfile() {
     return toast(e.message);
   }
   if (!profile) return sessionEnded();
+  past.years?.delete(profile.week.at(-1).day.slice(0, 4)); // bu yıl yeniden gelsin, bugünkü su da görünsün
   if (profile.username) renderProfile();
 }
 
-$('week-open').onclick = () => openSheet('week-dialog');
 $('feed-open').onclick = () => openSheet('feed-dialog');
 $('streaks-open').onclick = () => openSheet('streaks-dialog');
 
