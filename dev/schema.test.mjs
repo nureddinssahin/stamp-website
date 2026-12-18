@@ -708,3 +708,22 @@ test('kötü söz: ad, oda adı ve mesajda reddedilir, masum sözlere takılmaz'
   await assert.rejects(rpc('send_nudge', { p_code: c, p_token: a, p_to: r.members[1].id, p_message: 'iç amk' }), /rude/);
   await assert.rejects(rpc('is_rude', { p_text: 'x' }), /permission/);
 });
+
+test('geçmiş: yalnızca kendi günleri, en çok 401 günlük aralık', async () => {
+  const P = await user('gecmisci', 1000), Q = await user('gecmiskomsu'), c = await roomOf(P, Q);
+  await drink(c, P, 600);
+  await drink(c, P, 600);
+  await root(`update drinks set day = day - 2 where account_id = (select id from accounts where username = 'gecmisci')`);
+  await rpc('update_profile', { p_goal: 1500, p_color: 'mavi', p_token: P });
+  await drink(c, P, 300);
+  await drink(c, Q, 900);
+  const { today, me } = await room(c, P), back = (n) => new Date(Date.parse(today) - n * 864e5).toISOString().slice(0, 10);
+  const history = (from, to, t = P) => rpc('get_history', { p_from: from, p_to: to, p_token: t });
+  assert.deepEqual(await history(back(400), today), { first: back(2),
+    days: [{ day: back(2), total: 1200, goal: 1000 }, { day: today, total: 300, goal: 1500 }] }); // eski günün hedefi değişmez
+  assert.deepEqual(await history(back(1), today), { first: back(2), days: [{ day: today, total: 300, goal: 1500 }] });
+  assert.deepEqual((await history(back(1), today, Q)).days.map((d) => d.total), [900]);
+  for (const [from, to] of [[back(401), today], [today, back(1)], [null, today], [today, null]])
+    await assert.rejects(history(from, to), /bad_range/);
+  for (const t of [crypto.randomUUID(), me, null]) assert.equal(await history(back(1), today, t), null);
+});
