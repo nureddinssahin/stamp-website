@@ -964,7 +964,8 @@ function renderPast() {
   past.year ??= today.slice(0, 4);
   const from = span === 'hafta' ? addDays(past.week, -((dowOf(past.week) + 6) % 7)) : span === 'ay' ? past.month : past.year + '-01-01';
   const to = span === 'hafta' ? addDays(from, 6) : span === 'ay' ? addDays(addMonths(from, 1), -1) : past.year + '-12-31';
-  if (!$('history').hidden) for (const year of new Set([from, to, past.month].map((d) => d.slice(0, 4)))) loadYear(year);
+  // her tarihe gidilir; gelecek yıllar sunucuya sorulmaz, boş görünür
+  if (!$('history').hidden) for (const year of new Set([from, to, past.month].map((d) => d.slice(0, 4)))) if (year <= today.slice(0, 4)) loadYear(year);
   if (past.old) oldDays();
 
   const known = (day) => past.first !== null && day >= past.first && day <= today;
@@ -1011,8 +1012,6 @@ function renderPast() {
   const name = { hafta: 'hafta', ay: 'ay', yil: 'yıl' }[span];
   $('span-prev').setAttribute('aria-label', 'Önceki ' + name);
   $('span-next').setAttribute('aria-label', 'Sonraki ' + name);
-  $('span-prev').disabled = from <= (past.first ?? today);
-  $('span-next').disabled = to >= today;
 
   // Takvim: hedef tutan gün o günün hayvanı, yarım kalan gün halka, bugün çerçeveli
   const end = addDays(addMonths(past.month, 1), -1), cells = [];
@@ -1043,8 +1042,6 @@ function renderPast() {
   }
   $('cal').replaceChildren(...cells);
   $('cal-title').textContent = dateText(past.month, { month: 'long', year: 'numeric' });
-  $('cal-prev').disabled = past.month <= (past.first ?? today);
-  $('cal-next').disabled = end >= today;
 
   $('streak-now').textContent = `${profile.streak} gün`;
   $('streak-best').textContent = `${profile.best} gün`;
