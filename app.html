@@ -195,6 +195,7 @@
       <div class="card">
       <button class="row" data-open="theme-dialog"><span>Tema</span><span id="theme-value"></span></button>
       <button id="goal-open" class="row"><span>Günlük hedef</span><span id="goal-value"></span></button>
+      <button id="water-open" class="row"><span>Kiloma göre hesapla</span><span id="water-value"></span></button>
       <button class="row" data-open="reminder-dialog"><span>Hatırlatma</span><span id="interval-value"></span></button>
       <button class="row" data-open="push-dialog"><span>Bildirimler</span><span id="push-value"></span></button>
       <button class="row" data-open="quiet-dialog"><span>Sessiz saatler</span><span id="quiet-value"></span></button>
@@ -427,6 +428,29 @@
         <input id="edit-goal" class="field" type="number" inputmode="numeric" min="250" max="10000" step="1" required>
       </div>
       <button class="btn btn-main">Kaydet</button>
+    </form>
+  </dialog>
+
+  <dialog id="water-dialog" aria-labelledby="water-title">
+    <form id="water-form" class="grid gap-4" novalidate>
+      <div class="head">
+        <h2 id="water-title" tabindex="-1" autofocus>Günde ne kadar su?</h2>
+        <button type="button" class="close" data-close aria-label="Kapat"></button>
+      </div>
+      <p class="note">Kilonu yaz, sana bir hedef önereyim. Kilon yalnızca bu telefonda kalır.</p>
+      <div>
+        <label for="water-kg" class="label">Kilon (kg)</label>
+        <input id="water-kg" class="field" type="text" inputmode="decimal" autocomplete="off" placeholder="Örneğin 68" aria-describedby="water-error">
+        <p id="water-error" class="mt-2 font-bold text-danger" hidden></p>
+      </div>
+      <label class="row card px-5"><span>Spor yapıyorum</span><input id="water-sport" type="checkbox" role="switch" class="switch"></label>
+      <div>
+        <label for="water-goal" class="label">Önerilen günlük hedef (ml)</label>
+        <input id="water-goal" class="field" type="number" inputmode="numeric" min="250" max="10000" step="1" aria-describedby="water-how">
+        <p id="water-how" class="note mt-2">Kilon × 33 ml, spor yapıyorsan 500 ml daha. İstersen değiştir. Bu bir tahmindir, tıbbi öneri değildir.</p>
+      </div>
+      <button class="btn btn-main">Hedefim olsun</button>
+      <button type="button" class="btn -mt-3 text-base" data-close>Şimdi değil</button>
     </form>
   </dialog>
 
