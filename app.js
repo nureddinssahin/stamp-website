@@ -1540,10 +1540,18 @@ function fillQuiet() { // saat silinirse son kaydedilene döner
   $('quiet-to').value ||= localStorage.getItem('su_quiet_to') || '08:00';
 }
 fillQuiet();
+const quietHours = () => `${$('quiet-from').value} - ${$('quiet-to').value}`.replaceAll(':', '.');
 function quietRow() {
-  const clock = (id) => $(id).value.replace(':', '.');
   $('quiet-times').hidden = !$('quiet').checked;
-  $('quiet-value').textContent = $('quiet').checked ? `${clock('quiet-from')} - ${clock('quiet-to')}` : 'Kapalı';
+  $('quiet-value').textContent = $('quiet').checked ? quietHours() : 'Kapalı';
+}
+// Hatırlatmayı ya da bildirimi yeni açan gece uyandırılmasın. Daha önce elle seçmiş olanın (kapalı da olsa) seçimi kalır.
+function quietDefault() {
+  if (localStorage.getItem('su_quiet') !== null) return '';
+  localStorage.setItem('su_quiet', '1');
+  $('quiet').checked = true;
+  quietRow();
+  return `${quietHours()} arası sessizim.`;
 }
 quietRow();
 for (const id of ['quiet', 'quiet-from', 'quiet-to']) {
@@ -1612,12 +1620,16 @@ async function syncPush() {
 $('push').onclick = async () => {
   if (!state?.me) return toast('Önce bir oda kur ya da bir odaya katıl.'); // cihaz odayla birlikte kaydedilir
   const closing = pushOn;
+  let quiet = '';
   $('push').disabled = true;
   localStorage.setItem('su_push_off', closing ? '1' : '0');
   try {
-    if (!closing) await (native ? native.request() : Notification.requestPermission());
+    if (!closing) {
+      await (native ? native.request() : Notification.requestPermission());
+      if (permission() === 'granted') quiet = quietDefault();
+    }
     await syncPush();
-    if (closing || pushOn) toast(closing ? 'Bildirimler kapatıldı.' : 'Bildirimler açıldı.');
+    if (closing || pushOn) toast(closing ? 'Bildirimler kapatıldı.' : `Bildirimler açıldı. ${quiet}`.trim());
   } catch {
     localStorage.setItem('su_push_off', closing ? '0' : '1');
     toast(`Bildirimler ${closing ? 'kapatılamadı' : 'açılamadı'}. Tekrar dene.`);
@@ -1638,6 +1650,8 @@ function offerSetup() {
   $('setup-install').hidden = push;
   $('setup-every').value = Number(interval.value) || 60;
   $('setup-on').textContent = pushOn ? 'Hatırlat' : 'Bildirimleri aç';
+  $('setup-note').textContent = localStorage.getItem('su_quiet') === '0' ? 'İstediğin zaman Profil’den değiştirirsin.'
+    : `${quietHours()} arası sessizim. Profil’den değiştirebilirsin.`;
   openSheet('setup-dialog');
 }
 $('setup-on').onclick = () => {
@@ -1668,6 +1682,8 @@ function intervalRow() {
 }
 intervalRow();
 $('reminder-form').onchange = () => {
+  const quiet = Number(interval.value) && !Number(localStorage.getItem('su_interval')) && quietDefault();
+  if (quiet) toast(quiet);
   localStorage.setItem('su_interval', interval.value);
   intervalRow();
   restartReminder();

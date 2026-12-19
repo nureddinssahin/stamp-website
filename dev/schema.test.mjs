@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { openDb } from './db.mjs';
 
 const TZ = 'Europe/Istanbul';
@@ -726,4 +727,101 @@ test('geçmiş: yalnızca kendi günleri, en çok 401 günlük aralık', async (
   for (const [from, to] of [[back(401), today], [today, back(1)], [null, today], [today, null]])
     await assert.rejects(history(from, to), /bad_range/);
   for (const t of [crypto.randomUUID(), me, null]) assert.equal(await history(back(1), today, t), null);
+});
+
+// ---------- 014: "Dürtmen işe yaradı" ----------
+
+test('dürtülen içince dürten bir kez haber alır', async () => {
+  const E = await user('Ece14'), N = await user('durtenN14'), M = await user('durtenM14');
+  const c = await roomOf(E, N, M), c2 = await roomOf(N, E);
+  const sub = (t, i, from = null, to = null) => rpc('save_push', { p_code: c, p_token: t, p_endpoint: 'https://fcm.googleapis.com/fcm/send/' + i,
+    p_p256dh: 'k', p_auth: 'a', p_every: null, p_quiet_from: from, p_quiet_to: to });
+  await sub(N, 'n14'); await sub(M, 'm14');
+  const claim = async () => (await admin('select title, body, code, right(endpoint, 3) as who from public.claim_push()')).sort((a, b) => (a.who < b.who ? -1 : 1));
+  const who = async () => (await claim()).map((j) => j.who);
+  const calls = async () => (await owner('select count(*)::int n from net.calls'))[0].n;
+  const age = (minutes) => root(`update nudges set created_at = now() - interval '${minutes} minutes'`);
+  const nudge = async (t, room14 = c) => {
+    await root(`update nudges set created_at = created_at - interval '61 seconds'`);
+    await rpc('send_nudge', { p_code: room14, p_token: t, p_to: (await room(room14, E)).me });
+  };
+  const undo = () => rpc('undo_water', { p_code: c, p_token: E });
+  const thanks = (id, ml, code = c) => ({ title: 'Ece14 içti!', body: `Dürtmen işe yaradı: ${ml} ml 💧`, code, who: id });
+  const reset = async () => { await root('delete from nudges'); await claim(); };
+  await reset();
+
+  await drink(c, E, 100);
+  assert.deepEqual(await claim(), []); // dürtülmeden içti
+  await nudge(N); await nudge(M); await claim();
+  let before = await calls();
+  await rpc('add_water', { p_code: c, p_token: E, p_ml: 150, p_yesterday: true });
+  assert.equal(await calls(), before); // düne eklenen su sayılmaz
+  await drink(c, N, 100); // dürtenin kendi suyu da
+  assert.equal(await calls(), before);
+  await drink(c, E, 200);
+  assert.equal(await calls(), before + 1); // gönderici hemen çağrılır
+  assert.deepEqual(await claim(), [thanks('m14', 200), thanks('n14', 200)]);
+  assert.deepEqual(await claim(), []);
+  await undo(); await drink(c, E, 200); await drink(c, E, 200);
+  assert.deepEqual(await claim(), []);
+  assert.equal(await calls(), before + 1);
+
+  // Aynı kişinin iki dürtmesi (biri öbür odadan): tek bildirim, son dürtmenin odası
+  await nudge(N); await nudge(N, c2); await claim();
+  await drink(c, E, 250);
+  assert.deepEqual(await claim(), [thanks('n14', 250, c2)]);
+  await drink(c, E, 250);
+  assert.deepEqual(await claim(), []);
+
+  // Süre
+  await reset(); await nudge(N); await claim(); await age(61); await drink(c, E, 10);
+  assert.deepEqual(await claim(), []);
+  await reset(); await nudge(N); await claim(); await age(59); await drink(c, E, 10);
+  assert.deepEqual(await who(), ['n14']);
+
+  // Gönderici geç kaldıysa bayat haber gitmez
+  await reset(); await nudge(N); await claim(); await drink(c, E, 10);
+  await root(`update nudge_drinks set created_at = now() - interval '11 minutes'`);
+  assert.deepEqual(await claim(), []);
+
+  // Dürtenin sessiz saati: sonradan da gelmez
+  await reset(); await nudge(N); await nudge(M); await claim();
+  await sub(N, 'n14', '00:00', '24:00');
+  await drink(c, E, 10);
+  assert.deepEqual(await who(), ['m14']);
+  await sub(N, 'n14');
+  assert.deepEqual(await claim(), []);
+
+  // Engel iki yönde de
+  for (const [a, b] of [[E, N], [N, E]]) {
+    await reset(); await nudge(N); await claim();
+    const block = async (p_block) => rpc('block_member', { p_code: c, p_token: a, p_member: (await room(c, b)).me, p_block });
+    await block(true); await drink(c, E, 10);
+    assert.deepEqual(await claim(), []);
+    await block(false);
+  }
+
+  // Odadan ayrılan dürten, sonra ayrılan içen
+  for (const t of [N, E]) {
+    await reset(); await nudge(N); await claim();
+    await rpc('leave_room', { p_code: c, p_token: t });
+    await drink(c2, E, 10);
+    assert.deepEqual(await claim(), []);
+    await rpc('join_room', { p_code: c, p_token: t });
+  }
+
+  // Hedef bildirimi dürtme değildir
+  await reset(); await drink(c, N, 2000);
+  assert.ok((await owner('select 1 from public.nudges where goal')).length);
+  await drink(c, E, 10);
+  assert.deepEqual(await owner('select * from public.nudge_drinks'), []);
+  await assert.rejects(db.query('select * from nudge_drinks'), /permission denied/);
+});
+
+test('014 iki kez çalıştırılabilir', async () => {
+  await db.exec('reset role');
+  await db.exec(await readFile(new URL('../supabase/014_bildirim.sql', import.meta.url), 'utf8'));
+  await db.exec('set role anon');
+  await assert.rejects(rpc('claim_push', {}), /permission denied/);
+  await assert.rejects(db.query('select * from nudge_drinks'), /permission denied/);
 });
