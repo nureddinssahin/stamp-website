@@ -9,5 +9,9 @@
 		<string>applinks:www.stampapp.online</string>
 		<string>applinks:stampapp.online</string>
 	</array>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.glublu.app</string>
+	</array>
 </dict>
 </plist>

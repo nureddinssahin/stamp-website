@@ -339,6 +339,7 @@ async function adopt() {
 async function sessionEnded() {
   if (await adopt().catch(() => null)) return boot();
   profile = null;
+  native?.widget(null);
   closeDialogs();
   showAuth();
   toast(ERRORS.no_session);
@@ -582,6 +583,7 @@ async function loadRoom(seq) {
   }
   localStorage.setItem('su_last_room', code);
   render();
+  toWidget();
   renderDays();
   showTab();
   if (!before?.me) syncPush().catch(() => {}); // izin zaten varsa bu odaya bağla
@@ -604,6 +606,17 @@ async function loadRoom(seq) {
     remind(`${n.from} seni dürttü`, n.message || 'Bir bardak su içmeye ne dersin?');
   }
   news();
+}
+
+// iPhone widget'ı bu odayı gösterir, artısı en son içilen bardağı ekler
+function toWidget() {
+  if (!native) return;
+  const last = state.mine?.[0];
+  if (last && !last.kind) localStorage.setItem('su_last_ml', last.ml);
+  const { url, key } = window.SU_CONFIG;
+  native.widget({ url, key, token, code, cup: Number(localStorage.getItem('su_last_ml')) || 200 }, {
+    me: state.me, today: state.today, members: state.members.map(({ id, name, goal, total, color }) => ({ id, name, goal, total, color })),
+  });
 }
 
 // Uygulama kapalıyken olanlar da görülsün diye son görülen hali cihazda durur (state.me: oda ve hesap başına ayrı)
@@ -636,7 +649,10 @@ function news() {
 
 function leave(text) {
   loadSeq++; // yoldaki cevap bu mesajın üstüne yazmasın
-  if (localStorage.getItem('su_last_room') === code) localStorage.removeItem('su_last_room');
+  if (localStorage.getItem('su_last_room') === code) {
+    localStorage.removeItem('su_last_room');
+    native?.widget(null);
+  }
   saveRoomTheme(''); // oda artık yok: teması da kalmasın
   closeDialogs(); // mesaj kapanan pencereyle birlikte kaybolmasın
   toast(text);
@@ -1354,6 +1370,7 @@ onSave($('user-form'), async () => {
 });
 
 function signOut() {
+  native?.widget(null);
   localStorage.removeItem('su_token');
   localStorage.removeItem('su_last_room');
   history.replaceState(null, '', location.pathname);

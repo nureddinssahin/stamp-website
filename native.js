@@ -1,7 +1,7 @@
 'use strict';
 // Yalnızca iPhone uygulamasına girer (dev/ios.mjs ekler), web sitesi bu dosyayı yüklemez
 {
-  const [App, PushNotifications, Share, Haptics, SystemBars] = ['App', 'PushNotifications', 'Share', 'Haptics', 'SystemBars']
+  const [App, PushNotifications, Share, Haptics, SystemBars, Widget] = ['App', 'PushNotifications', 'Share', 'Haptics', 'SystemBars', 'Widget']
     .map((name) => Capacitor.registerPlugin(name));
 
   window.native = {
@@ -30,6 +30,13 @@
     share: (text, url) => Share.share({ text, url }),
     buzz: () => Haptics.impact({ style: 'LIGHT' }),
     bars: (dark) => SystemBars.setStyle({ style: dark ? 'DARK' : 'LIGHT' }),
+    // Ana ekrandaki widget: son açılan odanın hali. oturum yoksa widget boşalır. Aynı hal ikinci kez gönderilmez.
+    widget(oturum, oda) {
+      const json = oturum && JSON.stringify({ oturum, oda });
+      if (json === this.sent) return;
+      this.sent = json;
+      Widget.save(json ? { json } : {}).catch(() => { this.sent = undefined; });
+    },
     // open: dokunulan davet linki ya da bildirim ('#/room/...'). received: uygulama açıkken gelen bildirim.
     listen(open, received) {
       const room = (code) => /^[\w-]+$/.test(code ?? '') && open('#/room/' + code);

@@ -1,0 +1,17 @@
+[
+{"ml":1300,"goal":2500,"color":"mavi","d":5,"t":"ogle","fr":[{"n":"Elif","p":62,"c":"pembe"},{"n":"Deniz","p":100,"c":"turuncu"},{"n":"Kaan","p":0,"c":"yesil"}]},
+{"ml":1300,"goal":2500,"color":"mavi","d":5,"t":"ogle","fr":[{"n":"Elif","p":62,"c":"pembe"},{"n":"Deniz","p":100,"c":"turuncu"},{"n":"Kaan","p":0,"c":"yesil"}],"dark":true},
+{"ml":2500,"goal":2500,"color":"mavi","d":5,"t":"hedef","fr":[{"n":"Elif","p":62,"c":"pembe"},{"n":"Deniz","p":100,"c":"turuncu"},{"n":"Kaan","p":0,"c":"yesil"}]},
+{"ml":2100,"goal":2500,"color":"mavi","d":5,"t":"gece","fr":[{"n":"Elif","p":62,"c":"pembe"},{"n":"Deniz","p":100,"c":"turuncu"},{"n":"Kaan","p":0,"c":"yesil"}],"dark":true},
+{"ml":0,"goal":2500,"color":"mavi","d":5,"t":"sabah","fr":[{"n":"Elif","p":62,"c":"pembe"},{"n":"Deniz","p":100,"c":"turuncu"},{"n":"Kaan","p":0,"c":"yesil"}]},
+{"ml":12500,"goal":14000,"color":"mavi","d":5,"t":"aksam","fr":[{"n":"KahveCanavarı1988","p":55,"c":"mor"},{"n":"Elif","p":62,"c":"pembe"},{"n":"Deniz","p":100,"c":"turuncu"},{"n":"Kaan","p":0,"c":"yesil"},{"n":"Mert","p":70,"c":"turkuaz"},{"n":"Ece","p":45,"c":"mor"}]},
+{"ml":1300,"goal":2500,"color":"mavi","d":5,"t":"ogle","fr":[]},
+{"ml":1300,"goal":2500,"color":"mavi","d":5,"t":"ogle","fr":[{"n":"Elif","p":62,"c":"pembe"},{"n":"Deniz","p":100,"c":"turuncu"},{"n":"Kaan","p":0,"c":"yesil"}],"mono":true},
+{"ml":1300,"goal":2500,"color":"mavi","d":1,"t":"ogle","fr":[],"word":"Merhaba!"},
+{"ml":1700,"goal":2500,"color":"mavi","d":0,"t":"ogle","fr":[{"n":"Elif","p":62,"c":"pembe"},{"n":"Deniz","p":100,"c":"turuncu"},{"n":"Kaan","p":0,"c":"yesil"}]},
+{"ml":1700,"goal":2500,"color":"mavi","d":1,"t":"aksam","fr":[{"n":"Elif","p":62,"c":"pembe"},{"n":"Deniz","p":100,"c":"turuncu"},{"n":"Kaan","p":0,"c":"yesil"}]},
+{"ml":1700,"goal":2500,"color":"mavi","d":2,"t":"ogle","fr":[{"n":"Elif","p":62,"c":"pembe"},{"n":"Deniz","p":100,"c":"turuncu"},{"n":"Kaan","p":0,"c":"yesil"}]},
+{"ml":1700,"goal":2500,"color":"mavi","d":3,"t":"aksam","fr":[{"n":"Elif","p":62,"c":"pembe"},{"n":"Deniz","p":100,"c":"turuncu"},{"n":"Kaan","p":0,"c":"yesil"}]},
+{"ml":1700,"goal":2500,"color":"mavi","d":4,"t":"ogle","fr":[{"n":"Elif","p":62,"c":"pembe"},{"n":"Deniz","p":100,"c":"turuncu"},{"n":"Kaan","p":0,"c":"yesil"}]},
+{"ml":1700,"goal":2500,"color":"mavi","d":6,"t":"ogle","fr":[{"n":"Elif","p":62,"c":"pembe"},{"n":"Deniz","p":100,"c":"turuncu"},{"n":"Kaan","p":0,"c":"yesil"}]}
+]

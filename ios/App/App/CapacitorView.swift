@@ -6,6 +6,7 @@ class ThemedViewController: CAPBridgeViewController {
     private var themeObserver: NSKeyValueObservation?
 
     override func capacitorDidLoad() {
+        bridge?.registerPluginInstance(WidgetPlugin())
         guard let webView else { return }
         if #available(iOS 26.0, *) {
             webView.scrollView.topEdgeEffect.isHidden = true

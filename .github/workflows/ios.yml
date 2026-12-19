@@ -4,7 +4,7 @@
 name: ios
 on:
   push:
-    branches: [ios]
+    branches: [ios, widget]
     tags: ['ios-*'] # etiket itmek de yükler: git tag ios-1.0-2 && git push origin ios-1.0-2
   workflow_dispatch:
     inputs:
@@ -42,6 +42,11 @@ jobs:
       - name: Yoklama (yalnızca bu simülatör derlemesine girer)
         run: |
           echo "addEventListener('error', (e) => console.log('YOKLAMA hata ' + e.message)); addEventListener('securitypolicyviolation', (e) => console.log('YOKLAMA csp ' + e.violatedDirective + ' ' + e.blockedURI)); setTimeout(() => console.log('YOKLAMA güvenli=' + isSecureContext + ' uuid=' + typeof crypto.randomUUID + ' pano=' + Boolean(navigator.clipboard) + ' native=' + Boolean(window.native) + ' tanıtım=' + !document.getElementById('intro').hidden + ' mesaj=' + document.getElementById('message-text').textContent), 12000); setTimeout(() => { localStorage.setItem('su_theme', 'koyu'); applyTheme(); }, 11000); setTimeout(() => { window.iz = []; const not = (e) => iz.push(e.type[0] + Math.round(visualViewport.height) + '/' + Math.round(visualViewport.offsetTop) + '/' + document.documentElement.style.getPropertyValue('--keyboard')); visualViewport.addEventListener('resize', not); visualViewport.addEventListener('scroll', not); openSheet('cup-dialog'); document.getElementById('cup-ml').focus(); }, 30000); setTimeout(() => toast(' '.repeat(250) + 'Deneme mesajı'), 34000); setTimeout(() => { const v = visualViewport, d = document.getElementById('cup-dialog').getBoundingClientRect(); console.log('YOKLAMA klavye=' + Math.round(document.documentElement.clientHeight - v.height) + ' kayma=' + Math.round(v.offsetTop) + ' alttan=' + Math.round(v.offsetTop + v.height - d.bottom) + ' üstten=' + Math.round(d.top - v.offsetTop) + ' değişken=' + document.documentElement.style.getPropertyValue('--keyboard') + ' toplam=' + document.documentElement.clientHeight + ' kaydırma=' + scrollY + ' boy=' + innerHeight + ' iz=' + iz.slice(0, 12).join(',')); }, 36000);" >> ios/App/App/public/native.js
+      - name: Widget çizimleri (Mac'te, simülatörsüz)
+        run: |
+          mkdir -p ekran/widget
+          swiftc -O -o widget-resim ios/App/Widget/Cizer.swift ios/App/Widget/Veri.swift dev/widget/main.swift
+          ./widget-resim ekran/widget
       - name: Derle
         run: |
           xcodebuild -version
@@ -53,6 +58,8 @@ jobs:
           ID=$(xcrun simctl list devices available -j | python3 -c "import sys,json; print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if d['name'].startswith('iPhone')][0])")
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false # ekran klavyesi çıksın
           xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" -b
+          APPEX=build/Build/Products/Debug-iphonesimulator/App.app/PlugIns/GluBluWidget.appex
+          for f in GluBluWidget animals.js cizim.js Nunito-SemiBold.ttf Nunito-Bold.ttf Nunito-ExtraBold.ttf; do [ -f "$APPEX/$f" ] || { echo "::error::Widget'ta $f yok"; exit 1; }; done
           xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/App.app
           mkdir -p ekran
           xcrun simctl launch --console-pty "$ID" com.glublu.app > ekran/log.txt 2>&1 &
@@ -145,6 +152,7 @@ jobs:
           run xcodebuild archive -project ios/App/App.xcodeproj -scheme App -configuration Release \
             -destination 'generic/platform=iOS' -archivePath build/GluBlu.xcarchive \
             DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" CODE_SIGNING_ALLOWED=NO
+          codesign --force --sign - --entitlements ios/App/Widget/Widget.entitlements build/GluBlu.xcarchive/Products/Applications/App.app/PlugIns/GluBluWidget.appex
           codesign --force --sign - --entitlements ios/App/App/App.entitlements build/GluBlu.xcarchive/Products/Applications/App.app
 
           plist() { cat <<PLIST
@@ -164,5 +172,7 @@ jobs:
           unzip -q build/out/*.ipa -d build/ipa
           codesign -d --entitlements - --xml build/ipa/Payload/App.app > yetki.plist 2>/dev/null
           grep -q "aps-environment" yetki.plist && grep -q "applinks:www.stampapp.online" yetki.plist || { echo "::error::İmzada bildirim ya da davet linki yetkisi yok"; exit 1; }
+          codesign -d --entitlements - --xml build/ipa/Payload/App.app/PlugIns/GluBluWidget.appex > widget-yetki.plist 2>/dev/null
+          grep -q "group.com.glublu.app" yetki.plist && grep -q "group.com.glublu.app" widget-yetki.plist || { echo "::error::İmzada App Group yok, widget boş kalırdı"; exit 1; }
           run xcodebuild -exportArchive -archivePath build/GluBlu.xcarchive -exportOptionsPlist upload.plist -exportPath build/up "${AUTH[@]}"
           echo "::notice::App Store Connect'e yüklendi, sürüm $GITHUB_RUN_NUMBER"
