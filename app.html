@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest?v=5">
   <link rel="preload" href="fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/nunito-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=6">
+  <link rel="stylesheet" href="styles.css?v=7">
   <script src="theme.js?v=6"></script>
 </head>
 <body>
@@ -57,7 +57,7 @@
 
     <section id="auth" class="my-auto" hidden>
       <p class="brand brand-big"><img src="icons/icon-192.png?v=5" alt=""><svg viewBox="322 942 628 202" role="img" aria-label="GluBlu"><use href="#word"/></svg></p>
-      <h1 id="auth-title"></h1>
+      <h1 id="auth-title" tabindex="-1"></h1>
       <p id="auth-text" class="mt-1 text-lg leading-snug wrap-anywhere text-quiet"></p>
       <form id="auth-form" class="mt-5 space-y-4">
         <div>
@@ -84,12 +84,30 @@
       <button id="auth-forgot" class="btn mt-1 w-full text-base">Şifremi unuttum</button>
     </section>
 
+    <section id="invite" class="flex flex-1 flex-col" hidden>
+      <p id="invite-brand" class="brand mb-5"><img src="icons/icon-192.png?v=5" alt=""><svg viewBox="322 942 628 202" role="img" aria-label="GluBlu"><use href="#word"/></svg></p>
+      <p id="invite-room" class="font-semibold wrap-anywhere text-quiet empty:hidden"></p>
+      <h1 id="invite-title" tabindex="-1"></h1>
+      <p id="invite-text" class="mt-1 text-lg leading-snug text-quiet"></p>
+      <div id="invite-stage">
+        <ul class="line" aria-label="Odadakiler">
+          <li id="invite-me" class="who">
+            <span class="ghost block"></span>
+            <span class="tag"><span>Sen</span></span>
+            <span class="sr-only">, yerin hazır</span>
+          </li>
+        </ul>
+      </div>
+      <button id="invite-join" class="btn btn-main mb-3 w-full">Katıl</button>
+      <button id="invite-login" class="btn btn-soft w-full">Zaten hesabım var</button>
+    </section>
+
     <section id="entry" class="my-auto" hidden>
       <div class="pair" aria-hidden="true"></div>
       <h1 id="entry-title"></h1>
       <p id="entry-text" class="mt-1 text-lg leading-snug wrap-anywhere text-quiet"></p>
       <div id="rooms" class="mt-5 space-y-3"></div>
-      <button id="entry-submit" class="btn btn-main mt-5 w-full"></button>
+      <button id="entry-submit" class="btn btn-main mt-5 w-full">Yeni oda kur</button>
       <form id="link-form" class="link-form mt-8">
         <label for="link" class="label">Davet linkin var mı?</label>
         <div class="flex flex-wrap gap-2">
@@ -104,7 +122,7 @@
         <p id="today"></p>
         <p id="room-streak" class="tabular-nums"></p>
       </div>
-      <h1 id="my-head" class="mt-4"></h1>
+      <h1 id="my-head" tabindex="-1" class="mt-4"></h1>
       <p id="my-left" aria-live="polite" class="note"></p>
       <div id="stage">
         <div class="line">
@@ -263,9 +281,17 @@
     <li class="contents">
       <button class="who" data-friend>
         <span class="live block" data-animal></span>
-        <span class="tag"><b aria-hidden="true" data-amount></b><span data-name></span></span>
-        <span class="sr-only"><span data-total></span>, <span data-percent></span></span>
+        <span class="tag"><b aria-hidden="true" data-amount></b><span class="leading-[2.3rem] font-bold" aria-hidden="true" data-asleep hidden>uyuyor</span><span data-name></span></span>
+        <span class="sr-only"><span data-asleep hidden>uyuyor, </span><span data-total></span>, <span data-percent></span></span>
       </button>
+    </li>
+  </template>
+
+  <template id="invite-friend">
+    <li class="who">
+      <span class="live block" data-animal></span>
+      <span class="tag"><span data-name></span></span>
+      <span class="sr-only" data-percent></span>
     </li>
   </template>
 
@@ -423,7 +449,7 @@
     </div>
     <p id="streaks-text" class="note"></p>
     <ul id="streak-list" class="mt-4 grid grid-cols-3 gap-2"></ul>
-    <p class="note mt-4">Hedefini tutturduğun gün o günün hayvanını kazanırsın. Odada herkes tutturursa rozet altın olur.</p>
+    <p class="note mt-4">Hedefini tutturduğun gün o günün hayvanını kazanırsın. Odada herkes tutturursa rozet altın olur. Üç gündür su eklemeyen arkadaş uyuyor sayılır, beklenmez. Altın için en az iki kişi gerekir.</p>
   </dialog>
 
   <dialog id="day-dialog" aria-labelledby="day-title">
@@ -536,7 +562,7 @@
         <button id="name-save" class="btn btn-soft">Kaydet</button>
       </div>
     </form>
-    <button id="invite" class="btn btn-main w-full" data-invite>Arkadaşını davet et</button>
+    <button class="btn btn-main w-full" data-invite>Arkadaşını davet et</button>
     <button id="quit" class="btn mt-3 w-full text-danger">Odadan ayrıl</button>
     <button id="delete" class="btn w-full text-danger" hidden>Odayı sil</button>
     <div id="blocked-box">
@@ -649,7 +675,7 @@
         </select>
         <button id="setup-on" class="btn btn-main mt-5 w-full">Bildirimleri aç</button>
         <button type="button" class="btn mt-1 w-full text-base" data-close>Şimdi değil</button>
-        <p class="note mt-1 text-center">İstediğin zaman Profil’den değiştirirsin.</p>
+        <p id="setup-note" class="note mt-1 text-center text-balance"></p>
       </div>
       <div id="setup-install">
         <p class="note">iPhone’da hatırlatma ve dürtme bildirimi ancak ana ekrandan açınca gelir.</p>
@@ -679,6 +705,6 @@
   <script src="vendor/supabase.js"></script>
   <script src="config.js"></script>
   <script src="animals.js?v=6"></script>
-  <script src="app.js?v=10"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>
