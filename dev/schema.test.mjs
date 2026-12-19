@@ -90,11 +90,12 @@ test('taşıma: ikinci cihazdaki eski kayıt girişte aynı hesaba katılır', a
 test('009 yayındaki veriye dokunmaz, yenilenmemiş sayfa çalışmaya devam eder', async () => {
   const { a, b, code: c, room: before, profile: old } = live;
   assert.deepEqual([before.days[0].gold, before.members.map((m) => m.total)], [true, [300, 0]]);
-  const { name, undo, blocked, ...after } = await room(c, a);
+  const { name, undo, blocked, mine, gold, ...after } = await room(c, a);
   assert.deepEqual([name, undo, blocked], [null, after.today, []]);
-  // 010 yalnızca boş 'mix' ve 'kind' ekler
+  assert.deepEqual([mine.map((d) => d.ml), gold], [[300], false]);
+  // 010 yalnızca boş 'mix' ve 'kind', 015 'asleep' ekler
   before.nudges = before.nudge ? [before.nudge] : [];
-  for (const m of before.members) m.mix = null;
+  for (const m of before.members) Object.assign(m, { mix: null, asleep: false });
   for (const d of before.feed) d.kind = null;
   assert.deepEqual(after, before);
   const { week, rooms, ...now } = await profile(a);
@@ -190,7 +191,7 @@ test('yanlış token ve üye id reddedilir', async () => {
 
 test('tablolara ve iç fonksiyonlara doğrudan erişim yok', async () => {
   for (const sql of ['select * from members', 'select * from rooms', 'select * from accounts', 'select * from sessions',
-    'select * from cheers', 'select * from push_keys', 'select * from push_subs', 'update drinks set ml = 1', 'delete from drinks',
+    'select * from cheers', 'select * from push_keys', 'select * from push_subs', 'select * from sleep_rule', 'update sleep_rule set since = now()', 'update drinks set ml = 1', 'delete from drinks',
     `insert into rooms values ('x')`, `select require_member('${code}', '${A}')`, `select require_account('${A}')`,
     `select set_password('${A}', 'abcdefgh')`, `select open_session('${A}', '${A}', '${A}')`, 'select claim_push()', 'select kick_push()',
     `select init_push_keys('a','b')`, `select two_weeks('${A}')`, `select require_tz('UTC')`, `select check_password(null, 'x')`, `select nextval('drinks_id_seq')`, `select last_drink('${A}')`])
@@ -198,7 +199,7 @@ test('tablolara ve iç fonksiyonlara doğrudan erişim yok', async () => {
 });
 
 test('hesap bilgisi odaya sızmaz', async () => {
-  assert.deepEqual(Object.keys((await room(code, B)).members[0]).sort(), ['color', 'goal', 'id', 'mix', 'name', 'streak', 'total']);
+  assert.deepEqual(Object.keys((await room(code, B)).members[0]).sort(), ['asleep', 'color', 'goal', 'id', 'mix', 'name', 'streak', 'total']);
   const raw = (await admin('select pass_hash from public.accounts where username is not null'));
   assert.ok(raw.every((r) => r.pass_hash.startsWith('$2a$10$')));
 });
@@ -824,4 +825,129 @@ test('014 iki kez çalıştırılabilir', async () => {
   await db.exec('set role anon');
   await assert.rejects(rpc('claim_push', {}), /permission denied/);
   await assert.rejects(db.query('select * from nudge_drinks'), /permission denied/);
+});
+
+// ---------- 015: kendi içtiklerim ve uyuyan arkadaş ----------
+
+test('bugün içtiklerim: kalabalık odada da eksiksiz gelir, odanın akışı 20 kayıtta kalır', async () => {
+  const a = await user('erkenci', 500), b = await user('cokicen'), c = await roomOf(a, b);
+  await rpc('add_water', { p_code: c, p_token: a, p_ml: 300, p_kind: 'cay' });
+  await drink(c, a, 100);
+  const own = (await room(c, a)).feed.at(-1).id;
+  await rpc('send_cheer', { p_code: c, p_token: b, p_drink: own });
+  for (let i = 0; i < 20; i++) await drink(c, b, 50);
+  const r = await room(c, a);
+  assert.deepEqual([r.feed.length, r.feed.filter((d) => d.mine).length], [20, 0]); // eski sayfa: kendi kayıtları görünmez
+  assert.deepEqual(r.mine.map((d) => [d.ml, d.kind, d.cheers]), [[100, null, []], [300, 'cay', ['cokicen']]]);
+  assert.equal((await room(c, b)).mine.length, 20);
+  assert.deepEqual((await room(c, crypto.randomUUID())).mine, []);
+});
+
+// Odada herkes `days` gün önce katılmış, kural bugünden önce başlamış gibi
+const joined = (c, days) => root(`update members set created_at = now() - interval '${days} days' where room_code = '${c}'`);
+const rule = (ago) => root(`update sleep_rule set since = (now() at time zone '${TZ}')::date - ${ago}`);
+// Eski bir günde, o gün eklenmiş su
+const past = (name, ago, ml = 500) => root(`insert into drinks (account_id, ml, day, goal_ml, created_at)
+  select id, ${ml}, (now() at time zone tz)::date - ${ago}, goal_ml, now() - interval '${ago} days' from accounts where username = '${name}'`);
+const golds = async (t) => Object.values((await profile(t)).badges).reduce((n, b) => n + b.gold, 0);
+// Uyanık sayılsın diye daha önce az içmiş
+const awake = (name, ago = 2) => past(name, ago, 50);
+const asleep = async (c, t) => (await room(c, t)).members.filter((m) => m.asleep).map((m) => m.name);
+const rerun = async () => db.exec(`reset role; ${await readFile(new URL('../supabase/015_uyku.sql', import.meta.url), 'utf8')}; set role anon`);
+
+test('uyuyan arkadaş altını ve ortak seriyi engellemez, kendisi rozet kazanmaz', async () => {
+  const a = await user('uyanik1', 500), b = await user('uyanik2', 500), s = await user('uykucu', 500);
+  const c = await roomOf(a, b, s);
+  await joined(c, 10);
+  await rule(1);
+  for (const n of ['uyanik1', 'uyanik2']) { await awake(n); await past(n, 1); }
+  await drink(c, a);
+  let r = await room(c, a);
+  assert.deepEqual([await asleep(c, a), r.days[0].gold, r.streak, r.gold], [['uykucu'], true, 1, false]); // uyanık biri eksik
+  assert.deepEqual((await room(c, crypto.randomUUID())).members.map((m) => m.asleep), [false, false, false]); // odada olmayana söylenmez
+  await drink(c, b);
+  r = await room(c, a);
+  assert.deepEqual([r.gold, r.streak], [true, 2]);
+  assert.deepEqual([await golds(a), await golds(b), await golds(s)], [2, 2, 0]);
+  // Az içince hemen uyanır, o günün altınını bozmaz ama kendisi de kazanmaz
+  await drink(c, s, 100);
+  assert.deepEqual([await asleep(c, a), (await room(c, a)).gold, await golds(s)], [[], true, 0]);
+  await drink(c, s, 400);
+  assert.deepEqual([(await room(c, a)).gold, await golds(s)], [true, 1]); // hedefi tutturunca o da kazanır
+});
+
+test('uyanan arkadaş ertesi gün yeniden beklenir; üç günün birinde içen hiç uyumamıştır', async () => {
+  const a = await user('bekler', 500), b = await user('bekler2', 500), s = await user('uyanan', 500), c = await roomOf(a, b, s);
+  await joined(c, 10);
+  await rule(5);
+  await past('uyanan', 1, 100);
+  for (const n of ['bekler', 'bekler2']) { await awake(n); await past(n, 1); }
+  await drink(c, a); await drink(c, b);
+  let r = await room(c, a);
+  assert.deepEqual([r.days[0].gold, r.gold, r.streak], [true, false, 1]); // dün uyuyordu, bugün bekleniyor
+  await root(`update drinks set day = day - 2, created_at = created_at - interval '2 days' where ml = 100
+    and account_id = (select id from accounts where username = 'uyanan')`);
+  r = await room(c, a);
+  assert.deepEqual([r.days[0].gold, r.gold, await asleep(c, a)], [false, false, []]); // üç gün önce içmiş
+  await root(`delete from drinks where ml = 100 and account_id = (select id from accounts where username = 'uyanan')`);
+  assert.equal((await room(c, a)).gold, true);
+  // Düne su ekleyen uyanır ama bugünün altınını bozmaz
+  await rpc('add_water', { p_code: c, p_token: s, p_ml: 100, p_yesterday: true });
+  assert.deepEqual([(await room(c, a)).gold, await asleep(c, a)], [true, []]);
+});
+
+test('yeni üye uyuyor sayılmaz, üç tam gün içmezse uyur', async () => {
+  const a = await user('eskiuye', 500), b = await user('eskiuye2', 500), n = await user('tazeuye', 500), c = await roomOf(a, b, n);
+  await joined(c, 10);
+  await rule(5);
+  await awake('eskiuye'); await awake('eskiuye2');
+  await drink(c, a); await drink(c, b);
+  const since = (days) => root(`update members set created_at = now() - interval '${days} days' where room_code = '${c}'
+    and account_id = (select id from accounts where username = 'tazeuye')`);
+  for (const [days, sleeps] of [[0, false], [2, false], [3, true]]) {
+    await since(days);
+    assert.deepEqual([(await asleep(c, a)).includes('tazeuye'), (await room(c, a)).gold], [sleeps, sleeps], String(days));
+  }
+});
+
+test('uyuyan arkadaşın yanında tek başına altın yok, normal rozet var', async () => {
+  const a = await user('tekuyanik', 500), s = await user('tekuykucu', 500), c = await roomOf(a, s);
+  await joined(c, 10);
+  await rule(5);
+  await awake('tekuyanik');
+  await drink(c, a);
+  let r = await room(c, a);
+  assert.deepEqual([await asleep(c, a), r.gold, r.streak, r.members.find((m) => m.name === 'tekuyanik').streak > 0], [['tekuykucu'], false, 0, true]);
+  await drink(c, s);
+  r = await room(c, a);
+  assert.deepEqual([r.gold, r.streak], [true, 1]);
+});
+
+test('herkes uyuyorsa altın yok, hepsi uyanıp tutturursa var; yalnız odada hiç yok', async () => {
+  const [a, b, d] = [await user('uyur1', 500), await user('uyur2', 500), await user('uyur3', 500)], c = await roomOf(a, b, d);
+  await joined(c, 10);
+  await rule(5);
+  assert.deepEqual([(await asleep(c, a)).length, (await room(c, a)).gold, (await room(c, a)).streak], [3, false, 0]);
+  await drink(c, a); await drink(c, b);
+  assert.equal((await room(c, a)).gold, false);
+  await drink(c, d);
+  assert.equal((await room(c, a)).gold, true);
+  const solo = await roomOf(a);
+  await joined(solo, 10);
+  assert.equal((await room(solo, a)).gold, false);
+});
+
+test('kural başlamadan önceki günler altın olmaz, dosya yeniden çalışınca başlangıç kaymaz', async () => {
+  const a = await user('gecmisA', 500), b = await user('gecmisB', 500), s = await user('gecmisS', 500), c = await roomOf(a, b, s);
+  await joined(c, 10);
+  for (const n of ['gecmisA', 'gecmisB']) { await awake(n, 3); for (const ago of [2, 1]) await past(n, ago); }
+  await rule(1);
+  await rerun();
+  assert.deepEqual((await room(c, a)).days.map((d) => d.gold), [true, false, false]);
+  assert.equal((await room(c, a)).streak, 1);
+  await root('delete from sleep_rule');
+  await rerun();
+  assert.equal((await owner(`select since = (now() at time zone '${TZ}')::date + 1 as ok from public.sleep_rule`))[0].ok, true);
+  assert.deepEqual((await room(c, a)).days.map((d) => d.gold), [false, false, false]);
+  await assert.rejects(db.query(`select room_hit_days('${c}')`), /permission denied/);
 });

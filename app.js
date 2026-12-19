@@ -559,7 +559,7 @@ async function loadRoom(seq) {
   if (before?.today === data.today) {
     for (const m of data.members) {
       const old = before.members.find((x) => x.id === m.id);
-      if (old && old.total < old.goal && m.total >= m.goal) celebrate(m);
+      if (old && old.total < old.goal && m.total >= m.goal) celebrate(m, before);
       if (old && m.id === data.me && m.total > old.total) { // yeni içti, ertele
         restartReminder();
         setTimeout(offerSetup, 1500); // önce su dolsun
@@ -682,6 +682,8 @@ function render() {
     li.dataset.color = m.color;
     li.querySelector('[data-name]').textContent = m.name;
     li.querySelector('[data-amount]').textContent = m.total.toLocaleString('tr');
+    li.querySelector('[data-amount]').hidden = m.asleep;
+    for (const el of li.querySelectorAll('[data-asleep]')) el.hidden = !m.asleep;
     li.querySelector('[data-total]').textContent = amount(m);
     li.querySelector('[data-percent]').textContent = `%${percent(m)}`;
     showAnimal(li.querySelector('[data-animal]'), dow, percent(m), m);
@@ -774,12 +776,18 @@ function openDay({ day, gold, members }) {
   openSheet('day-dialog');
 }
 
-function celebrate(m) {
+// Bugünün rozeti benim için altın mı: uyuyan arkadaş beklenmez, bunu sunucu bilir. Kendi hedefim dolmadan olmaz
+function goldToday(s) {
+  const done = (x) => x.total >= x.goal;
+  return done(s.members.find((x) => x.id === s.me)) && (s.gold // sunucuda 015 yoksa gelmez
+    ?? (!s.blocked?.length && s.members.length > 1 && s.members.every(done))); // engellenen görünmez ama rozet için sayılır
+}
+
+function celebrate(m, before) {
   const animal = ANIMALS[dowOf(state.today)].name.toLocaleLowerCase('tr');
-  const all = !state.blocked?.length && state.members.length > 1 && // engellenen görünmez ama rozet için sayılır
-    state.members.every((x) => x.total >= x.goal);
+  const all = goldToday(state) && !goldToday(before);
   // Kendi hedefimi Bugün'deki başlık zaten söyler, mesaj üstünü örtmesin
-  if (all || m.id !== state.me || $('room').hidden || document.querySelector('dialog[open]')) toast(all ? `Herkes tamamladı, ${animal} rozetiniz altın oldu!`
+  if (all || m.id !== state.me || $('room').hidden || document.querySelector('dialog[open]')) toast(all ? (state.members.every((x) => x.total >= x.goal) ? `Herkes tamamladı, ${animal} rozetiniz altın oldu!` : 'Rozetiniz altın oldu!')
     : m.id === state.me ? `Hedefini tamamladın, ${animal} rozeti senin!`
     : `${m.name} ${animal} rozetini kazandı!`);
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -1215,7 +1223,7 @@ function renderFriend() {
   if (!m) return; // odadan ayrıldıysa pencere son haliyle kalır, dürtünce sunucu söyler
   $('friend-title').textContent = m.name;
   $('friend-dialog').dataset.color = m.color;
-  $('friend-total').textContent = `${amount(m)}, %${percent(m)}`;
+  $('friend-total').textContent = m.asleep ? 'Uyuyor, dürtüp uyandırabilirsin.' : `${amount(m)}, %${percent(m)}`;
   showAnimal($('friend-animal'), dowOf(state.today), percent(m), m);
   const drink = state.feed.find((d) => d.name === m.name && !d.mine), heart = $('friend-heart');
   heart.hidden = !drink;
@@ -1242,7 +1250,7 @@ function renderMe() {
   $('me-total').textContent = `${amount(me)}, %${done}`;
   $('me-left').textContent = [done >= 100 ? 'Hedef tamam' : `Hedefe ${ml(me.goal - me.total)} kaldı`, streakText(me)].filter(Boolean).join(' · ');
   $('me-fact').replaceChildren(Object.assign(document.createElement('b'), { textContent: `Bugün ${ANIMALS[dow].name} günü. Biliyor muydun?` }), ' ' + FACTS[dow]);
-  const drinks = state.feed.filter((d) => d.mine);
+  const drinks = state.mine ?? state.feed.filter((d) => d.mine); // akış odanın son 20 kaydıdır; 'mine' 015 ile gelir
   $('me-none').hidden = drinks.length > 0;
   $('me-drinks').hidden = !drinks.length;
   $('me-drinks').replaceChildren(...drinks.map((d) => row(
@@ -1534,7 +1542,7 @@ function isQuiet() {
   return from <= to ? now >= from && now < to : now >= from || now < to; // 23:00-08:00 gece yarısını aşar
 }
 
-$('quiet').checked = localStorage.getItem('su_quiet') === '1';
+$('quiet').checked = localStorage.getItem('su_quiet') !== '0'; // seçmemiş olan da gece uyandırılmasın
 function fillQuiet() { // saat silinirse son kaydedilene döner
   $('quiet-from').value ||= localStorage.getItem('su_quiet_from') || '23:00';
   $('quiet-to').value ||= localStorage.getItem('su_quiet_to') || '08:00';
@@ -1544,14 +1552,6 @@ const quietHours = () => `${$('quiet-from').value} - ${$('quiet-to').value}`.rep
 function quietRow() {
   $('quiet-times').hidden = !$('quiet').checked;
   $('quiet-value').textContent = $('quiet').checked ? quietHours() : 'Kapalı';
-}
-// Hatırlatmayı ya da bildirimi yeni açan gece uyandırılmasın. Daha önce elle seçmiş olanın (kapalı da olsa) seçimi kalır.
-function quietDefault() {
-  if (localStorage.getItem('su_quiet') !== null) return '';
-  localStorage.setItem('su_quiet', '1');
-  $('quiet').checked = true;
-  quietRow();
-  return `${quietHours()} arası sessizim.`;
 }
 quietRow();
 for (const id of ['quiet', 'quiet-from', 'quiet-to']) {
@@ -1620,16 +1620,12 @@ async function syncPush() {
 $('push').onclick = async () => {
   if (!state?.me) return toast('Önce bir oda kur ya da bir odaya katıl.'); // cihaz odayla birlikte kaydedilir
   const closing = pushOn;
-  let quiet = '';
   $('push').disabled = true;
   localStorage.setItem('su_push_off', closing ? '1' : '0');
   try {
-    if (!closing) {
-      await (native ? native.request() : Notification.requestPermission());
-      if (permission() === 'granted') quiet = quietDefault();
-    }
+    if (!closing) await (native ? native.request() : Notification.requestPermission());
     await syncPush();
-    if (closing || pushOn) toast(closing ? 'Bildirimler kapatıldı.' : `Bildirimler açıldı. ${quiet}`.trim());
+    if (closing || pushOn) toast(closing ? 'Bildirimler kapatıldı.' : 'Bildirimler açıldı.');
   } catch {
     localStorage.setItem('su_push_off', closing ? '0' : '1');
     toast(`Bildirimler ${closing ? 'kapatılamadı' : 'açılamadı'}. Tekrar dene.`);
@@ -1650,8 +1646,8 @@ function offerSetup() {
   $('setup-install').hidden = push;
   $('setup-every').value = Number(interval.value) || 60;
   $('setup-on').textContent = pushOn ? 'Hatırlat' : 'Bildirimleri aç';
-  $('setup-note').textContent = localStorage.getItem('su_quiet') === '0' ? 'İstediğin zaman Profil’den değiştirirsin.'
-    : `${quietHours()} arası sessizim. Profil’den değiştirebilirsin.`;
+  $('setup-note').textContent = $('quiet').checked ? `${quietHours()} arası sessizim. Profil’den değiştirebilirsin.`
+    : 'İstediğin zaman Profil’den değiştirirsin.';
   openSheet('setup-dialog');
 }
 $('setup-on').onclick = () => {
@@ -1682,8 +1678,6 @@ function intervalRow() {
 }
 intervalRow();
 $('reminder-form').onchange = () => {
-  const quiet = Number(interval.value) && !Number(localStorage.getItem('su_interval')) && quietDefault();
-  if (quiet) toast(quiet);
   localStorage.setItem('su_interval', interval.value);
   intervalRow();
   restartReminder();
