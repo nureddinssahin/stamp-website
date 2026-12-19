@@ -11,4 +11,5 @@ await cp(new URL('node_modules/@capacitor/core/dist/capacitor.js', root), new UR
 const html = await readFile(new URL('app.html', root), 'utf8'), mark = '  <script src="theme.js';
 if (html.split(mark).length !== 2) throw new Error('app.html: theme.js satırı bulunamadı');
 await writeFile(new URL('index.html', www), html.replace(mark, `  <script src="capacitor.js"></script>\n  <script src="native.js"></script>\n${mark}`)
-  .replace(/^[^\n]*rel="manifest"[^\n]*\n/m, ''));
+  .replace(/^[^\n]*rel="manifest"[^\n]*\n/m, '')
+  .replace(/(<meta name="theme-color") content="[^"]*"/, '$1')); // rengi theme.js yazar: önce sarı görünüp sonra değişmesin
