@@ -113,7 +113,7 @@ nav [data-tab="odalar"][aria-current] path + path { stroke: var(--ground); fill:
 
 /* ---------- Sahne: hayvanlar yan yana ---------- */
 /* Boyut hem genişliğe hem kalan yüksekliğe bakar, Bugün böylece kaydırmadan sığar */
-#stage { container-type: size; display: grid; align-content: center; flex: 1 1 0; min-height: 15rem; margin-inline: -1.375rem;
+#stage, #invite-stage { container-type: size; display: grid; align-content: center; flex: 1 1 0; min-height: 15rem; margin-inline: -1.375rem;
   overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
 .line { --w: 55; --r: .715; --me: min(var(--w) * 1cqw, 100cqh - 6.5rem, 16rem); position: relative; isolation: isolate;
   display: flex; justify-content: center; align-items: flex-end; width: max-content; min-width: 100%; padding-inline: .5rem; }
@@ -129,7 +129,11 @@ nav [data-tab="odalar"][aria-current] path + path { stroke: var(--ground); fill:
 .line:not([data-n="1"]) .who:not(#mine) b { font-size: min(1.375rem, 6.4cqw); line-height: 2.3rem; }
 .who .tag span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-inline: .125rem; font-size: .95rem; color: var(--quiet); }
 #alone .tag span { overflow: visible; white-space: normal; line-height: 1.05; }
-@media (pointer: fine) { #stage { scrollbar-width: thin; scrollbar-color: var(--edge) transparent; } }
+/* Davet: herkes aynı boyda, taşan hayvan yarım görünür ki kaydırılacağı anlaşılsın */
+#invite-stage .line { --w: 42; --r: 1; }
+#invite-stage .line[data-n="2"] { --w: 31; }
+#invite-stage .line[data-n="3"] { --w: 29; }
+@media (pointer: fine) { #stage, #invite-stage { scrollbar-width: thin; scrollbar-color: var(--edge) transparent; } }
 /* Giriş ekranlarındaki küçük ikili */
 .pair { position: relative; isolation: isolate; display: flex; justify-content: center; align-items: flex-end; margin-bottom: 2rem; }
 .pair::before { inset: auto 15% -.5rem; height: 1.25rem; }
