@@ -17,3 +17,15 @@ test('kiloya göre su hedefi: 33 ml/kg, spor +500, 100 ml yuvarlama, 1.500-4.000
   assert.equal(waterGoal(110, true), 4000); // 4130
   assert.equal(waterGoal(250, false), 4000);
 });
+
+test('altın rozet mesajı: uyuyan beklenmez, kendi hedefi dolmayana verilmez, 015 yoksa eski kural', () => {
+  const goldToday = runInNewContext(app.match(/^function goldToday[\s\S]*?^}/m)[0] + '; goldToday');
+  const s = (totals, more) => ({ me: 0, members: totals.map((total, id) => ({ id, total, goal: 500 })), ...more });
+  assert.equal(goldToday(s([500, 0], { gold: true })), true);
+  assert.equal(goldToday(s([100, 500], { gold: true })), false); // bugün uyandım, hedefim dolmadı
+  assert.equal(goldToday(s([500, 500], { gold: false, blocked: [{}] })), false);
+  assert.equal(goldToday(s([500, 500], { blocked: [] })), true);
+  assert.equal(goldToday(s([500, 0], { blocked: [] })), false);
+  assert.equal(goldToday(s([500, 500], { blocked: [{}] })), false);
+  assert.equal(goldToday(s([500])), false);
+});
