@@ -42,6 +42,7 @@ function setToken(value) {
   loadSeq++;
   localStorage.setItem('su_token', value);
   localStorage.removeItem('su_fresh');
+  localStorage.removeItem('su_recovery'); // önceki oturumun kodu
 }
 // Başka sekmede giriş, çıkış ya da yeni şifre: burada da yeni oturumla devam et
 addEventListener('storage', (e) => {
@@ -101,8 +102,8 @@ function toast(text) {
 }
 
 function show(id, message, retry = false) {
-  for (const view of ['message', 'intro', 'auth', 'entry', 'room', 'odalar', 'history', 'profile']) $(view).hidden = view !== id;
-  $('tabs').hidden = ['message', 'intro', 'auth'].includes(id);
+  for (const view of ['message', 'intro', 'auth', 'invite', 'entry', 'room', 'odalar', 'history', 'profile']) $(view).hidden = view !== id;
+  $('tabs').hidden = ['message', 'intro', 'auth'].includes(id) || !profile?.username;
   if (message) $('message-text').textContent = message;
   $('retry').hidden = !retry;
 }
@@ -129,7 +130,7 @@ function showTab() {
   }
   for (const id of ['today-box', 'feed-open', 'days-box', 'here-box']) $(id).hidden = !inRoom;
   const opening = tab === 'odalar' && $('odalar').hidden;
-  show(tab === 'gecmis' ? 'history' : tab === 'profil' ? 'profile' : tab === 'odalar' ? 'odalar' : inRoom ? 'room' : 'entry');
+  show(tab === 'gecmis' ? 'history' : tab === 'profil' ? 'profile' : tab === 'odalar' ? 'odalar' : inRoom ? 'room' : code ? 'invite' : 'entry');
   if (opening && profile?.rooms) loadRooms(); // hayvanlar odaların bugünkü haliyle çizilsin
 }
 
@@ -164,6 +165,7 @@ addEventListener('popstate', () => {
   popping = false;
   syncHistory();
   if (!$('tabs').hidden) showTab();
+  else if (visiting() && state) showInvite(); // hesap formu ile davet arasında geri ve ileri
 });
 
 // Geri gitme sürerken adres değişirse ikisi karışır, önce onun bitmesini bekler
@@ -280,13 +282,14 @@ async function boot() {
     }
     profile = found;
   } catch (e) {
-    return show('message', e.message, true);
+    show('message', e.message, true);
+    return welcome();
   }
   if (profile?.username) {
     localStorage.setItem('su_user', profile.username);
     localStorage.removeItem('su_out');
   }
-  route();
+  await route();
 }
 
 const NO_CODE = 'Bağlantı koptuğu için kurtarma kodun gösterilemedi. Yeni kod almak için Profil sekmesinden şifreni değiştir.';
@@ -304,18 +307,22 @@ function checkStatus(fn, status) {
 // Giriş, kayıt ve şifre işlemleri oturum anahtarını yeniler, eskisi artık geçmez. Yenisi önce su_fresh'te saklanır:
 // sunucu işlemi yapar ama cevap yolda kaybolursa kişi dışarıda kalmasın.
 async function renew(fn, args) {
+  // Kayıt yapıldı ama kod yolda kayboldu: şifre hâlâ elimizde, aynı şifreyle yeni kod istenir
+  const adopted = () => (['register', 'reset_password'].includes(fn)
+    ? renew('change_password', { p_old: args.p_password, p_password: args.p_password }).catch(() => ({})) : {});
   try {
-    if (fn !== 'login' && await adopt()) return {};
+    if (fn !== 'login' && await adopt()) return await adopted();
     const fresh = localStorage.getItem('su_fresh')?.split(' ')[0] || crypto.randomUUID();
     localStorage.setItem('su_fresh', `${fresh} ${fn}`);
     const data = await rpc(fn, { ...args, p_new: fresh });
     const { status, recovery } = fn === 'register' ? { status: 'ok', recovery: data } : fn === 'login' ? { status: data } : data;
     checkStatus(fn, status);
     setToken(fresh);
+    if (recovery) localStorage.setItem('su_recovery', `${fresh} ${recovery}`); // "Kaydettim"e basılana kadar durur
     return { recovery };
   } catch (e) {
     if (!e.lost) localStorage.removeItem('su_fresh');
-    else if (await adopt().catch(() => null)) return {};
+    else if (await adopt().catch(() => null)) return adopted();
     throw e;
   }
 }
@@ -383,7 +390,8 @@ function showAuth(mode = localStorage.getItem('su_user') ? 'login' : 'register')
   $('auth-title').textContent = m.title;
   $('auth-text').textContent = mode === 'register' && profile
     ? `Merhaba ${profile.oldName}! Su kayıtların ve rozetlerin bu hesaba bağlanacak.`
-    : mode === 'register' && code ? 'Arkadaşın seni GluBlu’daki odasına davet etti. Katılmak için hesap oluştur. Ücretsiz, e‑posta istemiyoruz.' : m.text;
+    : mode === 'register' && history.state?.auth ? 'Hesabın açılınca doğrudan odaya girersin. Ücretsiz, e‑posta istemiyoruz.'
+    : mode === 'login' && history.state?.auth ? 'Giriş yapınca doğrudan odaya girersin.' : m.text;
   $('auth-submit').textContent = m.submit;
   $('auth-other').textContent = m.other;
   $('auth-pass-label').textContent = mode === 'reset' ? 'Yeni şifre' : 'Şifre';
@@ -395,7 +403,7 @@ function showAuth(mode = localStorage.getItem('su_user') ? 'login' : 'register')
   $('auth-pass').minLength = mode === 'login' ? 0 : 8;
   $('auth-pass').autocomplete = mode === 'login' ? 'current-password' : 'new-password';
   if (!$('auth-user').value) $('auth-user').value = localStorage.getItem('su_user') || '';
-  history.replaceState(null, ''); // giriş yapınca Bugün açılsın
+  if (!history.state?.auth) history.replaceState(null, ''); // giriş yapınca Bugün açılsın
   show('auth');
 }
 $('auth-other').onclick = () => showAuth(AUTH[authMode].to);
@@ -412,10 +420,15 @@ $('auth-form').onsubmit = async (e) => {
       : await renew(mode, { ...user, p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone });
     $('auth-form').reset();
     askWater = mode === 'register';
-    if (recovery) showRecovery(recovery); // önce kod: sonraki istek başarısız olsa da görünsün
-    else if (mode !== 'login') toast(NO_CODE);
+    if (!recovery && mode !== 'login') toast(NO_CODE);
+    else if (!code) welcome(); // önce kod: sonraki istek başarısız olsa da görünsün. Davette odaya girince (route)
+    if (history.state?.auth) { // Katıl'dan geldi. Form geçmişte kalmasın, geri tuşu odadan ona dönmesin
+      joining = code;
+      popping = true;
+      history.back();
+      while (popping) await new Promise((done) => addEventListener('popstate', done, { once: true }));
+    }
     await boot();
-    offerWater();
   } catch (err) {
     toast(err.message);
   }
@@ -432,6 +445,14 @@ function showRecovery(recovery) {
   $('recovery').textContent = recovery;
   openSheet('recovery-dialog');
 }
+$('recovery-form').onsubmit = () => localStorage.removeItem('su_recovery');
+
+// Giriş bitince: kaydedilmemiş kurtarma kodu (sayfa yenilense de, odaya girilemese de), sonra kilo sorusu
+function welcome() {
+  const [owner, recovery] = localStorage.getItem('su_recovery')?.split(' ') ?? [];
+  if (owner === token && !$('recovery-dialog').open) showRecovery(recovery);
+  else offerWater();
+}
 $('recovery-copy').onclick = async () => {
   try {
     await navigator.clipboard.writeText($('recovery').textContent);
@@ -443,7 +464,7 @@ $('recovery-copy').onclick = async () => {
 
 // ---------- Oda ----------
 
-function route() {
+async function route() {
   const old = channel;
   channel = state = null; // önce boşalt: eski kanalın kapanış mesajı bağlantı koptu sanılmasın
   if (old) db.removeChannel(old);
@@ -457,10 +478,18 @@ function route() {
   if (code) history.replaceState(history.state, '', '#/room/' + code); // eski kişisel linkteki kimliği adresten siler
   applyTheme(); // oda değişti: kendi teması varsa o
   loadSeq++;
+  const auto = profile && joining === code ? code : null;
+  joining = auto;
+  joinError = '';
+  if (visiting()) {
+    show('message', 'Yükleniyor…');
+    return load();
+  }
   if (!profile?.username) return isNew() ? showIntro() : showAuth($('auth').hidden ? undefined : authMode);
   renderProfile();
   if (!code) {
     showEntry();
+    welcome();
     fetchProfile().then(() => {
       if (code) return;
       if (!profile) return sessionEnded();
@@ -470,7 +499,7 @@ function route() {
     return;
   }
 
-  show('message', 'Yükleniyor…');
+  if (!auto) show('message', 'Yükleniyor…');
   // Kanal yalnızca "bir şey değişti" der. Veri hep get_room'dan gelir, sahte mesajla değiştirilemez.
   const ch = channel = db.channel('room:' + code)
     .on('broadcast', { event: 'changed' }, onChanged)
@@ -480,7 +509,8 @@ function route() {
       showConnection();
       if (live) load();
     });
-  load();
+  await (auto ? join('Hesabın hazır ama odaya giremedin.') : load());
+  welcome();
 }
 
 let live = true, stale = false; // stale: son yenileme başarısız, ekrandaki bilgi eski olabilir
@@ -507,7 +537,7 @@ async function fetchProfile() {
 // Aynı anda tek istek gider. O sırada yeniden istenirse bitince bir kez daha yüklenir.
 let loading = null;
 function load() {
-  if (!code || !profile?.username) return;
+  if (!code || (!profile?.username && !visiting())) return;
   if (loading?.seq === loadSeq) loading.again = true;
   else {
     const mine = loading = { seq: loadSeq };
@@ -542,14 +572,13 @@ async function loadRoom(seq) {
   const before = state;
   state = data;
   if (!data.me) {
-    if (!before || before.me) {
+    if (profile && (!before || before.me)) {
       await fetchProfile().catch(() => {}); // başka cihazda şifre değiştiyse oturum kapanmıştır
       if (seq !== loadSeq) return;
-      if (!profile) sessionEnded();
-      else if (before?.me) leave('Artık bu odada değilsin.'); // kurucu çıkardı ya da başka cihazdan ayrıldı
-      else showEntry();
+      if (!profile) return sessionEnded();
+      if (before?.me) return leave('Artık bu odada değilsin.'); // kurucu çıkardı ya da başka cihazdan ayrıldı
     }
-    return;
+    return before ? renderInvite() : showInvite();
   }
   localStorage.setItem('su_last_room', code);
   render();
@@ -1201,7 +1230,7 @@ onSave($('water-form'), async () => {
 // Yeni hesapta bir kez sorulur: kurtarma kodu kaydedilip hesap yüklenince
 let askWater = false;
 function offerWater() {
-  if (!askWater || !profile?.username || $('recovery-dialog').open) return;
+  if (!askWater || !profile?.username || $('recovery-dialog').open || (code && !state?.me)) return; // davette önce oda
   askWater = false;
   openWater();
 }
@@ -1459,16 +1488,88 @@ function loadRooms() {
   }
 }
 
+// ---------- Davet: katılmadan önce odanın kendisi görünür ----------
+
+let joining = null; // katılma süren oda
+let joinError = '';
+// Davet linkini açan hesapsız kişi. Son odası burasıysa üyedir, oturumu kapanmıştır: giriş ekranını görür.
+const visiting = () => profile === null && Boolean(code) && localStorage.getItem('su_last_room') !== code;
+
+function waitingTitle(names) { return names.length ? `${new Intl.ListFormat('tr').format(names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} kişi daha`] : names)} seni bekliyor` : 'Bu oda seni bekliyor'; }
+
+function renderInvite() {
+  const { members } = state, dow = new Date().getDay(), full = members.length >= 20, line = $('invite-stage').firstElementChild;
+  const title = full ? 'Bu oda dolu' : waitingTitle(members.map((m) => m.name));
+  if ($('invite-title').textContent !== title) $('invite-title').textContent = title;
+  $('invite-room').textContent = state.name ?? '';
+  $('invite-text').textContent = joinError || (full ? 'Bir odada en fazla 20 kişi olur. Yer açılınca katılabilirsin.'
+    : members.length ? 'Birlikte su içelim. Katıl, hayvanın yanlarına gelsin.' : 'Katıl, ilk bardağı sen iç.');
+  $('invite-brand').hidden = $('invite-login').hidden = Boolean(profile);
+  $('invite-join').hidden = full;
+  $('invite-join').disabled = Boolean(joining);
+  line.dataset.n = Math.min(3, members.length);
+  showAnimal($('invite-me').firstElementChild, dow, 0);
+  line.replaceChildren($('invite-me'), ...members.map((m) => {
+    const li = line.querySelector(`[data-id="${m.id}"]`) ?? $('invite-friend').content.firstElementChild.cloneNode(true);
+    li.dataset.id = m.id;
+    li.dataset.color = m.color;
+    li.querySelector('[data-name]').textContent = m.name;
+    li.querySelector('[data-percent]').textContent = `, %${percent(m)} dolu`;
+    showAnimal(li.querySelector('[data-animal]'), dow, percent(m));
+    return li;
+  }));
+}
+function showInvite() {
+  renderInvite();
+  if (profile) showTab();
+  else if (history.state?.auth) showAuth(authMode); // formda yenilendi ya da ileri gidildi
+  else show('invite');
+  $(history.state?.auth ? 'auth-title' : 'invite-title').focus();
+}
+function askAccount(mode) {
+  history.pushState({ auth: true }, '');
+  showAuth(mode);
+  scrollTo(0, 0);
+  $('auth-title').focus();
+}
+$('invite-login').onclick = () => askAccount('login');
+$('invite-join').onclick = () => {
+  if (!profile) return askAccount();
+  $('toast').classList.remove('on'); // önceki denemenin hatası odada görünmesin
+  join('Odaya giremedin.');
+};
+
+async function join(failed) {
+  const room = joining = code, last = localStorage.getItem('su_last_room');
+  $('invite-join').disabled = true;
+  localStorage.setItem('su_last_room', room); // uygulama şimdi kapanırsa yine bu oda açılsın
+  let error;
+  try {
+    await save('join_room', { p_code: room });
+  } catch (e) {
+    error = e;
+    if (!e.lost && last) localStorage.setItem('su_last_room', last);
+    else if (!e.lost) localStorage.removeItem('su_last_room');
+  }
+  if (room !== code) return; // bu sırada başka davet açıldı
+  joining = null;
+  joinError = error ? `${failed} ${error.message}` : '';
+  await load(); // cevabı kaybolan istek odaya sokmuş olabilir
+  if (room !== code) return;
+  if (state?.me) {
+    scrollTo(0, 0);
+    $('my-head').focus();
+  }
+  welcome();
+  if (joinError && !state?.me) toast(joinError); // welcome'dan sonra: kod penceresinin altında kalmasın
+}
+
 function showEntry() {
-  $('entry-title').textContent = code ? (state?.name ? `Odaya katıl: ${state.name}` : 'Odaya katıl') : `Merhaba ${profile.username}`;
-  const names = state?.members.map((m) => m.name).join(', ');
-  $('entry-text').textContent = code ? (names ? `Odadakiler: ${names}` : 'Bu odada şu an kimse yok.')
-    : profile.rooms.length ? 'Odalarından birine gir ya da yeni bir oda kur.'
+  $('entry-title').textContent = `Merhaba ${profile.username}`;
+  $('entry-text').textContent = profile.rooms.length ? 'Odalarından birine gir ya da yeni bir oda kur.'
     : 'Bir oda kur, linkini arkadaşına gönder. Kimin ne kadar su içtiğini anında görün. Tek başına da kullanabilirsin.';
-  $('entry-submit').textContent = code ? 'Katıl' : 'Yeni oda kur';
-  $('rooms').hidden = $('link-form').hidden = Boolean(code);
   $('rooms').replaceChildren(...profile.rooms.map(roomCard));
-  if (!code) loadRooms();
+  loadRooms();
   showTab();
 }
 
@@ -1482,7 +1583,7 @@ async function createRoom(button) {
   }
   button.disabled = false;
 }
-$('entry-submit').onclick = () => (code ? act($('entry-submit'), 'join_room', {}) : createRoom($('entry-submit')));
+$('entry-submit').onclick = () => createRoom($('entry-submit'));
 $('new-room').onclick = () => createRoom($('new-room'));
 
 // ---------- Hatırlatma ----------
