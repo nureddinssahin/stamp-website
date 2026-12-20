@@ -1,7 +1,8 @@
 'use strict';
 // Widget çizimleri. Widget bunu animals.js'ten sonra JavaScriptCore'da çalıştırır (belge ve ağ yok), çıkan SVG'yi Cizer.swift boyar.
 // Yalnızca Cizer.swift'in bildiği parçalar: g, path (yay yok), ellipse, circle, rect, text, clipPath ve biçim nitelikleri (class yok).
-// ciz(stil 'ada'|'selfi', boy 's'|'m'|'l', { ml, goal, color, d, t, dark, mono, word, fr: [{ n, p, c }] })
+// ciz(stil 'ada'|'selfi', boy 's'|'m'|'l', { ml, goal, color, d, t, dark, mono, word, o, fr: [{ n, p, c }] })
+// o: odanın teması ('' telefona göre), renk odadan gelir ve saatle değişmez. o yoksa renk saate göre.
 const ciz = (() => {
   const COL = { mavi: '#6ea8f5', pembe: '#ff8fa8', yesil: '#86c46c', mor: '#8f86f5', turuncu: '#ff9a62', turkuaz: '#45bfb8' };
   const SIZE = { s: [170, 170], m: [364, 170], l: [364, 382] };
@@ -16,6 +17,22 @@ const ciz = (() => {
   const short = (n, max, keep) => (n.length > max ? n.slice(0, keep) + '…' : n);
   const arc = 'stroke-linecap="round" stroke-linejoin="round"';
   const wrap = (z, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIZE[z].join(' ')}">${body}</svg>`;
+
+  // Oda temaları: [zemin, deniz, yazı]. Zeminler uygulamadakinden bir ton dolgun, hayvanlar ana ekranda seçilsin.
+  const ODA = {
+    sari: ['#ffe08a', '#ffc94f', '#3b2d52'], turuncu: ['#ffc79f', '#ffac78', '#47264a'], mavi: ['#b5d9fd', '#8cc1f7', '#26305c'], beyaz: ['#f5f5f9', '#dcdae8', '#33294f'],
+    koyu: ['#2b2747', '#1d1a33', '#efe6ff'], kalpli: ['#ffbccd', '#ff97b0', '#5a1538'], cicekli: ['#c9e8b4', '#9fd184', '#1f4a2c'], yildizli: ['#242760', '#171a45', '#ffe7a0'],
+    deniz: ['#a5e2e8', '#63c5d0', '#0d4250'],
+  };
+  const gece = (o) => o === 'koyu' || o === 'yildizli';
+  // Süslü temaların küçük desenleri: [x (genişliğin payı), y, ölçek]
+  const SUS = {
+    kalpli: (k) => `<path transform="scale(${k} ${k})" fill="#ffffff" d="M0 9C-13-1-10-11-4-11-1-11 0-8 0-7 0-8 1-11 4-11 10-11 13-1 0 9Z"/>`,
+    cicekli: (k) => `<g transform="scale(${k * 0.8} ${k * 0.8})">${[0, 60, 120, 180, 240, 300].map((r) => `<ellipse transform="rotate(${r})" cx="0" cy="-9" rx="5.5" ry="8.5" fill="#ffffff"/>`).join('')}<circle cx="0" cy="0" r="5.5" fill="#ffc53d"/></g>`,
+    yildizli: (k) => `<path transform="scale(${k * 1.5} ${k * 1.5})" fill="#ffe7a0" d="M0-5Q.8-.8 5 0 .8.8 0 5-.8.8-5 0-.8-.8 0-5Z"/>`,
+    deniz: (k) => `<circle cx="0" cy="0" r="${k * 7}" fill="#ffffff" opacity=".55"/>`,
+  };
+  const sus = (o, w, n = 3) => (SUS[o] ? [[0.55, 23, 1], [0.64, 60, 0.7], [0.44, 66, 0.6]].slice(0, n).map(([x, y, k]) => `<g transform="translate(${x * w} ${y})">${SUS[o](k)}</g>`).join('') : '');
 
   // ---------- Rakam Adası ----------
 
@@ -35,9 +52,9 @@ const ciz = (() => {
   };
   const wave = (w, h, v) => `M0 ${v}C${w * 0.25} ${v - 4} ${w * 0.35} ${v - 3} ${w * 0.5} ${v}S${w * 0.8} ${v + 4} ${w} ${v}V${h}H0Z`;
 
-  function ada(z, { ml = 0, goal = 1, color = 'mavi', d, t, dark, mono, word, fr = [] }) {
+  function ada(z, { ml = 0, goal = 1, color = 'mavi', d, t, dark, mono, word, o, fr = [] }) {
     const g = G[z], [w, h] = SIZE[z], { X, k } = g, full = !word && ml >= goal, p = word ? 0.35 : Math.min(ml / goal, 1);
-    const [bg, sea, tx] = mono ? ['', '#33333e', '#ffffff'] : ADA[t][dark ? 1 : 0], eye = '#241f3d';
+    const [bg, sea, tx] = mono ? ['', '#33333e', '#ffffff'] : ODA[o] ?? ADA[t][dark ? 1 : 0], eye = '#241f3d';
     const mood = (q) => (t === 'gece' ? 'z' : q.p >= 100 ? 'h' : q.p >= 35 || (t === 'sabah' && q.me) ? 'a' : 'z');
 
     // Küçük boy çizim: uygulamanın gövdesi, sade ve iri yüz. (x, y): gövdede (FX, at) noktasının düştüğü yer
@@ -117,7 +134,7 @@ const ciz = (() => {
     if (line) front += label(X + 1, z === 'l' ? h - 26 : h - 17, (g.nm ?? 11) + 2, line, 'start');
 
     const number = (fill) => text(X, by, S, txt, { fill, ls: -0.03 * S });
-    const stars = t === 'gece' ? [[0.2, 0.16, 1.3], [0.47, 0.1, 1], [0.66, 0.27, 1.3], [0.08, 0.34, 1]]
+    const stars = !mono && o ? sus(o, w) : t === 'gece' ? [[0.2, 0.16, 1.3], [0.47, 0.1, 1], [0.66, 0.27, 1.3], [0.08, 0.34, 1]]
       .map(([x, y, r]) => `<circle fill="${tx}" opacity=".6" cx="${x * w}" cy="${y * h}" r="${r}"/>`).join('') : '';
     const [px, py, pr] = g.pl, a = pr * 0.36;
     return { plus: word ? null : g.pl, svg: wrap(z, (bg && `<rect width="${w}" height="${h}" fill="${bg}"/>`)
@@ -185,8 +202,8 @@ const ciz = (() => {
   const PLUS = { s: [139, 31, 18, 15], m: [327, 36, 21, 17], l: [321, 43, 23, 19] };
   const base = (top, line, size) => top + line / 2 + size * 0.329; // satır kutusunda yazının oturduğu çizgi (Nunito 1.011/-.353)
 
-  function selfi(z, { ml = 0, goal = 1, color = 'mavi', d, t, dark, mono, word, fr = [] }) {
-    const [w, h] = SIZE[z], [bg, tx] = mono ? ['#1d1d24', '#ffffff'] : SELFI[t][dark ? 1 : 0], face = '#2b2740';
+  function selfi(z, { ml = 0, goal = 1, color = 'mavi', d, t, dark, mono, word, o, fr = [] }) {
+    const [w, h] = SIZE[z], [bg, tx] = mono ? ['#1d1d24', '#ffffff'] : ODA[o] ? [ODA[o][0], ODA[o][2]] : SELFI[t][dark ? 1 : 0], face = '#2b2740';
     const g = z === 's' ? [] : fr.slice(0, z === 'm' ? 3 : 5), me = { p: word ? 0 : (ml / goal) * 100, c: color, me: true };
 
     // Çizimi (cx, cy) noktası (px, py)'ye gelecek şekilde koyar; r: eğim. Su eğilmez, hep yatay durur. lo/hi: suyun 0 ve %100 çizgileri
@@ -229,9 +246,10 @@ const ciz = (() => {
       });
     }
 
-    const u = w / 170, [sx, sy, sr] = SUN[t];
+    const u = w / 170, [sx, sy, sr] = SUN[o ? 'ogle' : t];
     const sky = mono ? '' : `<rect width="${w}" height="${h}" fill="${bg}"/><circle fill="${mix(tx, bg, 0.07)}" cx="${sx * w}" cy="${sy * h}" r="${sr * w}"/>`
-      + (t === 'gece' ? [[24, 84], [148, 66], [112, 62], [40, 128], [158, 118]]
+      + (o && z !== 's' && t !== 'hedef' ? sus(o, w, 2) : '') // küçük boyda ve solda yazının üstüne gelirdi
+      + (t === 'gece' && !o ? [[24, 84], [148, 66], [112, 62], [40, 128], [158, 118]]
         .map(([X, Y], i) => `<circle fill="${tx}" opacity=".55" cx="${X * u}" cy="${(Y * h) / 170}" r="${(i % 2 ? 1.3 : 2) * Math.sqrt(u)}"/>`).join('') : '')
       + (t === 'hedef' ? DROPS[z].map(([X, Y, R], i) => `<path transform="translate(${X * u} ${(Y * h) / 170}) rotate(${R}) scale(${(0.7 + (i % 3) * 0.15) * Math.sqrt(u)})" fill="${['#ffcc3e', '#8fd0ff', '#ff9ec0'][i % 3]}" d="M0-9C4-3 6 0 6 4C6 7.3 3.3 10 0 10C-3.3 10-6 7.3-6 4C-6 0-4-3 0-9Z"/>`).join('') : '');
     const [left, top, big, bigLine, small, smallLine, max, wordSize] = TX[z], size = word ? wordSize : ml > 9999 ? big * 0.84 : big, txt = word ?? num(ml), by = base(top, bigLine, size);
@@ -244,5 +262,11 @@ const ciz = (() => {
       + (word ? '' : `<circle fill="${mono ? tx : mix(tx, bg, 0.2)}"${mono ? ' opacity=".2"' : ''} cx="${px}" cy="${py}" r="${pr}"/><path fill="none" stroke="${tx}" stroke-width="2.6" ${arc} d="M${px - pw / 2 + 1.3} ${py}h${pw - 2.6}M${px} ${py - pw / 2 + 1.3}v${pw - 2.6}"/>`)) };
   }
 
-  return (stil, z, hal) => JSON.stringify((stil === 'ada' ? ada : selfi)(z, hal));
+  return (stil, z, hal) => {
+    if (hal.o != null) { // bilinmeyen tema (yeni sürümün bıraktığı) da telefona göre
+      const o = ODA[hal.o] ? hal.o : hal.dark ? 'koyu' : 'sari';
+      hal = { ...hal, o, dark: gece(o) };
+    }
+    return JSON.stringify((stil === 'ada' ? ada : selfi)(z, hal));
+  };
 })();

@@ -8,30 +8,60 @@ struct Kare: TimelineEntry {
     let bardak: Int
 }
 
-struct Saglayici: TimelineProvider {
+struct Kareler {
     /// Widget galerisindeki örnek
     static let ornek = Oda(me: "0", today: nil, members: [
         Uye(id: "0", goal: 2500, total: 1300, color: "mavi"), Uye(id: "1", name: "Elif", goal: 100, total: 62, color: "pembe"),
         Uye(id: "2", name: "Deniz", goal: 100, total: 100, color: "turuncu"), Uye(id: "3", name: "Kaan", goal: 100, total: 0, color: "yesil"),
     ])
 
+    var saateGore = false
+
     private func kare(_ oda: Oda?, _ an: Date = .now) -> Kare {
-        Kare(date: an, hal: Veri.hal(oda, an, .autoupdatingCurrent), bardak: Veri.oturum?.cup ?? 200)
+        let oturum = Veri.oturum
+        return Kare(date: an, hal: Veri.hal(oda, an, .autoupdatingCurrent, tema: saateGore ? nil : oturum?.tema ?? ""), bardak: oturum?.cup ?? 200)
     }
 
-    func placeholder(in context: Context) -> Kare { kare(Self.ornek) }
+    var yer: Kare { kare(Self.ornek) }
 
-    func getSnapshot(in context: Context, completion: @escaping (Kare) -> Void) {
-        completion(kare(Veri.oturum.flatMap(Veri.oda) ?? (context.isPreview ? Self.ornek : nil)))
-    }
+    func anlik(_ galeri: Bool) -> Kare { kare(Veri.oturum.flatMap(Veri.oda) ?? (galeri ? Self.ornek : nil)) }
 
-    func getTimeline(in context: Context, completion: @escaping (Timeline<Kare>) -> Void) {
-        Task {
-            let oda = await Veri.yenile()
-            let kareler = Veri.anlar(.now, .autoupdatingCurrent).map { kare(oda, $0) }
-            completion(Timeline(entries: kareler, policy: .after(.now + 30 * 60))) // iPhone bunu geciktirebilir
-        }
+    func sira() async -> Timeline<Kare> {
+        let oda = await Veri.yenile()
+        return Timeline(entries: Veri.anlar(.now, .autoupdatingCurrent).map { kare(oda, $0) }, policy: .after(.now + 30 * 60)) // iPhone bunu geciktirebilir
     }
+}
+
+/// iOS 16: widget ayarı yok, renk hep odadan
+struct Saglayici: TimelineProvider {
+    func placeholder(in context: Context) -> Kare { Kareler().yer }
+    func getSnapshot(in context: Context, completion: @escaping (Kare) -> Void) { completion(Kareler().anlik(context.isPreview)) }
+    func getTimeline(in context: Context, completion: @escaping (Timeline<Kare>) -> Void) { Task { completion(await Kareler().sira()) } }
+}
+
+@available(iOS 17, *)
+enum Renk: String, AppEnum {
+    case oda, saat
+
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Renk"
+    static let caseDisplayRepresentations: [Renk: DisplayRepresentation] = [.oda: "Odamın rengi", .saat: "Saate göre değişsin"]
+}
+
+/// Widget'a basılı tutup "Widget'ı Düzenle" deyince çıkan ayar
+@available(iOS 17, *)
+struct RenkSecimi: WidgetConfigurationIntent {
+    static let title: LocalizedStringResource = "Widget rengi"
+
+    @Parameter(title: "Renk", default: .oda) var renk: Renk
+}
+
+@available(iOS 17, *)
+struct SecimliSaglayici: AppIntentTimelineProvider {
+    private func kareler(_ secim: RenkSecimi) -> Kareler { Kareler(saateGore: secim.renk == .saat) }
+
+    func placeholder(in context: Context) -> Kare { Kareler().yer }
+    func snapshot(for secim: RenkSecimi, in context: Context) async -> Kare { kareler(secim).anlik(context.isPreview) }
+    func timeline(for secim: RenkSecimi, in context: Context) async -> Timeline<Kare> { await kareler(secim).sira() }
 }
 
 @available(iOS 17, *)
@@ -112,26 +142,55 @@ private struct Zemin: ViewModifier {
     }
 }
 
-private func yapilandir(_ stil: String, _ ad: String, _ aciklama: String) -> some WidgetConfiguration {
-    StaticConfiguration(kind: stil, provider: Saglayici()) { Gorunum(stil: stil, kare: $0) }
-        .configurationDisplayName(ad)
-        .description(aciklama)
-        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
-        .contentMarginsDisabled()
+private struct Tanim {
+    let stil, ad, aciklama: String
+
+    static let ada = Tanim(stil: "ada", ad: "Rakam Adası", aciklama: "Hayvanın içtiğin suyun üstünde oturur. İçtikçe deniz yükselir.")
+    static let selfi = Tanim(stil: "selfi", ad: "Oda Selfisi", aciklama: "Sen ve oda arkadaşların aynı karede.")
+
+    func bicim(_ yapi: some WidgetConfiguration) -> some WidgetConfiguration {
+        yapi.configurationDisplayName(ad)
+            .description(aciklama)
+            .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+            .contentMarginsDisabled()
+    }
+
+    /// Ayarlı ve ayarsız widget'ın adı (kind) aynı: 1.1'de eklenmiş olan yerinde kalsın
+    var ayarsiz: some WidgetConfiguration { bicim(StaticConfiguration(kind: stil, provider: Saglayici()) { Gorunum(stil: stil, kare: $0) }) }
+
+    @available(iOS 17, *)
+    var ayarli: some WidgetConfiguration {
+        bicim(AppIntentConfiguration(kind: stil, intent: RenkSecimi.self, provider: SecimliSaglayici()) { Gorunum(stil: stil, kare: $0) })
+    }
 }
 
-struct RakamAdasi: Widget {
-    var body: some WidgetConfiguration { yapilandir("ada", "Rakam Adası", "Hayvanın içtiğin suyun üstünde oturur. İçtikçe deniz yükselir.") }
+struct EskiRakamAdasi: Widget { var body: some WidgetConfiguration { Tanim.ada.ayarsiz } }
+struct EskiOdaSelfisi: Widget { var body: some WidgetConfiguration { Tanim.selfi.ayarsiz } }
+
+@available(iOS 17, *)
+struct RakamAdasi: Widget { var body: some WidgetConfiguration { Tanim.ada.ayarli } }
+@available(iOS 17, *)
+struct OdaSelfisi: Widget { var body: some WidgetConfiguration { Tanim.selfi.ayarli } }
+
+struct EskiWidgetlar: WidgetBundle {
+    var body: some Widget {
+        EskiRakamAdasi()
+        EskiOdaSelfisi()
+    }
 }
 
-struct OdaSelfisi: Widget {
-    var body: some WidgetConfiguration { yapilandir("selfi", "Oda Selfisi", "Sen ve oda arkadaşların aynı karede.") }
-}
-
-@main
-struct GluBluWidgetlari: WidgetBundle {
+@available(iOS 17, *)
+struct Widgetlar: WidgetBundle {
     var body: some Widget {
         RakamAdasi()
         OdaSelfisi()
+    }
+}
+
+/// WidgetBundle içinde "yoksa" yazılamıyor, seçim burada
+@main
+struct Baslangic {
+    @MainActor static func main() {
+        if #available(iOS 17, *) { Widgetlar.main() } else { EskiWidgetlar.main() }
     }
 }

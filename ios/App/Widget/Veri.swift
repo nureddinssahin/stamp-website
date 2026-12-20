@@ -5,6 +5,7 @@ import Foundation
 struct Oturum: Codable, Equatable {
     var url, key, token, code: String
     var cup: Int // artının ekleyeceği ml
+    var tema: String? // odanın teması, boş: telefona göre. 1.1'den kalan dosyada yok
 }
 
 struct Uye: Codable {
@@ -92,10 +93,12 @@ enum Veri {
     }
 
     /// cizim.js'teki ciz() için
-    static func hal(_ oda: Oda?, _ an: Date, _ takvim: Calendar) -> [String: Any] {
+    /// tema: oda teması, nil ise renk saate göre
+    static func hal(_ oda: Oda?, _ an: Date, _ takvim: Calendar, tema: String? = nil) -> [String: Any] {
         let p = takvim.dateComponents([.year, .month, .day, .hour, .weekday], from: an)
         let gun = String(format: "%04d-%02d-%02d", p.year!, p.month!, p.day!), vakit = vakit(p.hour!)
         var hal: [String: Any] = ["d": p.weekday! - 1, "t": vakit]
+        hal["o"] = tema
         guard let oda, let ben = oda.members.first(where: { $0.id == oda.me }) else {
             hal["word"] = "Merhaba!"
             return hal

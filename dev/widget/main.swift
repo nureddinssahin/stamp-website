@@ -24,6 +24,10 @@ dolu.members[0].total = 2500
 sart(Veri.hal(dolu, an(19, 14), takvim)["t"] as? String == "hedef" && Veri.hal(dolu, an(19, 23), takvim)["t"] as? String == "gece", "hedef hali")
 sart(Veri.hal(nil, an(19, 14), takvim)["word"] as? String == "Merhaba!", "oturumsuz hal")
 
+sart(ogle["o"] == nil && Veri.hal(oda, an(19, 14), takvim, tema: "deniz")["o"] as? String == "deniz", "oda teması")
+let eskiDosya = try JSONDecoder().decode(Oturum.self, from: Data(#"{"url":"u","key":"k","token":"t","code":"c","cup":200}"#.utf8))
+sart(eskiDosya.tema == nil, "1.1'den kalan oturum")
+
 guard let cizer = Cizer({ $0 == "animals.js" ? kok.appendingPathComponent($0) : kok.appendingPathComponent("ios/App/Widget/" + $0) }) else {
     print("::error::Widget çizimi yüklenemedi"); exit(1)
 }
