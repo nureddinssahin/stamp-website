@@ -46,7 +46,16 @@ drop trigger if exists stat_nudge on public.nudges;
 create trigger stat_nudge after insert on public.nudges for each row when (not new.goal) execute function public.on_stat('durtme');
 drop trigger if exists stat_worked on public.nudge_drinks;
 create trigger stat_worked after insert on public.nudge_drinks for each row execute function public.on_stat('durtme_ise');
---MOLA--
+
+-- Birlikte su molası (017): yarım kalanlar iki gün sonra silinir. Engellenenin daveti kimseye ulaşmadığı için sayılmaz.
+drop trigger if exists stat_break on public.breaks;
+create trigger stat_break after insert on public.breaks for each row when (new.declined_at is null) execute function public.on_stat('mola');
+drop trigger if exists stat_break_yes on public.breaks;
+create trigger stat_break_yes after update on public.breaks for each row
+  when (old.accepted_at is null and new.accepted_at is not null) execute function public.on_stat('mola_kabul');
+drop trigger if exists stat_break_done on public.breaks;
+create trigger stat_break_done after update on public.breaks for each row
+  when (old.done_at is null and new.done_at is not null) execute function public.on_stat('mola_tamam');
 
 -- Panel: yalnızca toplamlar döner. Yetkisi olmayana null.
 -- Aktif: o gün su ekleyen. Dönüş: kayıttan n gün sonra ya da daha geç su ekleyen; yalnızca üstünden n gün geçmiş hesaplar sayılır.

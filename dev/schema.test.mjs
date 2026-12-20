@@ -90,9 +90,10 @@ test('taşıma: ikinci cihazdaki eski kayıt girişte aynı hesaba katılır', a
 test('009 yayındaki veriye dokunmaz, yenilenmemiş sayfa çalışmaya devam eder', async () => {
   const { a, b, code: c, room: before, profile: old } = live;
   assert.deepEqual([before.days[0].gold, before.members.map((m) => m.total)], [true, [300, 0]]);
-  const { name, undo, blocked, mine, gold, ...after } = await room(c, a);
+  const { name, undo, blocked, mine, gold, breaks, ...after } = await room(c, a);
   assert.deepEqual([name, undo, blocked], [null, after.today, []]);
   assert.deepEqual([mine.map((d) => d.ml), gold], [[300], false]);
+  assert.deepEqual(breaks, []);
   // 010 yalnızca boş 'mix' ve 'kind', 015 'asleep', 019 'nap' ekler
   before.nudges = before.nudge ? [before.nudge] : [];
   for (const m of before.members) Object.assign(m, { mix: null, asleep: false, nap: false });
@@ -969,6 +970,209 @@ test('019: 24 saattir su eklemeyen battaniyeye sarılır, altın kuralı değiş
   assert.deepEqual(await naps(), ['battaniye3']);
 });
 
+// ---------- 017: birlikte su molası ----------
+
+const breaks = async (c, t) => (await room(c, t)).breaks;
+const inviteBreak = async (c, t, to) => rpc('invite_break', { p_code: c, p_token: t, p_to: (await room(c, to)).me });
+const answer = (c, t, p_break, p_yes) => rpc('answer_break', { p_code: c, p_token: t, p_break, p_yes });
+const undoDrink = (c, t) => rpc('undo_water', { p_code: c, p_token: t });
+const later = (minutes) => root(`update breaks set created_at = created_at - interval '${minutes} minutes', expires_at = expires_at - interval '${minutes} minutes',
+  accepted_at = accepted_at - interval '${minutes} minutes', done_at = done_at - interval '${minutes} minutes'`);
+
+test('mola: davet, kabul, ikisi de içince tamam; yalnızca ikisi görür, sayaç artar', async () => {
+  const [a, b, x] = [await user('molaA1'), await user('molaB1'), await user('molaX1')], c = await roomOf(a, b, x);
+  assert.deepEqual(await breaks(c, a), []);
+  await drink(c, a, 100); // davetten önceki su sayılmaz
+  await inviteBreak(c, a, b);
+  await inviteBreak(c, a, b); // çift dokunuş
+  let [mine] = await breaks(c, a), [theirs, ...rest] = await breaks(c, b);
+  const bId = (await room(c, b)).me, aId = (await room(c, a)).me;
+  assert.deepEqual([mine, rest], [{ id: mine.id, with: bId, mine: true, accepted: false, me: false, friend: false, n: null }, []]);
+  assert.deepEqual(theirs, { ...mine, with: aId, mine: false });
+  assert.deepEqual([await breaks(c, x), await breaks(c, crypto.randomUUID())], [[], []]);
+  await answer(c, x, mine.id, true); // başkası ve çağıranın kendisi kabul edemez
+  await answer(c, a, mine.id, true);
+  assert.equal((await breaks(c, a))[0].accepted, false);
+  await answer(c, b, mine.id, true);
+  const accepted = (await owner(`select accepted_at::text as at from breaks where id = ${mine.id}`))[0].at;
+  await answer(c, b, mine.id, true);
+  await answer(c, b, mine.id, false); // kabulden sonra geri dönmez
+  assert.equal((await owner(`select accepted_at::text as at from breaks where id = ${mine.id}`))[0].at, accepted);
+  await rpc('add_water', { p_code: c, p_token: b, p_ml: 200, p_yesterday: true }); // düne eklenen sayılmaz
+  await drink(c, x);
+  assert.deepEqual((await breaks(c, b)).map((m) => [m.accepted, m.me, m.friend]), [[true, false, false]]);
+  await drink(c, b, 200);
+  assert.deepEqual((await breaks(c, a)).map((m) => [m.me, m.friend, m.n]), [[false, true, null]]);
+  await drink(c, a, 200);
+  assert.deepEqual([(await breaks(c, a))[0].n, (await breaks(c, b))[0].n, await breaks(c, x)], [1, 1, []]);
+  await undoDrink(c, a); await drink(c, a); // biten mola geri alınmaz, ikinci kez sayılmaz
+  assert.deepEqual((await breaks(c, a)).map((m) => m.n), [1]);
+  // Karşı yönden ikinci mola: bekleme yalnızca çağırana
+  await assert.rejects(inviteBreak(c, a, b), /break_wait/);
+  await inviteBreak(c, b, a); await drink(c, a); await drink(c, b);
+  assert.deepEqual((await breaks(c, a)).map((m) => m.n), [1, 2]);
+  await later(12 * 60 + 1);
+  assert.deepEqual(await breaks(c, a), []);
+});
+
+test('mola: kabul etmeden içen katılmış sayılır, geri alınan su sayılmaz', async () => {
+  const a = await user('molaA2'), b = await user('molaB2'), c = await roomOf(a, b);
+  await inviteBreak(c, a, b);
+  await later(25);
+  await drink(c, b);
+  assert.deepEqual((await owner('select accepted_at is not null as yes, done_at from breaks order by id desc limit 1'))[0], { yes: true, done_at: null });
+  await undoDrink(c, b);
+  await later(20); // içince yarım saat baştan başladı
+  await drink(c, a);
+  assert.deepEqual((await breaks(c, a)).map((m) => [m.accepted, m.me, m.friend, m.n]), [[true, true, false, null]]);
+  await undoDrink(c, a); await drink(c, b);
+  assert.equal((await breaks(c, a))[0].n, null);
+  await drink(c, b); await undoDrink(c, b); // ilk bardak duruyor
+  await drink(c, a);
+  assert.equal((await breaks(c, a))[0].n, 1);
+});
+
+test('mola: süre dolunca sessizce kaybolur, saatte bir aynı kişi çağrılır', async () => {
+  const a = await user('molaA3'), b = await user('molaB3'), c = await roomOf(a, b);
+  await inviteBreak(c, a, b);
+  const [{ id }] = await breaks(c, b);
+  await later(31);
+  await answer(c, b, id, true);
+  assert.deepEqual([await breaks(c, a), await breaks(c, b)], [[], []]);
+  await drink(c, a); await drink(c, b);
+  assert.deepEqual(await breaks(c, a), []);
+  await assert.rejects(inviteBreak(c, a, b), /break_wait/);
+  await later(30);
+  await inviteBreak(c, a, b);
+  await answer(c, b, (await breaks(c, b))[0].id, true);
+  await later(31); // kabul edildi ama içilmedi
+  assert.deepEqual(await breaks(c, a), []);
+});
+
+test('mola: "Şimdi değil" çağırana söylenmez; sonra kendisi çağırırsa kabul sayılır', async () => {
+  const a = await user('molaA4'), b = await user('molaB4'), c = await roomOf(a, b);
+  await inviteBreak(c, a, b);
+  const [before] = await breaks(c, a);
+  await answer(c, b, before.id, false);
+  assert.deepEqual([await breaks(c, a), await breaks(c, b)], [[before], []]);
+  await inviteBreak(c, a, b); // yeniden rahatsız etmez
+  assert.deepEqual(await breaks(c, b), []);
+  await drink(c, b); await drink(c, a);
+  assert.deepEqual(await breaks(c, a), [{ ...before, me: true }]); // geri çeviren, içince katılmış olmaz
+  await inviteBreak(c, b, a);
+  assert.deepEqual((await breaks(c, b)).map((m) => [m.id, m.accepted, m.friend]), [[before.id, true, true]]);
+  await drink(c, b);
+  assert.equal((await breaks(c, a))[0].n, 1);
+});
+
+test('mola: ikisi aynı anda çağırırsa tek mola açılır ve kabul edilmiş olur', async () => {
+  const a = await user('molaA5'), b = await user('molaB5'), c = await roomOf(a, b);
+  await Promise.all([inviteBreak(c, a, b), inviteBreak(c, b, a)]);
+  assert.deepEqual([(await breaks(c, a)).map((m) => m.accepted), (await breaks(c, b)).length], [[true], 1]);
+});
+
+test('mola: saatte en çok 3 davet gider, 3 davet gelir', async () => {
+  const all = [];
+  for (const i of [1, 2, 3, 4, 5]) all.push(await user('molaSinir' + i));
+  const [a, b, d, e, f] = all, c = await roomOf(...all);
+  for (const t of [b, d, e]) await inviteBreak(c, a, t);
+  await assert.rejects(inviteBreak(c, a, f), /break_many/);
+  for (const t of [b, d]) await inviteBreak(c, t, f);
+  await inviteBreak(c, e, f);
+  await assert.rejects(inviteBreak(c, a, f), /break_many/);
+  const g = await user('molaSinir6');
+  await rpc('join_room', { p_code: c, p_token: g });
+  await assert.rejects(inviteBreak(c, g, f), /break_busy/);
+  await later(61);
+  await inviteBreak(c, g, f);
+});
+
+test('mola: engellenene davet gitmez, o da fark etmez', async () => {
+  const a = await user('molaA7'), b = await user('molaB7'), c = await roomOf(a, b);
+  const bId = (await room(c, b)).me, block = (p_block) => rpc('block_member', { p_code: c, p_token: a, p_member: bId, p_block });
+  await block(true);
+  await assert.rejects(inviteBreak(c, a, b), /bad_target/);
+  await inviteBreak(c, b, a);
+  assert.deepEqual([(await breaks(c, b)).map((m) => [m.mine, m.accepted]), await breaks(c, a)], [[[true, false]], []]);
+  await drink(c, b); await drink(c, a);
+  assert.deepEqual((await breaks(c, b)).map((m) => [m.me, m.friend, m.n]), [[true, false, null]]);
+  await block(false); await later(61);
+  await inviteBreak(c, b, a); await drink(c, a); await block(true); await drink(c, b); // molanın ortasında engel
+  assert.deepEqual([(await breaks(c, b)).at(-1).n, await breaks(c, a)], [null, []]);
+});
+
+test('mola: odadan ayrılan, çıkarılan ya da odası silinen için biter', async () => {
+  const a = await user('molaA8'), b = await user('molaB8'), c = await roomOf(a, b), c2 = await roomOf(a, b);
+  const ends = [() => rpc('leave_room', { p_code: c, p_token: b }),
+    async () => rpc('remove_member', { p_code: c, p_token: a, p_member: (await room(c, b)).me }),
+    () => rpc('delete_room', { p_code: c, p_token: a })];
+  for (const [i, end] of ends.entries()) {
+    await inviteBreak(c, a, b);
+    if (i) await answer(c, b, (await breaks(c, b))[0].id, true);
+    assert.equal((await breaks(c2, a)).length, 1);
+    await end();
+    assert.deepEqual([await breaks(c2, a), await breaks(c2, b)], [[], []]);
+    await drink(c2, a); await drink(c2, b);
+    assert.deepEqual(await breaks(c2, a), []);
+    if (i < 2) await rpc('join_room', { p_code: c, p_token: b });
+    await later(61);
+  }
+  await assert.rejects(inviteBreak(c2, a, a), /bad_target/);
+  await rpc('leave_room', { p_code: c2, p_token: b });
+  await assert.rejects(rpc('invite_break', { p_code: c2, p_token: a, p_to: crypto.randomUUID() }), /bad_target/);
+  await assert.rejects(rpc('invite_break', { p_code: c2, p_token: b, p_to: crypto.randomUUID() }), /not_member/);
+});
+
+test('mola: birkaç ortak odada tektir, her ortak odada görünür, su başka odadan da sayılır', async () => {
+  const a = await user('molaA9'), b = await user('molaB9'), c = await roomOf(a, b), c2 = await roomOf(b, a), own = await roomOf(b);
+  await inviteBreak(c, a, b);
+  const [inC2] = await breaks(c2, b);
+  assert.equal(inC2.with, (await room(c2, a)).me);
+  await inviteBreak(c2, a, b); // öbür odadan yeniden: aynı mola
+  assert.equal((await breaks(c, a)).length, 1);
+  await answer(c2, b, inC2.id, true);
+  await drink(own, b); await drink(c, a);
+  assert.deepEqual([(await breaks(c, a))[0].n, (await breaks(c2, b))[0].n, await breaks(own, b)], [1, 1, []]);
+});
+
+test('mola bildirimi: bir kez gider, sessiz saatte ve geri çevrilince gitmez', async () => {
+  for (const f of ['017_mola', '019_oda_hali']) // ikinci kez çalıştırmak zararsız
+    await db.exec(`reset role; ${await readFile(new URL(`../supabase/${f}.sql`, import.meta.url), 'utf8')}; set role anon`);
+  const a = await user('Deniz17'), b = await user('molaB10'), c = await roomOf(a, b);
+  const sub = (from = null, to = null) => rpc('save_push', { p_code: c, p_token: b, p_endpoint: 'https://fcm.googleapis.com/fcm/send/b17',
+    p_p256dh: 'k', p_auth: 'a', p_every: null, p_quiet_from: from, p_quiet_to: to });
+  const claim = () => admin('select title, body, code from public.claim_push()');
+  const calls = async () => (await owner('select count(*)::int n from net.calls'))[0].n;
+  await sub(); await claim();
+  const before = await calls();
+  await inviteBreak(c, a, b); await inviteBreak(c, a, b);
+  assert.equal(await calls(), before + 1);
+  assert.deepEqual(await claim(), [{ title: 'Su molası', body: 'Deniz17 birlikte su molası vermek istiyor.', code: c }]);
+  assert.deepEqual(await claim(), []);
+  assert.deepEqual([(await room(c, b)).nudges, (await room(c, b)).nudge], [[], null]); // eski sürüm pencere açmaz
+  await later(61); await sub('00:00', '24:00'); await inviteBreak(c, a, b);
+  assert.deepEqual(await claim(), []);
+  assert.equal((await breaks(c, b)).length, 1); // uygulamada yine görünür
+  await sub();
+  assert.deepEqual(await claim(), []);
+  await later(61); await inviteBreak(c, a, b); await answer(c, b, (await breaks(c, b))[0].id, false);
+  assert.deepEqual(await claim(), []);
+  await later(61); await inviteBreak(c, a, b); await later(11);
+  assert.deepEqual(await claim(), []); // gönderici geç kaldı
+});
+
+test('mola: tabloya ve iç fonksiyonlara erişim yok, eski davetler silinir, sayaç kalır', async () => {
+  for (const sql of ['select * from breaks', 'insert into breaks (from_id, to_id, room_code) select null, null, null', 'update breaks set done_at = now()', 'delete from breaks',
+    `select room_breaks('x', '${A}')`, `select has_blocked('${A}', '${A}')`, 'select claim_push()'])
+    await assert.rejects(db.query(sql), /permission denied/, sql);
+  await later(60 * 24 * 3);
+  const done = async () => (await owner('select count(*)::int n, count(done_at)::int d from breaks'))[0], { d } = await done();
+  await owner((await owner(`select command from cron.job where name = 'sipsync-mola'`))[0].command);
+  assert.deepEqual(await done(), { n: d, d });
+  assert.ok(d > 0);
+
+});
+
 test('020: istatistikleri yalnızca yönetici görür, isimsiz sayaçlar ve geri dönüş doğru', async () => {
   const a = await user('yonetici1', 500), b = await user('dostlu1', 500), y = await user('yalniz1', 500), g = await user('gizli1', 500);
   const stats = (t) => rpc('get_stats', { p_token: t });
@@ -987,10 +1191,10 @@ test('020: istatistikleri yalnızca yönetici görür, isimsiz sayaçlar ve geri
   assert.deepEqual([w1.friends_back - w0.friends_back, w1.all_back - w0.all_back], [1, 1]);
   await rpc('send_nudge', { p_code: c, p_token: a, p_to: (await room(c, b)).me, p_message: 'gizli kalsın' });
   await drink(c, b, 100);
+  await inviteBreak(c, a, b); await drink(c, b, 100); await drink(c, a, 100);
   for (const n of ['ac_ios', 'davet_ac', 'uydurma']) await rpc('stat', { p_name: n });
   const now = await stats(a);
-  assert.deepEqual(['durtme', 'durtme_ise', 'ac_ios', 'davet_ac'].map((k) => now.counts[k]), ['durtme', 'durtme_ise', 'ac_ios', 'davet_ac'].map((k) => add(k, was)));
+  assert.deepEqual(['durtme', 'durtme_ise', 'ac_ios', 'davet_ac', 'mola', 'mola_kabul', 'mola_tamam'].map((k) => now.counts[k]), ['durtme', 'durtme_ise', 'ac_ios', 'davet_ac', 'mola', 'mola_kabul', 'mola_tamam'].map((k) => add(k, was)));
   assert.equal(now.counts.uydurma, undefined);
   assert.doesNotMatch(JSON.stringify(now), /yonetici1|dostlu1|gizli|"ml"/);
-  for (const sql of ['select * from stat_days', 'select * from stat_people', `select count_stat('x')`]) await assert.rejects(db.query(sql), /permission denied/, sql);
-});
+  for (const sql of ['select * from stat_days', 'select * from stat_people', `select count_stat('x')`]) await assert.rejects(db.query(sql), /permission denied/, sql);});

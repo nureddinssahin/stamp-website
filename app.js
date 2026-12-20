@@ -23,6 +23,9 @@ const ERRORS = {
   bad_tz: 'Saat dilimin tanınmadı. Telefonunun tarih ve saat ayarlarını kontrol et.',
   too_fast: 'Az önce dürttün. Bir dakika sonra tekrar dene.',
   too_many_nudges: 'Bu kişi az önce çok dürtüldü. Birkaç dakika sonra tekrar dene.',
+  break_wait: 'Bu arkadaşını az önce çağırdın. Biraz sonra yeniden çağırabilirsin.',
+  break_many: 'Şimdilik yeterince davet gönderdin. Biraz sonra tekrar dene.',
+  break_busy: 'Arkadaşına az önce birkaç mola daveti geldi. Biraz sonra tekrar dene.',
   too_many_rooms: 'Çok fazla odan var. Birinden ayrıl ya da yarın tekrar dene.',
 };
 
@@ -142,6 +145,7 @@ function showTab() {
   const opening = tab === 'odalar' && $('odalar').hidden;
   show(tab === 'gecmis' ? 'history' : tab === 'profil' ? 'profile' : tab === 'odalar' ? 'odalar' : inRoom ? 'room' : code ? 'invite' : 'entry');
   if (opening && profile?.rooms) loadRooms(); // hayvanlar odaların bugünkü haliyle çizilsin
+  if (inRoom) renderMola();
   scene();
 }
 
@@ -1289,6 +1293,7 @@ function renderFriend() {
   $('friend-dialog').dataset.color = m.color;
   $('friend-total').textContent = napping(m) ? 'Uyuyor, dürtüp uyandırabilirsin.' : `${amount(m)}, %${percent(m)}`;
   showAnimal($('friend-animal'), dowOf(state.today), percent(m), m);
+  renderMolaButton(m);
   const drink = state.feed.find((d) => d.name === m.name && !d.mine), heart = $('friend-heart');
   heart.hidden = !drink;
   if (!drink) return;
@@ -1832,7 +1837,7 @@ $('push').onclick = async () => {
 
 // İlk sudan sonra bir kez: hatırlatma başta kapalı, Profil'de kalınca kimse bulmuyor
 function offerSetup() {
-  if (localStorage.getItem('su_setup') || !state?.me || $('room').hidden || document.querySelector('dialog[open]')) return;
+  if (localStorage.getItem('su_setup') || !state?.me || $('room').hidden || fiving || document.querySelector('dialog[open]')) return;
   const push = canPush;
   if (push ? permission() === 'denied' || pushOff() || (pushOn && Number(interval.value))
     : installed || /Android/.test(navigator.userAgent)) return;

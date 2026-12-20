@@ -121,7 +121,7 @@ nav [data-tab="odalar"][aria-current] path + path { stroke: var(--ground); fill:
   display: flex; justify-content: center; align-items: flex-end; width: max-content; min-width: 100%; padding-inline: .5rem; }
 .line[data-n="2"] { --w: 46; --r: .56; }
 .line[data-n="3"] { --w: 44; --r: .52; }
-.who::before, .pair::before { content: ""; position: absolute; z-index: -1; inset: auto 4% 4.75rem; height: 1.25rem;
+.who::before, .pair::before, #five > span::before { content: ""; position: absolute; z-index: -1; inset: auto 4% 4.75rem; height: 1.25rem;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--ink) 24%, transparent), transparent); }
 .who { position: relative; display: block; flex: none; width: var(--me); text-align: center; }
 .who:not(#mine) { width: calc(var(--me) * var(--r)); }
@@ -136,6 +136,38 @@ nav [data-tab="odalar"][aria-current] path + path { stroke: var(--ground); fill:
 #invite-stage .line[data-n="2"] { --w: 31; }
 #invite-stage .line[data-n="3"] { --w: 29; }
 @media (pointer: fine) { #stage, #invite-stage { scrollbar-width: thin; scrollbar-color: var(--edge) transparent; } }
+
+/* ---------- Birlikte su molası (mola.js) ---------- */
+#mola.on { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-top: .75rem; padding: .625rem 1rem; border-radius: 1.5rem; background: var(--panel); }
+#mola-pair { display: flex; flex: none; }
+#mola-pair:empty { display: none; }
+#mola-pair span { width: 2.75rem; }
+#mola-pair span:first-child, #five > span:first-child .animal { scale: -1 1; }
+#mola-text { flex: 1 1 9rem; min-width: 0; font-weight: 700; line-height: 1.25; text-wrap: balance; overflow-wrap: anywhere; }
+#mola-answer { display: flex; flex: 1 0 100%; gap: .5rem; }
+#mola-answer .btn { flex: 1; min-height: 2.75rem; padding-inline: .25rem; font-size: 1rem; }
+#mola:has(#mola-pair:empty) { text-align: center; }
+/* El çakma: odadakilerin yerinde, arkadaşlar yana kaydırılmış olsa da ekranın ortasında */
+#stage > * { grid-area: 1 / 1; }
+#five { --w: min(41cqw, 100cqh - 7rem, 13rem); position: sticky; left: 0; display: flex; align-self: end; justify-content: center; width: 100cqw; pointer-events: none; }
+#five:empty { display: none; }
+#stage.meeting { isolation: isolate; }
+#five > span { position: relative; width: var(--w); text-align: center; }
+#five b { display: block; height: 5.25rem; padding: 1.75rem .25rem 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--quiet); }
+#five .arm { fill: none; stroke: var(--water); stroke-width: 25; stroke-linecap: round; transform-origin: 74px 124px; animation: arm .55s 1.1s cubic-bezier(.3, 1.6, .5, 1) backwards; }
+#five > svg { position: absolute; left: calc(50% - var(--w) * .3); top: calc(var(--w) * -.03); width: calc(var(--w) * .6); fill: none; stroke: var(--gold);
+  stroke-width: 6; stroke-linecap: round; animation: splash .6s 1.4s ease-out backwards; }
+.meeting .line { visibility: hidden; animation: line-out .9s; }
+.meeting #five { animation: five-out 6s both; }
+.meeting #five > span { animation: five-in .7s .7s cubic-bezier(.3, 1.3, .5, 1) backwards; }
+.meeting #five > span + span { animation-name: five-in-right; }
+.meeting #five .animal { animation: hop .5s 1.7s ease-in-out 2; }
+@keyframes line-out { 0%, 70% { visibility: visible; opacity: 1; } 100% { visibility: visible; opacity: 0; } }
+@keyframes five-in { from { transform: translateX(-40%); opacity: 0; } }
+@keyframes five-in-right { from { transform: translateX(40%); opacity: 0; } }
+@keyframes five-out { 95% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes arm { from { transform: rotate(-75deg); } }
+@keyframes splash { from { scale: .3; opacity: 0; } 50% { scale: 1.15; opacity: 1; } }
 /* Giriş ekranlarındaki küçük ikili */
 .pair { position: relative; isolation: isolate; display: flex; justify-content: center; align-items: flex-end; margin-bottom: 2rem; }
 .pair::before { inset: auto 15% -.5rem; height: 1.25rem; }
