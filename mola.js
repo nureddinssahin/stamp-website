@@ -35,7 +35,7 @@ function molaPair(friend, happy) {
     el.dataset.color = m.color;
     fillAnimal(svg, percent(m), { total: m.total, mix: m.mix }); // battaniyesiz: molada uyunmaz
     if (happy) svg.dataset.mood = 'happy';
-    else if (svg.dataset.mood === 'asleep') svg.dataset.mood = 'awake';
+    else if (['asleep', 'sleepy'].includes(svg.dataset.mood)) svg.dataset.mood = 'awake';
     el.append(svg);
     return el;
   });

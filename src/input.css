@@ -113,10 +113,16 @@ nav [data-tab="odalar"][aria-current] path + path { stroke: var(--ground); fill:
   main, main:has(+ nav:not([hidden])) { min-height: calc(100dvh - var(--tabs)); padding-bottom: .5rem; }
 }
 
+/* ---------- Odanın bugünkü altını: hayvan, tamamlayan kişi oranında altınla dolar ---------- */
+#room-day { display: flex; align-items: center; gap: .625rem; margin-top: .5rem; line-height: 1.2; }
+#room-day .animal { flex: none; width: 2.5rem; }
+#room-day [data-animal] { --water: var(--gold); flex: none; }
+
 /* ---------- Sahne: hayvanlar yan yana ---------- */
 /* Boyut hem genişliğe hem kalan yüksekliğe bakar, Bugün böylece kaydırmadan sığar */
 #stage, #invite-stage { container-type: size; display: grid; align-content: center; flex: 1 1 0; min-height: 15rem; margin-inline: -1.375rem;
   overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
+#stage { min-height: 13rem; } /* tarayıcı çubukları açık küçük telefonda da kaydırmadan sığsın */
 .line { --w: 55; --r: .715; --me: min(var(--w) * 1cqw, 100cqh - 6.5rem, 16rem); position: relative; isolation: isolate;
   display: flex; justify-content: center; align-items: flex-end; width: max-content; min-width: 100%; padding-inline: .5rem; }
 .line[data-n="2"] { --w: 46; --r: .56; }
@@ -126,7 +132,7 @@ nav [data-tab="odalar"][aria-current] path + path { stroke: var(--ground); fill:
 .who { position: relative; display: block; flex: none; width: var(--me); text-align: center; }
 .who:not(#mine) { width: calc(var(--me) * var(--r)); }
 .who .tag { display: block; height: 5.25rem; padding-top: 1.75rem; line-height: 1.15; }
-.who b { display: block; font-size: min(2rem, 8.5cqw); font-weight: 800; white-space: nowrap; }
+.who b { display: block; font-size: min(2rem, 8.5cqw, (100cqh - 6.5rem) * .2); font-weight: 800; white-space: nowrap; }
 #mine b::after, .line[data-n="1"] [data-friend] b::after { content: " ml"; font-size: .6em; font-weight: 700; color: var(--quiet); }
 .line:not([data-n="1"]) .who:not(#mine) b { font-size: min(1.375rem, 6.4cqw); line-height: 2.3rem; }
 .who .tag span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-inline: .125rem; font-size: .95rem; color: var(--quiet); }
@@ -139,6 +145,7 @@ nav [data-tab="odalar"][aria-current] path + path { stroke: var(--ground); fill:
 
 /* ---------- Birlikte su molası (mola.js) ---------- */
 #mola.on { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-top: .75rem; padding: .625rem 1rem; border-radius: 1.5rem; background: var(--panel); }
+#room-day:has(~ #mola.on) { display: none; } /* mola kartı geçici, durum satırının yerine gelir */
 #mola-pair { display: flex; flex: none; }
 #mola-pair:empty { display: none; }
 #mola-pair span { width: 2.75rem; }
@@ -324,10 +331,10 @@ dialog[open]::backdrop { opacity: 1; }
 .animal .light { fill: #fff; opacity: .34; }
 .animal .beak { fill: #ffb13d; }
 .animal .cheek { fill: #ff6f8f; opacity: .5; }
-.animal :is(.asleep, .awake, .happy) { fill: none; stroke: var(--face); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.animal :is(.asleep, .sleepy, .awake, .happy) { fill: none; stroke: var(--face); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
 .animal .dot { fill: var(--face); stroke: none; }
 .animal .shine { fill: var(--shine, #fff); stroke: none; }
-.animal:not([data-mood="asleep"]) .asleep, .animal:not([data-mood="awake"]) .awake, .animal:not([data-mood="happy"]) .happy { display: none; }
+.animal:not([data-mood="asleep"]) .asleep, .animal:not([data-mood="sleepy"]) .sleepy, .animal:not([data-mood="awake"]) .awake, .animal:not([data-mood="happy"]) .happy { display: none; }
 .live .animal-water { animation: wave 5s linear infinite; }
 /* Battaniye ve uyku şapkası */
 .cloth { fill: var(--water); }

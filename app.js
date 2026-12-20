@@ -712,7 +712,16 @@ const streakText = (p) => (p.streak ? `${p.streak} günlük seri${p.best > p.str
 function render() {
   const me = state.members.find((m) => m.id === state.me), dow = dowOf(state.today), done = percent(me);
   $('today').textContent = new Date(state.today + 'T12:00').toLocaleDateString('tr', { weekday: 'long' });
-  $('room-streak').textContent = state.streak ? `Ortak seri ${state.streak} gün` : me.streak ? `${me.streak} günlük seri` : '';
+  const day = roomDay(state);
+  $('room-day').hidden = !day;
+  if (day) {
+    $('room-day-title').textContent = day.title;
+    $('room-day-text').textContent = day.text;
+    showAnimal($('room-day').firstElementChild, dow, day.filled);
+  }
+  const shared = state.streak && !(day && state.gold) ? state.streak : 0; // altın olunca ortak seri aşağıda yazar
+  $('room-streak').textContent = shared && me.streak ? `Ortak seri ${shared} · Seninki ${me.streak} gün`
+    : shared ? `Ortak seri ${shared} gün` : me.streak ? `${me.streak} günlük seri` : '';
   $('my-head').textContent = done >= 100 ? 'Harikasın!' : done >= 35 ? 'Güzel gidiyor' : me.total ? 'Güzel başlangıç' : 'Hadi başlayalım';
   const left = done >= 100 ? `${ANIMALS[dow].name} rozeti senin!` : `Hedefe ${ml(me.goal - me.total)} kaldı`;
   if ($('my-left').textContent !== left) $('my-left').textContent = left; // ekran okuyucu yalnızca değişince okusun
@@ -835,13 +844,11 @@ function renderDays() {
 }
 
 function openDay({ day, gold, members }) {
-  const most = Math.max(...members.map((m) => m.total));
   $('day-title').textContent = dayLabel(day);
   $('day-rows').replaceChildren(...members.map((m) => {
     const el = row(m.name, `${ml(m.total)}, %${percent(m)}`);
     el.dataset.color = m.color;
     el.prepend(badge(dowOf(day), m.total < m.goal ? 'off' : gold ? 'gold' : 'on'));
-    if (members.length > 1 && m.total === most) el.querySelector('[data-left]').append($('crown').content.cloneNode(true));
     return el;
   }));
   openSheet('day-dialog');
@@ -852,6 +859,18 @@ function goldToday(s) {
   const done = (x) => x.total >= x.goal;
   return done(s.members.find((x) => x.id === s.me)) && (s.gold // sunucuda 015 yoksa gelmez
     ?? (!s.blocked?.length && s.members.length > 1 && s.members.every(done))); // engellenen görünmez ama rozet için sayılır
+}
+
+// Bugün'deki altın satırı. Kimin kaldığını söylemez. Sayılar sunucudan gelir: uyuyan ve bugün katılan beklenmez, engellenen görünmez ama sayılır
+function roomDay(s) {
+  const { total, done } = s.room_day ?? {}; // 016 yoksa gelmez
+  if (total == null || s.members.length < 2) return null;
+  if (s.gold) return { title: goldToday(s) ? 'Bugün altın kazandınız!' : 'Oda bugün altın kazandı!', text: `Ortak seri ${s.streak} gün`, filled: 100 };
+  const suffix = done === 10 ? 'u' : done === 20 ? 'si' : ['', 'i', 'si', 'ü', 'ü', 'i', 'sı', 'si', 'i', 'u'][done % 10];
+  return { title: `Bugünün altın ${['baykuşu', 'kedisi', 'balinası', 'pengueni', 'tavşanı', 'ayısı', 'kaplumbağası'][new Date(s.today + 'T12:00').getDay()]}`,
+    text: total < 2 ? 'İki kişi tamamlayınca altın olur' // beklenen tek kişi: kimin kaldığı belli olmasın
+      : done ? `${total} kişiden ${done}'${suffix} hedefini tamamladı` : `${total} kişi hedefine doğru gidiyor`,
+    filled: (done / Math.max(total, 2)) * 100 };
 }
 
 function celebrate(m, before) {
@@ -1054,11 +1073,10 @@ function renderPast() {
   for (let day = from; day <= to; day = addDays(day, 1)) days.push(day);
   const seen = days.filter(known).map(pastDay);
   const done = seen.filter((d) => d.day < today || hit(d)); // bugün bitmedi: hedef dolmadıysa ortalamayı düşürmesin
-  const best = seen.reduce((b, d) => (d.total > (b?.total ?? 0) ? d : b), null);
   for (const b of document.querySelectorAll('[data-span]')) b.setAttribute('aria-pressed', b.dataset.span === span);
   $('past-avg').textContent = done.length ? Math.round(sum(done) / done.length).toLocaleString('tr') : '–';
   $('past-hit').textContent = done.length ? `%${Math.floor((hits(done) / done.length) * 100)}` : '–';
-  $('past-best').textContent = best ? ml(best.total) : '–';
+  $('past-gold').textContent = seen.some((d) => 'gold' in d) ? `${seen.filter((d) => d.gold).length} gün` : '–'; // 016 yoksa gelmez
   $('past-sum').textContent = `${litres(sum(seen))} L`;
   $('past-note').hidden = !past.old;
 
@@ -1285,17 +1303,26 @@ $('recovery-dialog').addEventListener('close', offerWater);
 
 // ---------- Arkadaş ----------
 
-let friendId = null;
+let friendId = null, heartFirst = false;
 function renderFriend() {
   const m = state.members.find((x) => x.id === friendId);
   if (!m) return; // odadan ayrıldıysa pencere son haliyle kalır, dürtünce sunucu söyler
   $('friend-title').textContent = m.name;
   $('friend-dialog').dataset.color = m.color;
-  $('friend-total').textContent = napping(m) ? 'Uyuyor, dürtüp uyandırabilirsin.' : `${amount(m)}, %${percent(m)}`;
+  $('friend-total').textContent = napping(m) ? 'Uyuyor. Su ekleyince uyanır.' : `${amount(m)}, %${percent(m)}`;
   showAnimal($('friend-animal'), dowOf(state.today), percent(m), m);
   renderMolaButton(m);
-  const drink = state.feed.find((d) => d.name === m.name && !d.mine), heart = $('friend-heart');
+  const drink = m.last !== undefined ? m.last : state.feed.find((d) => d.name === m.name && !d.mine), heart = $('friend-heart'), form = $('nudge-form');
   heart.hidden = !drink;
+  // Az önce içene ya da hedefi dolana önce kalp, kalanına önce dürtme
+  if (!$('friend-dialog').open) { // açıkken yer değiştirmez, parmağın altından kaymasın
+    heartFirst = Boolean(drink) && (m.total >= m.goal || Date.now() - Date.parse(drink.at) < 36e5);
+    form[heartFirst ? 'before' : 'after'](heart);
+  }
+  for (const [button, main] of [[heart, heartFirst && !drink?.cheered], [$('nudge-send'), !heartFirst]]) {
+    button.classList.toggle('btn-main', main);
+    button.classList.toggle('btn-soft', !main);
+  }
   if (!drink) return;
   heart.disabled = drink.cheered;
   heart.textContent = `Son ${ml(drink.ml)}'ye kalp gönder${drink.cheered ? 'din' : ''}`;
@@ -1474,7 +1501,7 @@ function scene() {
   if ($('room').hidden) return;
   const y = (el) => el.getBoundingClientRect(), top = y(document.body).top;
   drawScene($('scene'), document.documentElement.dataset.theme, {
-    head: y($('my-left')).bottom - top, feet: y($('stage').firstElementChild).bottom - top - 84, buttons: y($('undo').previousElementSibling).top - top,
+    head: Math.max(...['my-left', 'room-day', 'mola'].map((id) => y($(id)).bottom)) - top, feet: y($('stage').firstElementChild).bottom - top - 84, buttons: y($('undo').previousElementSibling).top - top,
     width: document.body.clientWidth, height: document.body.offsetHeight,
   });
 }

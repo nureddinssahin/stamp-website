@@ -70,6 +70,7 @@ function animalSvg(dow) {
     <g clip-path="url(#${id})">${['kahve', 'cay', 'su'].map((k) => `<g class="animal-level" data-drink="${k}"><path class="animal-water" d="M0 0Q50-9 100 0T200 0T300 0T400 0V220H0Z"/></g>`).join('')}</g>
     <g class="face">${detail}${cheeks.map(([x, y]) => `<ellipse class="cheek" cx="${x}" cy="${y}" rx="9" ry="6"/>`).join('')}
     ${face('asleep', (x, y) => `<path d="M${x - 7} ${y}q7 6 14 0"/>`, `<path d="M${mx - 4} ${my + 1}q4 3 8 0"/>`)}
+    ${face('sleepy', (x, y) => `<path class="dot" d="M${x - 7.5} ${y - 1.5}q7.5 3 15 0a7.5 9.5 0 0 1-15 0Z"/>`, `<path d="M${mx - 6} ${my + 1}q6 5 12 0"/>`)}
     ${face('awake', (x, y) => `<circle class="dot" cx="${x}" cy="${y}" r="6.5"/><circle class="shine" cx="${x + 2.2}" cy="${y - 2.2}" r="2"/>`,
     `<path d="M${mx - 7} ${my}q3.5 5 7 0 3.5 5 7 0"/>`)}
     ${face('happy', (x, y) => `<path d="M${x - 8} ${y + 3}q8-10 16 0"/>`, `<path class="dot" d="M${mx - 8} ${my}q8 14 16 0Z"/>`)}</g>
@@ -84,7 +85,7 @@ function fillAnimal(svg, percent, { total = 0, mix, asleep = false, nap = asleep
   const p = Math.min(percent, 100), blanket = svg.querySelector('.blanket');
   if (nap && !blanket) svg.append(blanketSvg(Number(svg.dataset.animal)));
   if (!nap) blanket?.remove();
-  svg.dataset.mood = nap ? 'asleep' : p >= 100 ? 'happy' : p >= 35 ? 'awake' : 'asleep';
+  svg.dataset.mood = nap ? 'asleep' : p >= 100 ? 'happy' : p >= 35 ? 'awake' : 'sleepy'; // kapalı göz yalnızca uyuyanda
   svg.dataset.wet = p >= 50; // su yüzü örttü mü: koyu temada boş gövdenin üstünde açık renk yüz gerekir
   const { cay = 0, kahve = 0 } = mix ?? {};
   const level = (kind, share) => { svg.querySelector(`[data-drink="${kind}"]`).style.transform = `translateY(${p * share > 0 ? 192 - 1.92 * p * share : 212}px)`; };

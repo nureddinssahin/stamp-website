@@ -125,6 +125,10 @@
       </div>
       <h1 id="my-head" tabindex="-1" class="mt-4"></h1>
       <p id="my-left" aria-live="polite" class="note"></p>
+      <div id="room-day" hidden>
+        <span class="live" data-animal></span>
+        <p><b id="room-day-title" class="block"></b><span id="room-day-text" class="text-sm font-semibold text-quiet"></span></p>
+      </div>
       <div id="mola">
         <span id="mola-pair" aria-hidden="true"></span>
         <p id="mola-text" aria-live="polite"></p>
@@ -174,7 +178,7 @@
         <p class="text-4xl font-bold tabular-nums"><span id="past-avg"></span> <small class="text-lg text-quiet">ml</small></p>
         <dl class="stats">
           <div><dt>Hedef tuttu</dt><dd id="past-hit"></dd></div>
-          <div><dt>En iyi gün</dt><dd id="past-best"></dd></div>
+          <div><dt>Altın gün</dt><dd id="past-gold"></dd></div>
           <div><dt>Toplam</dt><dd id="past-sum"></dd></div>
         </dl>
         <div id="chart" class="chart" aria-hidden="true"></div>
@@ -299,7 +303,6 @@
       <span class="text-sm tabular-nums empty:hidden"></span>
     </button>
   </template>
-  <template id="crown"><svg viewBox="0 0 24 24" class="mb-1 ml-2 inline size-5 fill-(--gold)" role="img" aria-label="Günün birincisi"><path d="M3 19h18l1.5-12-6 4L12 4 7.5 11l-6-4Z"/></svg></template>
   <template id="badge-item">
     <li>
       <p class="-mx-2 mt-1 text-[.85rem] leading-tight whitespace-nowrap font-semibold" data-name></p>
@@ -341,9 +344,9 @@
     <form id="nudge-form" class="mt-4">
       <p class="note mb-2 text-center">Hazır mesajlar dokununca hemen gider.</p>
       <div class="flex flex-wrap gap-2">
-        <button type="button" class="btn btn-soft flex-1 px-2 text-base text-balance" data-message>Hadi iç artık!</button>
-        <button type="button" class="btn btn-soft flex-1 px-2 text-base text-balance" data-message>Su molası!</button>
-        <button type="button" class="btn btn-soft flex-1 px-2 text-base text-balance" data-message>Birlikte içelim!</button>
+        <button type="button" class="btn btn-soft flex-1 px-2 text-base text-balance" data-message>Bir mola?</button>
+        <button type="button" class="btn btn-soft flex-1 px-2 text-base text-balance" data-message>Ben içtim, sen?</button>
+        <button type="button" class="btn btn-soft flex-1 px-2 text-base text-balance" data-message>Beraber içelim mi?</button>
       </div>
       <div class="mt-3 flex flex-wrap gap-2">
         <input id="nudge-text" class="field flex-1 basis-40" maxlength="60" autocomplete="off" aria-label="Kendi mesajın" placeholder="Kendi mesajın">
@@ -445,7 +448,7 @@
     </div>
     <p id="streaks-text" class="note"></p>
     <ul id="streak-list" class="mt-4 grid grid-cols-3 gap-2"></ul>
-    <p class="note mt-4">Hedefini tutturduğun gün o günün hayvanını kazanırsın. Odada herkes tutturursa rozet altın olur. Üç gündür su eklemeyen arkadaş uyuyor sayılır, beklenmez. Altın için en az iki kişi gerekir.</p>
+    <p class="note mt-4">Hedefini tutturduğun gün o günün hayvanını kazanırsın. Odada herkes tutturursa rozet altın olur. Üç gündür su eklemeyen arkadaş uyuyor sayılır, beklenmez. Yeni katılan da ilk gününde beklenmez. Altın için en az iki kişi gerekir.</p>
   </dialog>
 
   <dialog id="day-dialog" aria-labelledby="day-title">

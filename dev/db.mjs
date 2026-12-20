@@ -24,7 +24,7 @@ export async function openDb(before = {}) {
   };
   for (const file of ['schema.sql', '002_gunler.sql', '003_ozellikler.sql', '004_rozetler.sql', '005_bildirim.sql',
     '006_akilli_hatirlatma.sql', '007_ayrilma.sql', '008_hesaplar.sql', '009_gelistirmeler.sql', '010_icecekler.sql', '011_guvenlik.sql', '012_duzeltmeler.sql', '013_gecmis.sql',
-    '014_bildirim.sql', '015_uyku.sql', '017_mola.sql', '019_oda_hali.sql', '020_istatistik.sql']) {
+    '014_bildirim.sql', '015_uyku.sql', '016_oda.sql', '017_mola.sql', '019_oda_hali.sql', '020_istatistik.sql']) {
     if (before[file]) {
       await db.exec('set role anon');
       await before[file](db, rpc);
