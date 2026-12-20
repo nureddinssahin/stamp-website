@@ -125,6 +125,14 @@
       </div>
       <h1 id="my-head" tabindex="-1" class="mt-4"></h1>
       <p id="my-left" aria-live="polite" class="note"></p>
+      <div id="mola">
+        <span id="mola-pair" aria-hidden="true"></span>
+        <p id="mola-text" aria-live="polite"></p>
+        <div id="mola-answer" hidden>
+          <button id="mola-yes" class="btn btn-main">Varım</button>
+          <button class="btn">Şimdi değil</button>
+        </div>
+      </div>
       <div id="stage">
         <div class="line">
           <button id="mine" class="who" aria-haspopup="dialog">
@@ -138,6 +146,7 @@
             <span class="tag"><b aria-hidden="true">+</b><span class="text-balance">Arkadaşını davet et</span></span>
           </button>
         </div>
+        <div id="five" aria-hidden="true"></div>
       </div>
       <div class="flex flex-wrap gap-2.5 max-[359px]:gap-2">
         <button class="btn btn-main flex-1 px-1" data-ml="200" aria-label="+200 ml ekle">+200</button>
@@ -275,6 +284,7 @@
     </li>
   </template>
 
+  <template id="five-splash"><svg viewBox="-50 -50 100 100"><path d="M0-24V-42M15-20 27-34M-15-20-27-34M27-10 42-18M-27-10-42-18"/></svg></template>
   <template id="drop"><span class="drop" aria-hidden="true"></span></template>
   <template id="list-row">
     <li class="flex min-h-13 flex-wrap items-center gap-x-3 text-lg leading-tight">
@@ -327,6 +337,7 @@
     <div id="friend-animal" class="live mx-auto -mt-1 w-26"></div>
     <h2 id="friend-title" tabindex="-1" autofocus class="mt-2 text-center text-2xl"></h2>
     <p id="friend-total" class="text-center text-xl font-bold tabular-nums"></p>
+    <button id="mola-ask" class="btn btn-main mt-4 w-full" hidden></button>
     <form id="nudge-form" class="mt-4">
       <p class="note mb-2 text-center">Hazır mesajlar dokununca hemen gider.</p>
       <div class="flex flex-wrap gap-2">
@@ -734,6 +745,7 @@
   <script src="config.js"></script>
   <script src="animals.js?v=7"></script>
   <script src="manzara.js?v=1"></script>
+  <script src="mola.js?v=1"></script>
   <script src="app.js?v=12"></script>
 </body>
 </html>

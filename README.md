@@ -5,7 +5,7 @@ Arkadaşlarla aynı odada, canlı su takibi. Statik site (HTML, JS, Tailwind CSS
 ## Kurulum
 
 1. [supabase.com](https://supabase.com) üzerinde ücretsiz bir proje aç.
-2. **SQL Editor**'e `supabase/` içindeki dosyaları sırayla (`schema.sql`, `002_gunler.sql`, `003_ozellikler.sql`, `004_rozetler.sql`, `005_bildirim.sql`, `006_akilli_hatirlatma.sql`, `007_ayrilma.sql`, `008_hesaplar.sql`, `009_gelistirmeler.sql`, `010_icecekler.sql`, `011_guvenlik.sql`, `012_duzeltmeler.sql`, `013_gecmis.sql`, `014_bildirim.sql`, `015_uyku.sql`) yapıştırıp birer kez çalıştır.
+2. **SQL Editor**'e `supabase/` içindeki dosyaları sırayla (`schema.sql`, `002_gunler.sql`, `003_ozellikler.sql`, `004_rozetler.sql`, `005_bildirim.sql`, `006_akilli_hatirlatma.sql`, `007_ayrilma.sql`, `008_hesaplar.sql`, `009_gelistirmeler.sql`, `010_icecekler.sql`, `011_guvenlik.sql`, `012_duzeltmeler.sql`, `013_gecmis.sql`, `014_bildirim.sql`, `015_uyku.sql`, `017_mola.sql`, `019_oda_hali.sql`) yapıştırıp birer kez çalıştır.
    Bildirimler için **Edge Functions**'ta `bright-responder` adıyla (`kick_push` bu adı çağırır) `supabase/functions/push/index.ts` dosyasını yayınla, JWT doğrulamasını kapat
    ve fonksiyonu bir kez çağır (imza anahtarını üretir).
 3. **Realtime > Settings** altında "Allow public access" açık olsun.
@@ -42,7 +42,7 @@ Yazı tipi Nunito `fonts/` klasöründedir (SIL Open Font License, `fonts/OFL.tx
 - Hesap yalnızca kullanıcı adı ve şifredir. Şifre bcrypt ile, oturum anahtarı ve kurtarma kodu SHA-256 özetiyle saklanır.
 - 10 yanlış şifreden sonra giriş 15 dakika kilitlenir. Kurtarma kodu kilitliyken de çalışır.
 - Şifre değiştirmek için eski şifre gerekir. Her giriş, kayıt ve şifre işlemi oturum anahtarını yeniler, eski kopyası geçmez.
-- Sınırlar: hesap başına 30 oda ve 20 cihaz, günde 200 su kaydı, bir kişiye 5 dakikada 5 dürtme.
+- Sınırlar: hesap başına 30 oda ve 20 cihaz, günde 200 su kaydı, bir kişiye 5 dakikada 5 dürtme. Su molası daveti: aynı kişiye saatte bir, kişi başına saatte en çok 3 gönderme ve 3 alma.
 - Tablolar RLS ile tamamen kapalıdır. Her yazma, token'ı doğrulayan bir veritabanı fonksiyonundan geçer.
 - Canlı kanal yalnızca "değişti" der, veri taşımaz. Sahte mesaj kimsenin verisini değiştiremez.
 - Oda linkini bilen herkes odayı görebilir ve katılabilir.

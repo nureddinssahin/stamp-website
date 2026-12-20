@@ -45,6 +45,7 @@ language sql stable security definer set search_path = '' as $$
       from p where p.left_at is null),
     'streak', public.streak(g.days, me.today),
     'gold', coalesce(me.today = any(g.days), false),
+    'breaks', public.room_breaks(p_code, me.account_id), -- 017
     'mine', (
       select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'ml', d.ml, 'kind', d.kind, 'at', d.created_at,
         'cheers', array(
