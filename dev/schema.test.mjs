@@ -956,7 +956,7 @@ test('kural başlamadan önceki günler altın olmaz, dosya yeniden çalışınc
 
 test('016: 24 saattir su eklemeyen battaniyeye sarılır, altın kuralı değişmez', async () => {
   const a = await user('battaniye1', 500), b = await user('battaniye2', 500), y = await user('battaniye3', 500), c = await roomOf(a, b, y);
-  const naps = async (t = a) => (await room(c, t)).members.filter((m) => m.nap).map((m) => m.name);
+  const naps = async (t = a) => (await room(c, t)).members.filter((m) => m.nap).map((m) => m.name).sort(); // aynı anda katılanların sırası rastgele
   assert.deepEqual(await naps(), []); // yeni katılan uyumaz
   await joined(c, 2);
   const at = (name, hours) => root(`insert into drinks (account_id, ml, day, goal_ml, created_at)
