@@ -4,7 +4,7 @@ import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 const root = new URL('../', import.meta.url), www = new URL('www/', root);
 await rm(www, { recursive: true, force: true });
 await mkdir(www);
-for (const name of ['app.js', 'animals.js', 'theme.js', 'native.js', 'config.js', 'styles.css', 'fonts', 'icons', 'vendor']) {
+for (const name of ['app.js', 'animals.js', 'manzara.js', 'theme.js', 'native.js', 'config.js', 'styles.css', 'fonts', 'icons', 'vendor']) {
   await cp(new URL(name, root), new URL(name, www), { recursive: true });
 }
 await cp(new URL('node_modules/@capacitor/core/dist/capacitor.js', root), new URL('capacitor.js', www));

@@ -36,7 +36,30 @@ const FACTS = [
 ];
 
 
+// Battaniyenin ağzı (çene çizgisi) ve uyku şapkasının yeri [x, y, ölçek, eğim], ANIMALS ile aynı sıra. Balina ve kaplumbağa yan yatar.
+const CHINS = [130, 126, 0, 122, 138, 122];
+const CAPS = [[100, 32, 1.1, 0], [100, 36, 1.1, 0], [66, 58, 0.95, -6], [100, 22, 1.1, 0], [100, 64, 1.1, 0], [100, 30, 1.1, 0], [52, 68, 0.85, -8]];
+const SNORES = [[174, 24], [174, 28], [150, 34], [174, 14], [174, 50], [174, 18], [100, 22]];
+
 let animalCount = 0;
+function blanketSvg(dow) {
+  const id = 'blanket-' + animalCount++, y = CHINS[dow], [cx, cy, k, r] = CAPS[dow], [zx, zy] = SNORES[dow];
+  const [cloth, hem] = dow === 2 ? ['M120 50C158 52 180 88 186 118 192 152 178 194 150 195H104C134 160 138 92 120 50Z', 'M120 50C138 92 134 160 104 195']
+    : dow === 6 ? ['M98 56C112 44 128 40 142 41 180 44 206 88 203 150Q204 195 188 195H92C112 150 112 100 98 56Z', 'M98 56C112 100 112 150 92 195']
+    : [`M34 ${y}Q100 ${y + 20} 166 ${y}C186 ${y + 22} 188 195 170 195H30C12 195 14 ${y + 22} 34 ${y}Z`, `M34 ${y}Q100 ${y + 20} 166 ${y}`];
+  const cap = 'M-38 6C-34-34 4-50 34-38 56-28 62-8 60 12 50-8 42-14 34-12 38-4 38 2 38 6Z';
+  let dots = '';
+  for (let x = 0; x < 220; x += 22) for (let at = 30 + (x / 2) % 22; at < 210; at += 22) dots += `<circle cx="${x}" cy="${at}" r="3.2"/>`;
+  const t = document.createElement('template');
+  t.innerHTML = `<svg><g class="blanket"><clipPath id="${id}"><path d="${cloth}"/></clipPath>
+    <path class="cloth" d="${cloth}"/><path class="shade" d="${cloth}"/><g clip-path="url(#${id})"><g fill="#fff" opacity=".28">${dots}</g>
+    ${y ? `<path d="M150 ${y + 8}C128 ${y + 34} 104 170 92 195" fill="none" stroke="#1d1640" stroke-opacity=".22" stroke-width="5" stroke-linecap="round"/>` : ''}</g>
+    <path class="hem" d="${hem}" fill="none" stroke-width="12" stroke-linecap="round"/>
+    <g transform="translate(${cx} ${cy}) rotate(${r}) scale(${k})"><path class="cloth" d="${cap}"/><path class="shade" d="${cap}"/><circle cx="60" cy="16" r="9" fill="#fff4e6"/><rect x="-44" width="88" height="15" rx="7.5" fill="#fff4e6"/></g>
+    <g fill="none" stroke="var(--ink)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path class="snore" d="M${zx} ${zy}h13l-13 15h13"/><path class="snore" d="M${zx + 22} ${zy - 24}h17l-17 19h17"/></g></g></svg>`;
+  return t.content.firstElementChild.firstElementChild;
+}
+
 function animalSvg(dow) {
   const { body, detail, eyes, cheeks, mouth: [mx, my], beak } = ANIMALS[dow];
   const id = 'animal-' + animalCount++;
@@ -51,13 +74,17 @@ function animalSvg(dow) {
     `<path d="M${mx - 7} ${my}q3.5 5 7 0 3.5 5 7 0"/>`)}
     ${face('happy', (x, y) => `<path d="M${x - 8} ${y + 3}q8-10 16 0"/>`, `<path class="dot" d="M${mx - 8} ${my}q8 14 16 0Z"/>`)}</g>
   </svg>`;
+  t.content.firstElementChild.dataset.animal = dow;
   return t.content.firstElementChild;
 }
 
 // Katmanlar: altta su, üstünde çay, en üstte kahve. Her katman kendinden alttakilerin arkasında başlar.
-function fillAnimal(svg, percent, { total = 0, mix } = {}) {
-  const p = Math.min(percent, 100);
-  svg.dataset.mood = p >= 100 ? 'happy' : p >= 35 ? 'awake' : 'asleep';
+// nap: 24 saattir su eklemedi, battaniyesine sarılıp uyur (016 yoksa üç gün sonra: asleep)
+function fillAnimal(svg, percent, { total = 0, mix, asleep = false, nap = asleep } = {}) {
+  const p = Math.min(percent, 100), blanket = svg.querySelector('.blanket');
+  if (nap && !blanket) svg.append(blanketSvg(Number(svg.dataset.animal)));
+  if (!nap) blanket?.remove();
+  svg.dataset.mood = nap ? 'asleep' : p >= 100 ? 'happy' : p >= 35 ? 'awake' : 'asleep';
   svg.dataset.wet = p >= 50; // su yüzü örttü mü: koyu temada boş gövdenin üstünde açık renk yüz gerekir
   const { cay = 0, kahve = 0 } = mix ?? {};
   const level = (kind, share) => { svg.querySelector(`[data-drink="${kind}"]`).style.transform = `translateY(${p * share > 0 ? 192 - 1.92 * p * share : 212}px)`; };

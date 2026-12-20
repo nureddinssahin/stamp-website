@@ -128,10 +128,11 @@ function showTab() {
     if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   }
-  for (const id of ['today-box', 'feed-open', 'days-box', 'here-box']) $(id).hidden = !inRoom;
+  for (const id of ['today-box', 'feed-open', 'days-box']) $(id).hidden = !inRoom;
   const opening = tab === 'odalar' && $('odalar').hidden;
   show(tab === 'gecmis' ? 'history' : tab === 'profil' ? 'profile' : tab === 'odalar' ? 'odalar' : inRoom ? 'room' : code ? 'invite' : 'entry');
   if (opening && profile?.rooms) loadRooms(); // hayvanlar odaların bugünkü haliyle çizilsin
+  scene();
 }
 
 for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => {
@@ -583,6 +584,7 @@ async function loadRoom(seq) {
   }
   localStorage.setItem('su_last_room', code);
   render();
+  roomState[code] = state;
   toWidget();
   renderDays();
   showTab();
@@ -614,7 +616,7 @@ function toWidget() {
   const last = state.mine?.[0];
   if (last && !last.kind) localStorage.setItem('su_last_ml', last.ml);
   const { url, key } = window.SU_CONFIG;
-  native.widget({ url, key, token, code, cup: Number(localStorage.getItem('su_last_ml')) || 200 }, {
+  native.widget({ url, key, token, code, cup: Number(localStorage.getItem('su_last_ml')) || 200, tema: roomThemes()[code] ?? '' }, {
     me: state.me, today: state.today, members: state.members.map(({ id, name, goal, total, color }) => ({ id, name, goal, total, color })),
   });
 }
@@ -653,7 +655,7 @@ function leave(text) {
     localStorage.removeItem('su_last_room');
     native?.widget(null);
   }
-  saveRoomTheme(''); // oda artık yok: teması da kalmasın
+  saveRoomTheme(code, ''); // oda artık yok: teması da kalmasın
   closeDialogs(); // mesaj kapanan pencereyle birlikte kaybolmasın
   toast(text);
   go('#/', true); // geri tuşu kapanan odaya dönmesin
@@ -686,6 +688,7 @@ function badge(dow, kind) {
   return svg;
 }
 
+const napping = (m) => m.nap ?? m.asleep; // 24 saattir su eklemedi; 016 yoksa üç gün
 const percent = (m) => Math.floor((m.total / m.goal) * 100); // aşağı yuvarla: hedef dolmadan %100 görünmesin
 const amount = (m) => `${m.total.toLocaleString('tr')} / ${m.goal.toLocaleString('tr')} ml`;
 const ml = (n) => `${n.toLocaleString('tr')} ml`;
@@ -727,15 +730,20 @@ function render() {
     li.dataset.color = m.color;
     li.querySelector('[data-name]').textContent = m.name;
     li.querySelector('[data-amount]').textContent = m.total.toLocaleString('tr');
-    li.querySelector('[data-amount]').hidden = m.asleep;
-    for (const el of li.querySelectorAll('[data-asleep]')) el.hidden = !m.asleep;
+    li.querySelector('[data-amount]').hidden = napping(m);
+    for (const el of li.querySelectorAll('[data-asleep]')) el.hidden = !napping(m);
     li.querySelector('[data-total]').textContent = amount(m);
     li.querySelector('[data-percent]').textContent = `%${percent(m)}`;
     showAnimal(li.querySelector('[data-animal]'), dow, percent(m), m);
   }
   renderFriend();
   if ($('me-dialog').open) renderMe();
+  if (settingsRoom === code) renderRoomSheet(state);
+}
 
+// Ayarları açılan oda: kutusundan her odanınki açılabilir
+let settingsRoom = null;
+function renderRoomSheet(state) {
   $('room-dialog-title').textContent = state.name || 'Bu oda';
   $('name-form').hidden = $('delete').hidden = !state.founder;
   $('blocked-box').hidden = !state.blocked?.length;
@@ -743,7 +751,11 @@ function render() {
     const el = row(m.name, ''), undo = document.createElement('button');
     undo.className = 'min-h-11 font-semibold text-quiet';
     undo.textContent = 'Engeli kaldır';
-    undo.onclick = () => act(undo, 'block_member', { p_member: m.id, p_block: false }, `${m.name} artık engelli değil.`);
+    const id = settingsRoom;
+    undo.onclick = async () => {
+      await act(undo, 'block_member', { p_code: id, p_member: m.id, p_block: false }, `${m.name} artık engelli değil.`);
+      if (id !== code) openRoomSettings(id);
+    };
     el.append(undo);
     return el;
   }));
@@ -1146,15 +1158,9 @@ function renderProfile() {
     localStorage.removeItem('su_theme');
     applyTheme();
   }
-  if (code) roomThemeRow();
   $('water-value').textContent = localStorage.getItem('su_kilo') ? localStorage.getItem('su_kilo').replace('.', ',') + ' kg' : '';
-  const n = profile.rooms.length, here = profile.rooms.find((r) => r.code === code);
-  $('rooms-text').textContent = n > 1 ? `${n} odadasın. Geçmek için birine dokun.`
-    : n ? 'Yeni bir oda kurabilir ya da davet linkiyle başka bir odaya katılabilirsin.' : 'Henüz odan yok. Bir oda kur ya da davet linkiyle katıl.';
-  $('here-room').replaceChildren(...(here ? [roomCard(here)] : []));
-  $('other-rooms').replaceChildren(...profile.rooms.filter((r) => r !== here).map(roomCard));
-  $('others-title').textContent = here ? 'Diğer odaların' : 'Odaların';
-  $('others-title').hidden = n === (here ? 1 : 0);
+  $('rooms-text').hidden = profile.rooms.length > 0;
+  $('room-list').replaceChildren(...profile.rooms.map(roomCard));
 }
 
 async function refreshProfile() {
@@ -1234,7 +1240,10 @@ function openWater() {
   suggestGoal();
   openSheet('water-dialog');
 }
-$('water-open').onclick = openWater;
+$('water-open').onclick = () => {
+  $('goal-dialog').close();
+  openWater();
+};
 $('water-kg').oninput = $('water-sport').onchange = suggestGoal;
 $('water-kg').onblur = () => { if ($('water-kg').value.trim() && !weight()) waterError(WEIGHT_ERROR); };
 const WEIGHT_ERROR = 'Kilonu 30 ile 250 arasında yaz, örneğin 68 ya da 68,5.';
@@ -1268,7 +1277,7 @@ function renderFriend() {
   if (!m) return; // odadan ayrıldıysa pencere son haliyle kalır, dürtünce sunucu söyler
   $('friend-title').textContent = m.name;
   $('friend-dialog').dataset.color = m.color;
-  $('friend-total').textContent = m.asleep ? 'Uyuyor, dürtüp uyandırabilirsin.' : `${amount(m)}, %${percent(m)}`;
+  $('friend-total').textContent = napping(m) ? 'Uyuyor, dürtüp uyandırabilirsin.' : `${amount(m)}, %${percent(m)}`;
   showAnimal($('friend-animal'), dowOf(state.today), percent(m), m);
   const drink = state.feed.find((d) => d.name === m.name && !d.mine), heart = $('friend-heart');
   heart.hidden = !drink;
@@ -1403,29 +1412,62 @@ $('logout').onclick = async () => {
 
 $('undo').onclick = () => act($('undo'), 'undo_water', {}, state.undo < state.today && 'Düne eklediğin su geri alındı.');
 
-$('settings').onclick = () => {
-  $('room-name').value = state.name || '';
-  openSheet('room-dialog');
-};
-const roomTheme = $('room-theme-form');
-function roomThemeRow() {
-  roomTheme.querySelector(`[value="${roomThemes()[code] ?? ''}"]`).checked = true;
-  $('room-theme-value').textContent = roomTheme.querySelector(':checked').closest('label').textContent.trim();
+async function openRoomSettings(id) {
+  try {
+    const room = id === code ? state : await rpc('get_room', { p_code: id });
+    if (!room?.me) return refreshProfile(); // bu sırada odadan çıkarılmış
+    settingsRoom = id;
+    renderRoomSheet(room);
+    $('room-name').value = room.name || '';
+    openSheet('room-dialog');
+  } catch (e) {
+    toast(e.message);
+  }
 }
-function saveRoomTheme(value) {
+
+const roomTheme = $('room-theme-form');
+const themeOf = (id) => roomThemes()[id] || (systemDark.matches ? 'koyu' : 'sari');
+let themedRoom = null; // teması seçilen oda
+function saveRoomTheme(id, value) {
   const all = roomThemes();
-  if (value) all[code] = value;
-  else delete all[code];
+  if (value) all[id] = value;
+  else delete all[id];
   localStorage.setItem('su_room_themes', JSON.stringify(all));
 }
-$('room-theme-open').onclick = () => openSheet('room-theme-dialog');
+function openRoomTheme(id) {
+  themedRoom = id;
+  for (const box of roomTheme.querySelectorAll('[data-thumb]:empty')) {
+    const animal = animalSvg(new Date().getDay());
+    fillAnimal(animal, 70);
+    box.append(...[thumbSvg(box.dataset.theme), animal].filter(Boolean));
+  }
+  for (const box of roomTheme.querySelectorAll('[data-thumb]')) box.dataset.color = profile.color;
+  roomTheme.elements['room-theme'].value = roomThemes()[id] ?? '';
+  openSheet('room-theme-dialog');
+}
 roomTheme.onchange = () => {
-  saveRoomTheme(roomTheme.elements['room-theme'].value);
+  saveRoomTheme(themedRoom, roomTheme.elements['room-theme'].value);
+  for (const card of document.querySelectorAll('[data-room]')) if (card.dataset.room === themedRoom) drawRoom(card);
+  if (themedRoom !== code) return;
   applyTheme();
-  roomThemeRow();
+  scene();
+  if (state?.me) toWidget();
 };
+
+// Bugün'ün arkasındaki manzara (manzara.js), süslü temalarda
+function scene() {
+  if ($('room').hidden) return;
+  const y = (el) => el.getBoundingClientRect(), top = y(document.body).top;
+  drawScene($('scene'), document.documentElement.dataset.theme, {
+    head: y($('my-left')).bottom - top, feet: y($('stage').firstElementChild).bottom - top - 84, buttons: y($('undo').previousElementSibling).top - top,
+    width: document.body.clientWidth, height: document.body.offsetHeight,
+  });
+}
+new ResizeObserver(scene).observe($('stage'));
+
 onSave($('name-form'), async () => {
-  await save('rename_room', { p_code: code, p_name: $('room-name').value });
+  await save('rename_room', { p_code: settingsRoom, p_name: $('room-name').value });
+  refreshProfile();
   return 'Odanın adı kaydedildi.';
 });
 $('delete').onclick = () => {
@@ -1438,8 +1480,12 @@ $('quit').onclick = () => {
 };
 async function exit(fn, text) {
   try {
-    await save(fn, { p_code: code });
-    leave(text);
+    const id = settingsRoom;
+    await save(fn, { p_code: id });
+    if (id === code) return leave(text);
+    saveRoomTheme(id, '');
+    toast(text);
+    refreshProfile();
   } catch (e) {
     toast(e.message);
     load();
@@ -1448,8 +1494,9 @@ async function exit(fn, text) {
 $('delete-confirm').onclick = () => exit('delete_room', 'Oda silindi.');
 $('quit-confirm').onclick = () => exit('leave_room', 'Odadan ayrıldın.');
 
-for (const b of document.querySelectorAll('[data-invite]')) b.onclick = async () => {
-  const link = (native?.site ?? new URL('.', location.href).href) + location.hash; // /app'siz: iPhone uygulaması yalnızca kök adresteki linki açar
+for (const b of document.querySelectorAll('[data-invite]')) b.onclick = () => invite(b.closest('#room-dialog') ? settingsRoom : code);
+async function invite(id) {
+  const link = (native?.site ?? new URL('.', location.href).href) + '#/room/' + id; // /app'siz: iPhone uygulaması yalnızca kök adresteki linki açar
   try {
     if (native) await native.share('GluBlu odama katıl:', link);
     else if (navigator.share && matchMedia('(pointer: coarse)').matches) {
@@ -1461,7 +1508,7 @@ for (const b of document.querySelectorAll('[data-invite]')) b.onclick = async ()
   } catch (e) {
     if (!native && e.name !== 'AbortError') toast('Link kopyalanamadı. Adres çubuğundan kopyalayabilirsin.');
   }
-};
+}
 
 // ---------- Oda kur / katıl ----------
 
@@ -1475,32 +1522,52 @@ for (const form of document.querySelectorAll('.link-form')) form.onsubmit = (e) 
 };
 
 function roomCard(r) {
-  const card = $('room-card').content.firstElementChild.cloneNode(true), names = new Intl.ListFormat('tr').format(r.names);
-  const here = r.code === code;
-  if (!here) card.href = '#/room/' + r.code;
+  const card = $('room-card').content.firstElementChild.cloneNode(true), names = new Intl.ListFormat('tr').format(r.names), box = card.querySelector('.room-box');
+  const name = r.name || (names ? `${names} ile` : 'Yalnız olduğun oda');
+  box.href = '#/room/' + r.code;
+  if (r.code === code) {
+    box.setAttribute('aria-current', 'true');
+    box.onclick = (e) => {
+      e.preventDefault();
+      openRoom(location.hash);
+    };
+  }
   card.dataset.room = r.code;
-  card.querySelector('[data-here]').hidden = !here;
-  card.querySelector('[data-name]').textContent = r.name || (names ? `${names} ile` : 'Yalnız olduğun oda');
-  card.querySelector('[data-names]').textContent = r.name ? (names ? `Sen, ${r.names.join(', ')}` : 'Şimdilik yalnızsın') : '';
+  card.dataset.count = r.names.length + 1;
+  box.setAttribute('aria-label', `${name} odasına geç`);
+  card.querySelector('[data-name]').textContent = name;
+  const tools = { invite: ['Davet et', invite], theme: ['Tema', openRoomTheme], settings: ['Oda ayarları', openRoomSettings] };
+  for (const b of card.querySelectorAll('[data-do]')) {
+    const [label, run] = tools[b.dataset.do];
+    b.title = label;
+    b.setAttribute('aria-label', `${name}: ${label}`);
+    b.onclick = () => run(r.code);
+  }
   drawRoom(card);
   return card;
 }
 
-// Kartlar adlarla hemen görünür, hayvanlar odaların bugünkü hali gelince çizilir
+// Kutular adlarla hemen görünür, hayvanlar odaların bugünkü hali gelince çizilir
 const roomState = {};
 function drawRoom(card) {
-  const room = roomState[card.dataset.room];
+  const id = card.dataset.room, room = roomState[id], theme = themeOf(id), box = card.querySelector('.room-box');
+  if (box.dataset.theme !== theme) {
+    box.dataset.theme = theme;
+    card.querySelector('[data-art]').replaceChildren(roomSvg(theme));
+  }
+  const n = room?.members.length ?? Number(card.dataset.count), done = room?.members.filter((m) => m.total >= m.goal).length;
+  card.querySelector('[data-info]').textContent = (id === code ? 'Buradasın, ' : '') + `${n} kişi` + (id === code || !room ? '' : room.streak ? `, ${room.streak} gün seri` : done ? `, ${done} tamamladı` : '');
   if (!room) return;
-  const shown = room.members.slice(0, room.members.length > 6 ? 5 : 6).map((m) => {
-    const box = document.createElement('span');
-    box.className = 'block w-11';
-    box.dataset.color = m.color;
-    showAnimal(box, dowOf(room.today), percent(m), m);
-    return box;
-  });
-  const more = room.members.length - shown.length;
-  card.querySelector('[data-animals]').replaceChildren(...shown, more ? `+${more}` : '');
-  card.querySelector('[data-streak]').textContent = room.streak ? `Ortak seri ${room.streak} gün` : '';
+  const mine = room.members.filter((m) => m.id === room.me), shown = [...mine, ...room.members.filter((m) => m.id !== room.me)].slice(0, 4);
+  card.querySelector('[data-more]').textContent = n > 4 ? `+${n - 4}` : '';
+  const crowd = card.querySelector('[data-animals]');
+  crowd.dataset.n = shown.length;
+  crowd.replaceChildren(...shown.map((m) => {
+    const el = document.createElement('span');
+    el.dataset.color = m.color;
+    showAnimal(el, dowOf(room.today), percent(m), m);
+    return el;
+  }));
 }
 function loadRooms() {
   // shortcut: her oda için ayrı istek, ilk 8 oda. Kişi başı oda sayısı artarsa get_profile'a ekle
@@ -1780,7 +1847,7 @@ function reminderNote() {
   $('push').textContent = pushOn ? 'Bildirimleri kapat' : 'Bildirimleri aç';
   $('push').classList.toggle('btn-main', !pushOn);
   $('push').classList.toggle('btn-soft', pushOn);
-  $('push-value').textContent = pushOn ? 'Açık' : 'Kapalı';
+  for (const el of document.querySelectorAll('[data-push-value]')) el.textContent = pushOn ? 'Açık' : 'Kapalı';
   const note = pushOn ? 'Dürtme ve hatırlatma telefon kilitliyken de gelir.'
     : !canPush ? 'Bildirim için siteyi ana ekrana ekle, oradan açıp giriş yap.'
     : permission() === 'denied' ? `Bildirim izni kapalı. ${native ? 'iPhone’unun Ayarlar’ında GluBlu’ya girip' : 'Tarayıcı ayarlarından'} açabilirsin. Şimdilik yalnızca uygulama açıkken uyarırım.`

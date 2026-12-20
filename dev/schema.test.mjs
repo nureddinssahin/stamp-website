@@ -93,9 +93,9 @@ test('009 yayındaki veriye dokunmaz, yenilenmemiş sayfa çalışmaya devam ede
   const { name, undo, blocked, mine, gold, ...after } = await room(c, a);
   assert.deepEqual([name, undo, blocked], [null, after.today, []]);
   assert.deepEqual([mine.map((d) => d.ml), gold], [[300], false]);
-  // 010 yalnızca boş 'mix' ve 'kind', 015 'asleep' ekler
+  // 010 yalnızca boş 'mix' ve 'kind', 015 'asleep', 016 'nap' ekler
   before.nudges = before.nudge ? [before.nudge] : [];
-  for (const m of before.members) Object.assign(m, { mix: null, asleep: false });
+  for (const m of before.members) Object.assign(m, { mix: null, asleep: false, nap: false });
   for (const d of before.feed) d.kind = null;
   assert.deepEqual(after, before);
   const { week, rooms, ...now } = await profile(a);
@@ -199,7 +199,7 @@ test('tablolara ve iç fonksiyonlara doğrudan erişim yok', async () => {
 });
 
 test('hesap bilgisi odaya sızmaz', async () => {
-  assert.deepEqual(Object.keys((await room(code, B)).members[0]).sort(), ['asleep', 'color', 'goal', 'id', 'mix', 'name', 'streak', 'total']);
+  assert.deepEqual(Object.keys((await room(code, B)).members[0]).sort(), ['asleep', 'color', 'goal', 'id', 'mix', 'name', 'nap', 'streak', 'total']);
   const raw = (await admin('select pass_hash from public.accounts where username is not null'));
   assert.ok(raw.every((r) => r.pass_hash.startsWith('$2a$10$')));
 });
@@ -853,7 +853,9 @@ const golds = async (t) => Object.values((await profile(t)).badges).reduce((n, b
 // Uyanık sayılsın diye daha önce az içmiş
 const awake = (name, ago = 2) => past(name, ago, 50);
 const asleep = async (c, t) => (await room(c, t)).members.filter((m) => m.asleep).map((m) => m.name);
-const rerun = async () => db.exec(`reset role; ${await readFile(new URL('../supabase/015_uyku.sql', import.meta.url), 'utf8')}; set role anon`);
+const rerun = async () => { // 015 get_room'u da yeniden yazar, 016 ardından gelmeli
+  for (const f of ['015_uyku', '016_battaniye']) await db.exec(`reset role; ${await readFile(new URL(`../supabase/${f}.sql`, import.meta.url), 'utf8')}; set role anon`);
+};
 
 test('uyuyan arkadaş altını ve ortak seriyi engellemez, kendisi rozet kazanmaz', async () => {
   const a = await user('uyanik1', 500), b = await user('uyanik2', 500), s = await user('uykucu', 500);
@@ -950,4 +952,19 @@ test('kural başlamadan önceki günler altın olmaz, dosya yeniden çalışınc
   assert.equal((await owner(`select since = (now() at time zone '${TZ}')::date + 1 as ok from public.sleep_rule`))[0].ok, true);
   assert.deepEqual((await room(c, a)).days.map((d) => d.gold), [false, false, false]);
   await assert.rejects(db.query(`select room_hit_days('${c}')`), /permission denied/);
+});
+
+test('016: 24 saattir su eklemeyen battaniyeye sarılır, altın kuralı değişmez', async () => {
+  const a = await user('battaniye1', 500), b = await user('battaniye2', 500), y = await user('battaniye3', 500), c = await roomOf(a, b, y);
+  const naps = async (t = a) => (await room(c, t)).members.filter((m) => m.nap).map((m) => m.name);
+  assert.deepEqual(await naps(), []); // yeni katılan uyumaz
+  await joined(c, 2);
+  const at = (name, hours) => root(`insert into drinks (account_id, ml, day, goal_ml, created_at)
+    select id, 200, ((now() - interval '${hours} hours') at time zone tz)::date, goal_ml, now() - interval '${hours} hours' from accounts where username = '${name}'`);
+  await at('battaniye1', 23); await at('battaniye2', 25);
+  assert.deepEqual(await naps(), ['battaniye2', 'battaniye3']);
+  assert.deepEqual(await naps(b), ['battaniye2', 'battaniye3']); // kendisi de görür
+  assert.deepEqual([await asleep(c, a), await naps(crypto.randomUUID())], [[], []]);
+  await drink(c, b, 50);
+  assert.deepEqual(await naps(), ['battaniye3']);
 });
