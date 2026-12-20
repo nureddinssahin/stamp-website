@@ -120,7 +120,7 @@ nav [data-tab="odalar"][aria-current] path + path { stroke: var(--ground); fill:
 
 /* ---------- Sahne: hayvanlar yan yana ---------- */
 /* Boyut hem genişliğe hem kalan yüksekliğe bakar, Bugün böylece kaydırmadan sığar */
-#stage, #invite-stage { container-type: size; display: grid; align-content: center; flex: 1 1 0; min-height: 15rem; margin-inline: -1.375rem;
+#stage, #invite-stage, #first-stage { container-type: size; display: grid; align-content: center; flex: 1 1 0; min-height: 15rem; margin-inline: -1.375rem;
   overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
 #stage { min-height: 13rem; } /* tarayıcı çubukları açık küçük telefonda da kaydırmadan sığsın */
 .line { --w: 55; --r: .715; --me: min(var(--w) * 1cqw, 100cqh - 6.5rem, 16rem); position: relative; isolation: isolate;
@@ -141,6 +141,9 @@ nav [data-tab="odalar"][aria-current] path + path { stroke: var(--ground); fill:
 #invite-stage .line { --w: 42; --r: 1; }
 #invite-stage .line[data-n="2"] { --w: 31; }
 #invite-stage .line[data-n="3"] { --w: 29; }
+/* İlk bardak: arkadaşın yeri yanında açılır */
+#first-stage .who:first-child { width: var(--me); }
+#first-stage .ghost { opacity: .75; }
 @media (pointer: fine) { #stage, #invite-stage { scrollbar-width: thin; scrollbar-color: var(--edge) transparent; } }
 
 /* ---------- Birlikte su molası (mola.js) ---------- */
@@ -245,30 +248,16 @@ body:has(#room[hidden]) #scene { display: none; }
 .brand-big img { width: 4.25rem; }
 .brand-big svg { height: 2.75rem; }
 
-/* ---------- Tanıtım ---------- */
-#slides { display: flex; flex: 1; margin-inline: -1.375rem; overflow: auto hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
-#slides > li { display: flex; flex: none; flex-direction: column; justify-content: center; width: 100%; padding: .5rem 1.375rem; scroll-snap-align: center; scroll-snap-stop: always; text-align: center; }
-#slides .art { margin-bottom: 1.75rem; }
-#slides .pair .animal { width: min(10.5rem, 26vh); }
-#slides .pair .animal + .animal { width: min(7.5rem, 18vh); }
-#intro-animal { width: min(11rem, 28vh); }
-#intro-week { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; max-width: 19rem; margin-inline: auto; }
-#intro-week .badge { width: min(4rem, 11vh); }
 .fact { margin-top: 1.25rem; padding: .75rem 1rem; border-radius: 1.25rem; background: var(--panel); text-wrap: balance; }
-#dots { display: flex; justify-content: center; gap: .5rem; padding-block: 1rem; }
-#dots i { width: .5rem; height: .5rem; border-radius: 9rem; background: color-mix(in srgb, var(--ink) 25%, transparent); transition: width .2s; }
-#dots .on { width: 1.5rem; background: var(--ink); }
-@media (max-height: 38rem) {
-  #slides .art { margin-bottom: .75rem; }
-  #slides .pair .animal { width: 5.5rem; }
-  #slides .pair .animal + .animal { width: 4rem; }
-  #intro-animal { width: 6.5rem; }
-  #intro-week { gap: .375rem .75rem; }
-  #intro-week .badge { width: 3rem; }
-  #slides h2, #slides h1 { font-size: 1.5rem; }
-  #slides .fact { margin-top: .75rem; font-size: .9375rem; }
-  #dots { padding-block: .5rem; }
-}
+
+/* ---------- Haftanın hatırası ---------- */
+#memory { display: flex; align-items: center; margin-bottom: .625rem; padding-right: .25rem; border-radius: 1.5rem; background: var(--panel); }
+#memory-open { display: flex; flex: 1; min-width: 0; align-items: center; gap: .625rem; min-height: 3rem; padding: .25rem 0 .25rem .875rem; text-align: left; font-weight: 700; line-height: 1.2; }
+#memory-art { flex: none; width: 2.125rem; }
+#poster { display: block; width: auto; height: min(34rem, var(--visible, 100dvh) - 13.5rem); max-width: 100%; margin: 1px auto 0; border-radius: 1.25rem; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent); }
+/* Görselin çizildiği, ekranda görünmeyen SVG (paylas.js) */
+.poster-art { position: fixed; top: 0; left: -200vw; width: 390px; height: 693px; pointer-events: none; }
+.poster-art * { animation: none !important; transition: none !important; }
 
 /* ---------- Alt pencereler ---------- */
 /* --keyboard: klavye yüzünden kalkması gereken yükseklik, --visible: klavyeden kalan yükseklik (app.js) */

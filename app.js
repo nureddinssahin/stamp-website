@@ -286,6 +286,7 @@ async function boot() {
     let found = await rpc('get_profile');
     if (!found?.username) {
       const done = await adopt();
+      if (done && done !== 'register') dropGlass();
       if (done && done !== 'login') toast(NO_CODE);
       // Eski kişisel linkten kalan kimlik. Hesabı açık olan kişinin oturumuna dokunmaz.
       const old = 'su_token_' + lastRoom, moved = !done && localStorage.getItem(old);
@@ -360,38 +361,9 @@ async function sessionEnded() {
   toast(ERRORS.no_session);
 }
 
-// ---------- Tanıtım ----------
-
-// iPhone'da ana ekran uygulaması Safari'nin kayıtlarını görmez: oraya ekleyen kişi tanıtımı zaten izledi
-const isNew = () => !profile && !code && (native || !installed) && !localStorage.getItem('su_user') && !localStorage.getItem('su_intro');
-const slide = () => Math.round($('slides').scrollLeft / $('slides').clientWidth);
-function showIntro() {
-  show('intro');
-  if (!$('intro-week').children.length) $('intro-week').append(...[1, 2, 3, 4, 5, 6, 0].map((dow, i) => {
-    const svg = badge(dow, i === 3 ? 'gold' : 'on');
-    svg.dataset.color = ['mavi', 'pembe', 'yesil', 'mor', 'turuncu', 'turkuaz', 'mor'][i];
-    return svg;
-  }));
-  $('slides').scrollLeft = 0;
-  showSlide();
-  showAnimal($('intro-animal'), new Date().getDay(), 0);
-  setTimeout(() => showAnimal($('intro-animal'), new Date().getDay(), 70), 500);
-}
-function showSlide() {
-  [...$('dots').children].forEach((dot, i) => dot.classList.toggle('on', i === slide()));
-  $('intro-next').textContent = slide() === $('slides').children.length - 1 ? 'Başlayalım' : 'Devam';
-}
-$('slides').onscroll = showSlide;
-$('intro-next').onclick = () => {
-  if (slide() === $('slides').children.length - 1) return endIntro();
-  $('slides').scrollTo({ left: (slide() + 1) * $('slides').clientWidth,
-    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-};
-$('intro-skip').onclick = endIntro;
-function endIntro() {
-  localStorage.setItem('su_intro', '1');
-  showAuth();
-}
+// Davetsiz ve hesapsız gelen önce ilk bardağını ekler (ilk.js).
+// iPhone'da ana ekran uygulaması Safari'nin kayıtlarını görmez: oraya ekleyen kişinin hesabı vardır, girişe gider
+const isNew = () => !profile && !code && (native || !installed) && !localStorage.getItem('su_user');
 
 const AUTH = {
   register: { title: 'Hesap oluştur', submit: 'Hesap oluştur', text: 'GluBlu’da arkadaşlarınla su takibi yap. E‑posta istemiyoruz.', other: 'Zaten hesabım var', to: 'login' },
@@ -407,9 +379,10 @@ function showAuth(mode = localStorage.getItem('su_user') ? 'login' : 'register')
   $('auth-text').textContent = mode === 'register' && profile
     ? `Merhaba ${profile.oldName}! Su kayıtların ve rozetlerin bu hesaba bağlanacak.`
     : mode === 'register' && history.state?.auth ? 'Hesabın açılınca doğrudan odaya girersin. Ücretsiz, e‑posta istemiyoruz.'
+    : mode === 'register' && firstGlass().day && !code ? 'Bardağın hazır. E‑posta istemiyoruz.'
     : mode === 'login' && history.state?.auth ? 'Giriş yapınca doğrudan odaya girersin.' : m.text;
   $('auth-submit').textContent = m.submit;
-  $('auth-other').textContent = m.other;
+  $('auth-other').textContent = mode === 'register' && !history.state?.auth ? 'Hesabın var mı? Giriş yap' : m.other;
   $('auth-pass-label').textContent = mode === 'reset' ? 'Yeni şifre' : 'Şifre';
   $('auth-forgot').hidden = mode !== 'login';
   $('auth-code-box').hidden = mode !== 'reset';
@@ -435,7 +408,9 @@ $('auth-form').onsubmit = async (e) => {
       ? await renew('reset_password', { ...user, p_code: $('auth-code').value })
       : await renew(mode, { ...user, p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone });
     $('auth-form').reset();
-    askWater = mode === 'register';
+    askWater = mode === 'register' && Boolean(code); // davetsiz gelene kilo, odadaki ilk suyundan sonra sorulur (offerSetup)
+    if (mode === 'register' && !code) localStorage.setItem('su_kilo_sor', '1');
+    if (mode !== 'register') dropGlass();
     if (!recovery && mode !== 'login') toast(NO_CODE);
     else if (!code) welcome(); // önce kod: sonraki istek başarısız olsa da görünsün. Davette odaya girince (route)
     if (history.state?.auth) { // Katıl'dan geldi. Form geçmişte kalmasın, geri tuşu odadan ona dönmesin
@@ -467,7 +442,10 @@ $('recovery-form').onsubmit = () => localStorage.removeItem('su_recovery');
 function welcome() {
   const [owner, recovery] = localStorage.getItem('su_recovery')?.split(' ') ?? [];
   if (owner === token && !$('recovery-dialog').open) showRecovery(recovery);
-  else offerWater();
+  else {
+    offerWater();
+    offerInvite();
+  }
 }
 $('recovery-copy').onclick = async () => {
   try {
@@ -501,9 +479,10 @@ async function route() {
     show('message', 'Yükleniyor…');
     return load();
   }
-  if (!profile?.username) return isNew() ? showIntro() : showAuth($('auth').hidden ? undefined : authMode);
+  if (!profile?.username) return isNew() ? showFirst() : showAuth($('auth').hidden ? undefined : authMode);
   renderProfile();
   if (!code) {
+    if (firstGlass().day) return startRoom();
     showEntry();
     welcome();
     fetchProfile().then(() => {
@@ -601,6 +580,7 @@ async function loadRoom(seq) {
   roomState[code] = state;
   toWidget();
   renderDays();
+  renderMemory();
   showTab();
   if (!before?.me) syncPush().catch(() => {}); // izin zaten varsa bu odaya bağla
   if (before?.today === data.today) {
@@ -843,7 +823,8 @@ function renderDays() {
   }));
 }
 
-function openDay({ day, gold, members }) {
+function openDay(d) {
+  const { day, gold, members } = d;
   $('day-title').textContent = dayLabel(day);
   $('day-rows').replaceChildren(...members.map((m) => {
     const el = row(m.name, `${ml(m.total)}, %${percent(m)}`);
@@ -851,6 +832,11 @@ function openDay({ day, gold, members }) {
     el.prepend(badge(dowOf(day), m.total < m.goal ? 'off' : gold ? 'gold' : 'on'));
     return el;
   }));
+  $('day-share').hidden = !gold;
+  $('day-share').onclick = () => {
+    $('day-dialog').close();
+    openGold(d);
+  };
   openSheet('day-dialog');
 }
 
@@ -1299,7 +1285,7 @@ function offerWater() {
   askWater = false;
   openWater();
 }
-$('recovery-dialog').addEventListener('close', offerWater);
+$('recovery-dialog').addEventListener('close', welcome);
 
 // ---------- Arkadaş ----------
 
@@ -1501,7 +1487,7 @@ function scene() {
   if ($('room').hidden) return;
   const y = (el) => el.getBoundingClientRect(), top = y(document.body).top;
   drawScene($('scene'), document.documentElement.dataset.theme, {
-    head: Math.max(...['my-left', 'room-day', 'mola'].map((id) => y($(id)).bottom)) - top, feet: y($('stage').firstElementChild).bottom - top - 84, buttons: y($('undo').previousElementSibling).top - top,
+    head: Math.max(...['my-left', 'room-day', 'mola'].map((id) => y($(id)).bottom)) - top, feet: y($('stage').firstElementChild).bottom - top - 84, buttons: y($('memory').hidden ? $('undo').previousElementSibling : $('memory')).top - top,
     width: document.body.clientWidth, height: document.body.offsetHeight,
   });
 }
@@ -1686,6 +1672,7 @@ async function join(failed) {
     if (!e.lost && last) localStorage.setItem('su_last_room', last);
     else if (!e.lost) localStorage.removeItem('su_last_room');
   }
+  if (!error) await carryGlass(room, false).catch(() => {}); // davetten önce denediği bardak
   if (room !== code) return; // bu sırada başka davet açıldı
   joining = null;
   joinError = error ? `${failed} ${error.message}` : '';
@@ -1864,7 +1851,13 @@ $('push').onclick = async () => {
 
 // İlk sudan sonra bir kez: hatırlatma başta kapalı, Profil'de kalınca kimse bulmuyor
 function offerSetup() {
-  if (localStorage.getItem('su_setup') || !state?.me || $('room').hidden || fiving || document.querySelector('dialog[open]')) return;
+  if (!state?.me || $('room').hidden || fiving || document.querySelector('dialog[open]')) return;
+  const asked = localStorage.getItem('su_kilo_sor'); // '1': sorulacak, sonra sorulduğu gün: hatırlatma aynı gün sorulmaz
+  if (asked === '1') {
+    localStorage.setItem('su_kilo_sor', state.today);
+    if (!localStorage.getItem('su_kilo')) return openWater();
+  }
+  if (asked === state.today || localStorage.getItem('su_setup')) return;
   const push = canPush;
   if (push ? permission() === 'denied' || pushOff() || (pushOn && Number(interval.value))
     : installed || /Android/.test(navigator.userAgent)) return;

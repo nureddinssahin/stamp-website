@@ -28,32 +28,27 @@
     </section>
 
     <section id="intro" class="flex flex-1 flex-col" hidden>
-      <div class="flex items-center">
-        <p class="brand"><img src="icons/icon-192.png?v=5" alt=""><svg viewBox="322 942 628 202" role="img" aria-label="GluBlu"><path id="word" d="M427 1035A42 40 0 1 1 343 1035A42 40 0 1 1 427 1035V1083C427 1136 370 1130 352 1114M480 963V1079M533 1003V1045C533 1092 607 1092 607 1045V1003M664 963V1039A42 40 0 1 1 748 1039A42 40 0 1 1 664 1039M801 963V1079M854 1003V1045C854 1092 928 1092 928 1045V1003"/></svg></p>
-        <button id="intro-skip" class="ml-auto min-h-11 px-2 font-semibold text-quiet">Atla</button>
+      <p class="brand"><img src="icons/icon-192.png?v=5" alt=""><svg viewBox="322 942 628 202" role="img" aria-label="GluBlu"><path id="word" d="M427 1035A42 40 0 1 1 343 1035A42 40 0 1 1 427 1035V1083C427 1136 370 1130 352 1114M480 963V1079M533 1003V1045C533 1092 607 1092 607 1045V1003M664 963V1039A42 40 0 1 1 748 1039A42 40 0 1 1 664 1039M801 963V1079M854 1003V1045C854 1092 928 1092 928 1045V1003"/></svg></p>
+      <h1 id="first-title" tabindex="-1" class="mt-6"></h1>
+      <p id="first-text" class="mt-1 text-lg leading-snug text-quiet"></p>
+      <div id="first-stage">
+        <ul class="line">
+          <li class="who" data-color="mavi">
+            <span id="first-animal" class="live block"></span>
+            <span class="tag"><b id="first-ml"></b><span>Sen</span></span>
+          </li>
+          <li id="first-friend" class="who arrive" hidden>
+            <span id="first-ghost" class="ghost block" data-animal></span>
+            <span class="tag"><span>Arkadaşın</span></span>
+          </li>
+        </ul>
       </div>
-      <ul id="slides" tabindex="0" aria-label="GluBlu tanıtımı">
-        <li>
-          <div id="intro-animal" class="live art mx-auto" data-color="mavi"></div>
-          <h1>Su iç, hayvanın dolsun</h1>
-          <p class="mt-2 text-lg leading-snug text-balance text-quiet">Her bardakta biraz daha dolar. Hedefine ulaşınca sevinçten zıplar.</p>
-          <p class="fact"><b>Biliyor muydun?</b> Susuz kalmış bir deve, on beş dakikadan kısa sürede yüz litre su içebilir.</p>
-        </li>
-        <li>
-          <div class="pair art" aria-hidden="true"></div>
-          <h2>Arkadaşınla yan yana</h2>
-          <p class="mt-2 text-lg leading-snug text-balance text-quiet">Aynı odada birbirinizin ne kadar içtiğini anında görürsünüz. Unutanı dürt, içene kalp gönder.</p>
-          <p class="fact"><b>Biliyor muydun?</b> Penguenler deniz suyu içebilir. Fazla tuzu gözlerinin üstündeki bir bez süzer.</p>
-        </li>
-        <li>
-          <div id="intro-week" class="art" aria-hidden="true"></div>
-          <h2>Her gün başka bir hayvan</h2>
-          <p class="mt-2 text-lg leading-snug text-balance text-quiet">Yedi gün, yedi rozet. Odada herkes hedefini tutturursa rozet altın olur.</p>
-          <p class="fact"><b>Biliyor muydun?</b> Balinalar suyun çoğunu yediklerinden alır.</p>
-        </li>
-      </ul>
-      <div id="dots" aria-hidden="true"><i></i><i></i><i></i></div>
-      <button id="intro-next" class="btn btn-main w-full">Devam</button>
+      <button id="first-add" class="btn btn-main w-full" aria-label="+200 ml ekle">+200 ml</button>
+      <div id="first-choice" class="grid gap-3" hidden>
+        <button class="btn btn-main" data-first="arkadas">Arkadaşımla başla</button>
+        <button class="btn btn-soft" data-first="tek">Tek başıma devam et</button>
+      </div>
+      <button id="first-login" class="btn mt-2 w-full text-base"><span>Hesabın var mı? <span class="underline">Giriş yap</span></span></button>
     </section>
 
     <section id="auth" class="my-auto" hidden>
@@ -152,6 +147,10 @@
         </div>
         <div id="five" aria-hidden="true"></div>
       </div>
+      <div id="memory" hidden>
+        <button id="memory-open" aria-haspopup="dialog"><span id="memory-art" aria-hidden="true"></span><span id="memory-text"></span></button>
+        <button id="memory-close" class="close" aria-label="Kapat"></button>
+      </div>
       <div class="flex flex-wrap gap-2.5 max-[359px]:gap-2">
         <button class="btn btn-main flex-1 px-1" data-ml="200" aria-label="+200 ml ekle">+200</button>
         <button class="btn btn-main flex-1 px-1" data-ml="500" aria-label="+500 ml ekle">+500</button>
@@ -210,6 +209,7 @@
       <button id="streaks-open" class="row"><span>Seri rozetleri</span><span id="streaks-won"></span></button>
       </div>
       <div id="days-box">
+        <div class="card mt-5"><button id="week-open" class="row" aria-haspopup="dialog" hidden><span>Geçen haftanız</span><span id="week-range"></span></button></div>
         <h2 class="group-title">Önceki günler</h2>
         <p id="no-days" class="note px-4.5">Odaya katıldığın günden başlayarak, biten her gün burada görünür.</p>
         <ul id="days" class="card empty:hidden"></ul>
@@ -457,6 +457,7 @@
       <button type="button" class="close" data-close aria-label="Kapat"></button>
     </div>
     <ul id="day-rows"></ul>
+    <button id="day-share" class="btn btn-soft mt-4 w-full" hidden>Altın gününüzü paylaş</button>
   </dialog>
 
   <dialog id="goal-dialog" aria-labelledby="goal-title">
@@ -670,8 +671,8 @@
 
   <dialog id="recovery-dialog" closedby="none" aria-labelledby="recovery-title">
     <form id="recovery-form" method="dialog" class="grid gap-4">
-      <h2 id="recovery-title" class="pt-8" tabindex="-1" autofocus>Kurtarma kodun</h2>
-      <p class="note">Şifreni unutursan hesabını yalnızca bu kodla geri alabilirsin. Kod bir daha gösterilmez, şimdi bir yere kaydet.</p>
+      <h2 id="recovery-title" class="pt-8" tabindex="-1" autofocus>Hesabını koru</h2>
+      <p class="note">Şifreni unutursan bu kodla geri dönebilirsin. Kod yalnızca bir kez gösterilir.</p>
       <p id="recovery" class="rounded-3xl bg-panel px-2 py-5 text-center font-mono text-lg font-bold select-all max-[359px]:text-base"></p>
       <button id="recovery-copy" type="button" class="btn btn-main">Kodu kopyala</button>
       <button id="recovery-done" class="btn btn-soft">Kaydettim</button>
@@ -698,6 +699,25 @@
       <p class="note">Odadaki herkesin bütün günleri kalıcı olarak silinir. Geri alınamaz.</p>
       <button id="delete-confirm" class="btn btn-danger mt-6 w-full">Odayı sil</button>
     </form>
+  </dialog>
+
+  <dialog id="invite-dialog" aria-labelledby="invite-dialog-title">
+    <div class="head">
+      <h2 id="invite-dialog-title" tabindex="-1" autofocus>Odan hazır</h2>
+      <button type="button" class="close" data-close aria-label="Kapat"></button>
+    </div>
+    <p class="note">Davet linkini gönder, arkadaşın hayvanıyla yanına gelsin.</p>
+    <button class="btn btn-main mt-5 w-full" data-invite>Arkadaşını davet et</button>
+    <button type="button" class="btn mt-1 w-full text-base" data-close>Sonra</button>
+  </dialog>
+
+  <dialog id="poster-dialog" aria-labelledby="poster-title">
+    <div class="head">
+      <h2 id="poster-title" tabindex="-1" autofocus></h2>
+      <button type="button" class="close" data-close aria-label="Kapat"></button>
+    </div>
+    <canvas id="poster" width="1080" height="1920" role="img"></canvas>
+    <button id="poster-share" class="btn btn-main mt-4 w-full">Paylaş</button>
   </dialog>
 
   <dialog id="setup-dialog" aria-labelledby="setup-title">
@@ -749,6 +769,9 @@
   <script src="animals.js?v=7"></script>
   <script src="manzara.js?v=1"></script>
   <script src="mola.js?v=1"></script>
+  <script src="paylas.js?v=1"></script>
+  <script src="hatira.js?v=1"></script>
+  <script src="ilk.js?v=1"></script>
   <script src="app.js?v=12"></script>
 </body>
 </html>
