@@ -968,3 +968,29 @@ test('019: 24 saattir su eklemeyen battaniyeye sarılır, altın kuralı değiş
   await drink(c, b, 50);
   assert.deepEqual(await naps(), ['battaniye3']);
 });
+
+test('020: istatistikleri yalnızca yönetici görür, isimsiz sayaçlar ve geri dönüş doğru', async () => {
+  const a = await user('yonetici1', 500), b = await user('dostlu1', 500), y = await user('yalniz1', 500), g = await user('gizli1', 500);
+  const stats = (t) => rpc('get_stats', { p_token: t });
+  assert.deepEqual([await stats(a), await stats(crypto.randomUUID())], [null, null]);
+  await root(`insert into stat_people (account_id, admin) select id, true from accounts where username = 'yonetici1'`);
+  const was = await stats(a), add = (k, r, n = 1) => (r.counts[k] ?? 0) + n;
+  await root(`insert into stat_people (account_id, hidden) select id, true from accounts where username = 'gizli1'`);
+  assert.equal((await stats(a)).users, was.users - 1);
+  // sekiz gün önce kaydolan üç kişi: biri arkadaşlı ve döndü, biri yalnız ve dönmedi
+  const c = await roomOf(a, b), solo = await roomOf(y);
+  await root(`update accounts set created_at = now() - interval '8 days' where username in ('yonetici1', 'dostlu1', 'yalniz1');
+    update members set created_at = now() - interval '8 days' where room_code in ('${c}', '${solo}')`);
+  const week = async () => (await stats(a)).back.find((x) => x.n === 7), w0 = await week();
+  await drink(c, b); await drink(c, b); await past('yalniz1', 8);
+  const w1 = await week();
+  assert.deepEqual([w1.friends_back - w0.friends_back, w1.all_back - w0.all_back], [1, 1]);
+  await rpc('send_nudge', { p_code: c, p_token: a, p_to: (await room(c, b)).me, p_message: 'gizli kalsın' });
+  await drink(c, b, 100);
+  for (const n of ['ac_ios', 'davet_ac', 'uydurma']) await rpc('stat', { p_name: n });
+  const now = await stats(a);
+  assert.deepEqual(['durtme', 'durtme_ise', 'ac_ios', 'davet_ac'].map((k) => now.counts[k]), ['durtme', 'durtme_ise', 'ac_ios', 'davet_ac'].map((k) => add(k, was)));
+  assert.equal(now.counts.uydurma, undefined);
+  assert.doesNotMatch(JSON.stringify(now), /yonetici1|dostlu1|gizli|"ml"/);
+  for (const sql of ['select * from stat_days', 'select * from stat_people', `select count_stat('x')`]) await assert.rejects(db.query(sql), /permission denied/, sql);
+});

@@ -60,6 +60,16 @@ async function rpc(fn, args) {
   e.lost = !status || status >= 500; // cevap gelmedi, sunucu işlemi yapmış olabilir
   throw e;
 }
+// İsimsiz sayaç (yönetici paneli): oturum anahtarı bilerek gönderilmez. Sayılamazsa kullanıcı bir şey fark etmez.
+window.stat = (name) => { db?.rpc('stat', { p_name: name }).then(() => {}, () => {}); };
+// Bu cihazda bir kez: açılış günde bir, davet oda başına bir
+function statOnce(key, mark, name) {
+  if (localStorage.getItem(key) === mark) return;
+  localStorage.setItem(key, mark);
+  stat(name);
+}
+statOnce('su_stat_gun', new Date().toDateString(), native ? 'ac_ios' : /android/i.test(navigator.userAgent) ? 'ac_android' : 'ac_web');
+
 const writeError = (e) => (e.lost ? 'Bağlantı koptu. Kaydedildi mi diye bak, gerekirse tekrar dene.' : e.message);
 
 // Kaydeder ve odadakilere haber verir
@@ -1612,6 +1622,7 @@ function renderInvite() {
   }));
 }
 function showInvite() {
+  if (!profile?.rooms?.some((r) => r.code === code)) statOnce('su_stat_davet', code, 'davet_ac');
   renderInvite();
   if (profile) showTab();
   else if (history.state?.auth) showAuth(authMode); // formda yenilendi ya da ileri gidildi
