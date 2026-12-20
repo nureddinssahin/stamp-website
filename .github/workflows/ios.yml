@@ -53,17 +53,19 @@ jobs:
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
       - name: Çalıştır ve görüntüle
-        timeout-minutes: 18 # yavaş makinede simülatör takılabiliyor
+        timeout-minutes: 28 # yavaş makinede simülatör takılabiliyor
         run: |
           ID=$(xcrun simctl list devices available -j | python3 -c "import sys,json; print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if d['name'].startswith('iPhone')][0])")
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false # ekran klavyesi çıksın
           xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" -b
+          echo "::notice::Simülatör açıldı, $SECONDS sn"
           APPEX=build/Build/Products/Debug-iphonesimulator/App.app/PlugIns/GluBluWidget.appex
           for f in GluBluWidget animals.js cizim.js Nunito-SemiBold.ttf Nunito-Bold.ttf Nunito-ExtraBold.ttf; do [ -f "$APPEX/$f" ] || { echo "::error::Widget'ta $f yok"; exit 1; }; done
           xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/App.app
           mkdir -p ekran
           xcrun simctl launch --console-pty "$ID" com.glublu.app > ekran/log.txt 2>&1 &
           for i in $(seq 1 60); do grep -aq "YOKLAMA güvenli" ekran/log.txt && break; sleep 5; done
+          echo "::notice::Uygulama beklendi, $SECONDS sn, yanıt: $(grep -ac "YOKLAMA güvenli" ekran/log.txt)"
           sleep 4
           xcrun simctl io "$ID" screenshot ekran/acilis.png
           # Koyu temada ekranın en üstü de koyu olmalı (#23203a)
@@ -121,6 +123,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v5
         if: always()
+        timeout-minutes: 5
         with: { name: ekran, path: ekran }
   yukle:
     needs: anahtar
