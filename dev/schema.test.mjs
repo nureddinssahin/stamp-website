@@ -93,7 +93,7 @@ test('009 yayındaki veriye dokunmaz, yenilenmemiş sayfa çalışmaya devam ede
   const { name, undo, blocked, mine, gold, ...after } = await room(c, a);
   assert.deepEqual([name, undo, blocked], [null, after.today, []]);
   assert.deepEqual([mine.map((d) => d.ml), gold], [[300], false]);
-  // 010 yalnızca boş 'mix' ve 'kind', 015 'asleep', 016 'nap' ekler
+  // 010 yalnızca boş 'mix' ve 'kind', 015 'asleep', 019 'nap' ekler
   before.nudges = before.nudge ? [before.nudge] : [];
   for (const m of before.members) Object.assign(m, { mix: null, asleep: false, nap: false });
   for (const d of before.feed) d.kind = null;
@@ -853,8 +853,8 @@ const golds = async (t) => Object.values((await profile(t)).badges).reduce((n, b
 // Uyanık sayılsın diye daha önce az içmiş
 const awake = (name, ago = 2) => past(name, ago, 50);
 const asleep = async (c, t) => (await room(c, t)).members.filter((m) => m.asleep).map((m) => m.name);
-const rerun = async () => { // 015 get_room'u da yeniden yazar, 016 ardından gelmeli
-  for (const f of ['015_uyku', '016_battaniye']) await db.exec(`reset role; ${await readFile(new URL(`../supabase/${f}.sql`, import.meta.url), 'utf8')}; set role anon`);
+const rerun = async () => { // 015 get_room'u da yeniden yazar, 019 ardından gelmeli
+  for (const f of ['015_uyku', '019_oda_hali']) await db.exec(`reset role; ${await readFile(new URL(`../supabase/${f}.sql`, import.meta.url), 'utf8')}; set role anon`);
 };
 
 test('uyuyan arkadaş altını ve ortak seriyi engellemez, kendisi rozet kazanmaz', async () => {
@@ -954,7 +954,7 @@ test('kural başlamadan önceki günler altın olmaz, dosya yeniden çalışınc
   await assert.rejects(db.query(`select room_hit_days('${c}')`), /permission denied/);
 });
 
-test('016: 24 saattir su eklemeyen battaniyeye sarılır, altın kuralı değişmez', async () => {
+test('019: 24 saattir su eklemeyen battaniyeye sarılır, altın kuralı değişmez', async () => {
   const a = await user('battaniye1', 500), b = await user('battaniye2', 500), y = await user('battaniye3', 500), c = await roomOf(a, b, y);
   const naps = async (t = a) => (await room(c, t)).members.filter((m) => m.nap).map((m) => m.name).sort(); // aynı anda katılanların sırası rastgele
   assert.deepEqual(await naps(), []); // yeni katılan uyumaz

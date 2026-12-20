@@ -688,7 +688,7 @@ function badge(dow, kind) {
   return svg;
 }
 
-const napping = (m) => m.nap ?? m.asleep; // 24 saattir su eklemedi; 016 yoksa üç gün
+const napping = (m) => m.nap ?? m.asleep; // 24 saattir su eklemedi; 019 yoksa üç gün
 const percent = (m) => Math.floor((m.total / m.goal) * 100); // aşağı yuvarla: hedef dolmadan %100 görünmesin
 const amount = (m) => `${m.total.toLocaleString('tr')} / ${m.goal.toLocaleString('tr')} ml`;
 const ml = (n) => `${n.toLocaleString('tr')} ml`;

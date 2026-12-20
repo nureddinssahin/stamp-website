@@ -79,7 +79,7 @@ function animalSvg(dow) {
 }
 
 // Katmanlar: altta su, üstünde çay, en üstte kahve. Her katman kendinden alttakilerin arkasında başlar.
-// nap: 24 saattir su eklemedi, battaniyesine sarılıp uyur (016 yoksa üç gün sonra: asleep)
+// nap: 24 saattir su eklemedi, battaniyesine sarılıp uyur (019 yoksa üç gün sonra: asleep)
 function fillAnimal(svg, percent, { total = 0, mix, asleep = false, nap = asleep } = {}) {
   const p = Math.min(percent, 100), blanket = svg.querySelector('.blanket');
   if (nap && !blanket) svg.append(blanketSvg(Number(svg.dataset.animal)));

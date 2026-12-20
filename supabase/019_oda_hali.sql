@@ -1,4 +1,4 @@
--- SipSync: 015'ten sonra çalıştır. Hiçbir kaydı silmez, ikinci kez çalıştırmak bir şeyi değiştirmez.
+-- SipSync: 015, 016, 017 ve 018'den sonra, en son çalıştır. get_room'un 1.2'deki tek tanımı budur. Hiçbir kaydı silmez, ikinci kez çalıştırmak bir şeyi değiştirmez.
 -- Eski sayfa ve App Store'daki iPhone sürümü aynen çalışır; sayfa bu dosyadan önce yayınlanırsa battaniye üç gün sonra örtülür.
 begin;
 
