@@ -1304,8 +1304,11 @@ function renderFriend() {
   if (!$('friend-dialog').open) { // açıkken yer değiştirmez, parmağın altından kaymasın
     heartFirst = Boolean(drink) && (m.total >= m.goal || Date.now() - Date.parse(drink.at) < 36e5);
     form[heartFirst ? 'before' : 'after'](heart);
+    (heartFirst ? heart : $('friend-total')).after($('mola-ask'));
   }
-  for (const [button, main] of [[heart, heartFirst && !drink?.cheered], [$('nudge-send'), !heartFirst]]) {
+  // Tek ana düğme: kalp, yoksa su molası, o da yoksa dürtme
+  const mola = !$('mola-ask').hidden, first = heartFirst && !drink?.cheered;
+  for (const [button, main] of [[heart, first], [$('mola-ask'), !first], [$('nudge-send'), !first && !mola]]) {
     button.classList.toggle('btn-main', main);
     button.classList.toggle('btn-soft', !main);
   }
