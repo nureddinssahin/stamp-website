@@ -2,7 +2,7 @@
 -- Eski sayfa ve App Store'daki iPhone sürümü aynen çalışır; sayfa bu dosyadan önce yayınlanırsa battaniye üç gün sonra örtülür.
 begin;
 
--- Üyelere 'nap' eklendi, kalanı 015'teki gibi
+-- Üyelere 'nap' ve 'last', odaya 'room_day' eklendi, kalanı 015'teki gibi
 create or replace function public.get_room(p_code text, p_token uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
   with who as (select account_id from public.sessions where token_hash = public.hash_token(p_token)
@@ -35,6 +35,10 @@ language sql stable security definer set search_path = '' as $$
         'mix', (select jsonb_object_agg(k.kind, k.ml) from (
           select d.kind, sum(d.ml) as ml from public.drinks d
           where d.account_id = p.account_id and d.day = p.today and d.kind is not null group by d.kind) k),
+        -- bugün son içtiği: kalp düğmesi akışın son 20 kaydına bağlı kalmasın
+        'last', (select jsonb_build_object('id', d.id, 'ml', d.ml, 'at', d.created_at,
+            'cheered', exists (select 1 from public.cheers c where c.drink_id = d.id and c.member_id = me.id))
+          from public.drinks d where me.id is not null and d.account_id = p.account_id and d.day = p.today order by d.id desc limit 1),
         -- bugün ya da dün için su ekleyen hemen uyanır; odada olmayana söylenmez
         'asleep', me.id is not null and p.since <= p.today - 3 and not exists (
           select 1 from public.drinks d where d.account_id = p.account_id and d.day between p.today - 3 and p.today),
@@ -45,6 +49,8 @@ language sql stable security definer set search_path = '' as $$
       from p where p.left_at is null),
     'streak', public.streak(g.days, me.today),
     'gold', coalesce(me.today = any(g.days), false),
+    -- bugün altın için sayılan ve hedefini tutturan kişi sayısı; engellenenler görünmez ama sayılır
+    'room_day', (select jsonb_build_object('total', d.total, 'done', d.done) from public.room_days(p_code, me.today) d where me.id is not null),
     'mine', (
       select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'ml', d.ml, 'kind', d.kind, 'at', d.created_at,
         'cheers', array(
