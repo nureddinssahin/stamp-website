@@ -176,7 +176,7 @@ if(lang==='en'){
  document.querySelectorAll('footer button').forEach((b,i)=>b.textContent=['🏆 Rewards','🛍️ Shop','👤 Profile'][i])
 }
 function setLang(){data.lang=lang==='en'?'tr':'en';save();location.reload()}
-function save(){try{localStorage.halfyV1=JSON.stringify(data)}catch{}}
+function save(){try{let json=JSON.stringify(data);localStorage.halfyV1=json;window.native?.save(json)}catch{}} // native: only inside the iPhone app
 let audio,later=0,quiet=0 // later: seconds until the blade lands
 function tone(hz=520,d=.12,delay=0,vol=.07){
  if(!data.sound)return
@@ -194,7 +194,7 @@ function vibrate(){if(data.vibe&&navigator.vibrate)navigator.vibrate(18)}
 function sync(){$('#sound').innerHTML=icon(data.sound?'sound':'mute');$('#settings').innerHTML=icon('settings');save()}
 $('#sound').onclick=()=>{data.sound=!data.sound;sync();music();tone()}
 function popup(title,body,lock=false){modal.className='';modal.innerHTML='<h2>'+title+'</h2>'+body+(lock?'':btn(L('Kapat','Close'),'modal.close()'));modal.oncancel=e=>{if(lock)e.preventDefault()};if(!modal.open)modal.showModal()}
-function options(){popup(L('Ayarlar','Settings'),'<div class="row">'+btn(L('Müzik ','Music ')+(data.music?L('açık','on'):L('kapalı','off')),'data.music=!data.music;save();music();options()')+btn(L('Ses ','Sound ')+(data.sound?L('açık','on'):L('kapalı','off')),"document.getElementById(\'sound\').click();options()".replaceAll("'",'&apos;'))+btn(L('Titreşim ','Vibration ')+(data.vibe?L('açık','on'):L('kapalı','off')),'data.vibe=!data.vibe;save();vibrate();options()')+'</div><small>'+(navigator.vibrate?'':L('Bu tarayıcıda titreşim kullanılamıyor.','Vibration is not available in this browser.'))+'</small><p>'+L('Şeklin üzerinden düz bir çizgi çek. Çizgiyi iki yönde uzatıp her iki taraftaki alanı ölçüyoruz.','Draw a straight line across the shape. We extend it both ways and measure the area on each side.')+'</p><p>'+L('Bölüm ilerledikçe gereken hassasiyet artar. Elmas için hedefi tam tuttur. Art arda farklı bölümlerde üç yıldız alarak seri yap.','Later levels need more precision. Hit the target exactly for a diamond. Get three stars in several levels in a row to build a streak.')+'</p><p>'+L('İlerleme bu tarayıcıda saklanır.','Your progress is stored in this browser.')+'</p><div class="row">'+btn('🌐 '+L('English','Türkçe'),'setLang()')+'</div>')}
+function options(){popup(L('Ayarlar','Settings'),'<div class="row">'+btn(L('Müzik ','Music ')+(data.music?L('açık','on'):L('kapalı','off')),'data.music=!data.music;save();music();options()')+btn(L('Ses ','Sound ')+(data.sound?L('açık','on'):L('kapalı','off')),"document.getElementById(\'sound\').click();options()".replaceAll("'",'&apos;'))+btn(L('Titreşim ','Vibration ')+(data.vibe?L('açık','on'):L('kapalı','off')),'data.vibe=!data.vibe;save();vibrate();options()')+'</div><small>'+(navigator.vibrate?'':L('Bu tarayıcıda titreşim kullanılamıyor.','Vibration is not available in this browser.'))+'</small><p>'+L('Şeklin üzerinden düz bir çizgi çek. Çizgiyi iki yönde uzatıp her iki taraftaki alanı ölçüyoruz.','Draw a straight line across the shape. We extend it both ways and measure the area on each side.')+'</p><p>'+L('Bölüm ilerledikçe gereken hassasiyet artar. Elmas için hedefi tam tuttur. Art arda farklı bölümlerde üç yıldız alarak seri yap.','Later levels need more precision. Hit the target exactly for a diamond. Get three stars in several levels in a row to build a streak.')+'</p><p>'+L('İlerlemen bu cihazda saklanır.','Your progress is stored on this device.')+'</p><div class="row">'+btn('🌐 '+L('English','Türkçe'),'setLang()')+'</div><p>'+[['gizlilik',L('Gizlilik','Privacy')],['destek',L('Destek','Support')]].map(([page,name])=>'<a style="color:inherit" target="_blank" rel="noopener" href="https://www.stampapp.online/halfino/'+page+'.html'+(lang==='en'?'#en':'')+'">'+name+'</a>').join(' · ')+'</p>')}
 $('#settings').onclick=options
 sync()
 // Geometry is independent of display size. Coordinates are normalized after each cut.
@@ -737,7 +737,7 @@ function applyTheme(){
  document.body.style.backgroundColor=bg
  document.body.style.backgroundImage='radial-gradient('+dots+' 1px,transparent 1.5px)'+(['',',linear-gradient(145deg,#453969,transparent)',',radial-gradient(ellipse at 10% 35%,#7543a8,transparent 70%)',',linear-gradient(0deg,#79c7ea,transparent)',',radial-gradient(ellipse at bottom,#ffbcdb,transparent)',',linear-gradient(#ff9fae,transparent 80%)',',linear-gradient(transparent 49%,#883687 50%,transparent 51%)'][i])
  document.body.style.backgroundSize='23px 23px,'+(i===6?'100% 44px':'100% 100%')
- document.body.classList.toggle('dark',[1,2,6].includes(i))
+ window.native?.bars(document.body.classList.toggle('dark',[1,2,6].includes(i)))
 }
 function meter(v,n){return '<progress max="'+n+'" value="'+Math.min(v,n)+'"></progress>'}
 function tabs(labels,sel,fn){return '<div class="tabs">'+labels.map((t,i)=>btn(t,fn+'('+i+')',i===sel?'primary':'')).join('')+'</div>'}
@@ -1512,7 +1512,7 @@ let live=null,client=null
 const uid=()=>crypto.randomUUID().replaceAll('-','').slice(0,16)
 // Inside an app the page has no web address, so shared links need the public one.
 const home=location.protocol.startsWith('http')?location.origin+location.pathname:'https://www.stampapp.online/gizlioyun'
-let lastRoom=null,hiddenAt=0,allowLive=new URLSearchParams(location.search||'').get('beta')==='1'
+let lastRoom=null,hiddenAt=0,allowLive=!!window.native||new URLSearchParams(location.search||'').get('beta')==='1'
 function onlineButtons(){if(!allowLive)return '<small>'+L('Bir arkadaşına aynı şekli göndermek için Macera sonucunda Paylaş’a dokun.','To send a friend the same shape, tap Share after an Adventure cut.')+'</small>';return btn(L('Çevrimiçi oyna','Play online'),'joinLive()','primary')+btn(L('Arkadaşla oyna','Play with a friend'),'friendRoom()')}
 function friendRoom(){
  sheet(L('Arkadaşla oyna','Play with a friend'),'<p>'+L('Bir oda oluştur veya arkadaşının 8 haneli kodunu gir.','Create a room or enter your friend’s 8-character code.')+'</p><div class="stack">'+btn(L('Oda oluştur','Create a room'),'joinLive(uid().slice(0,8))','primary')+'<input id="roomCode" placeholder="'+L('Oda kodu','Room code')+'" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false">'+btn(L('Katıl','Join'),'joinLive(document.getElementById(&quot;roomCode&quot;).value.toLowerCase().replace(/[^a-z0-9]/g,&quot;&quot;))')+'</div><small id="warn"></small>')
@@ -1538,8 +1538,8 @@ async function invite(share=false){
 function status(text){let el=$('#status');if(el)el.textContent=text}
 function liveNote(){
  if(live?.bot)return L('Halfino’ya karşı · kupa ve sıralama yok','Against Halfino · no trophies or ranking')
- if(!live||live.done)return L('Çevrimiçi · Beta','Online · Beta')
- return !live.ready?L('Bağlantı koptu, yeniden bağlanılıyor…','Connection lost, reconnecting…'):Date.now()-live.last>8000?L('Rakibin bağlantısı bekleniyor…','Waiting for your rival’s connection…'):L('Çevrimiçi · Beta','Online · Beta')
+ if(!live||live.done)return L('Çevrimiçi','Online')
+ return !live.ready?L('Bağlantı koptu, yeniden bağlanılıyor…','Connection lost, reconnecting…'):Date.now()-live.last>8000?L('Rakibin bağlantısı bekleniyor…','Waiting for your rival’s connection…'):L('Çevrimiçi','Online')
 }
 function runLive(q){
  q.opened=q.dialed=q.tick=q.last=Date.now()

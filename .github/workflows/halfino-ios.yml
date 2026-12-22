@@ -1,0 +1,102 @@
+# Halfino iPhone uygulaması. halfino-ios dalına itince simülatörde derlenir, açılır ve ekran görüntüsü alınır.
+# App Store Connect'e yükleme: git tag halfino-1.0-1 && git push origin halfino-1.0-1
+# Gizli ayarlar GluBlu ile ortaktır (ios.yml).
+name: halfino-ios
+on:
+  push:
+    branches: [halfino-ios]
+    tags: ['halfino-*']
+permissions:
+  contents: read
+jobs:
+  simulator:
+    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+    runs-on: xcode-27
+    timeout-minutes: 40
+    defaults: { run: { working-directory: halfino-app } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --ignore-scripts
+        working-directory: .
+      - run: npx cap --version && npm run ios
+      - name: Yoklama (yalnızca bu simülatör derlemesine girer)
+        run: cat yoklama.js >> ios/App/App/public/native.js
+      - name: Derle
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Çalıştır ve görüntüle
+        timeout-minutes: 25
+        run: |
+          APP=com.halfino.app
+          ID=$(xcrun simctl list devices available -j | python3 -c "import sys,json; print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if d['name'].startswith('iPhone')][0])")
+          xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/App.app
+          mkdir -p ekran
+          ac() { # $1 ad, $2 dil
+            xcrun simctl terminate "$ID" $APP 2>/dev/null || true
+            xcrun simctl launch --console-pty "$ID" $APP -AppleLanguages "($2)" > "ekran/$1.txt" 2>&1 &
+            for i in $(seq 1 40); do grep -aq "YOKLAMA son" "ekran/$1.txt" && break; sleep 3; done
+            xcrun simctl io "$ID" screenshot "ekran/$1.png"
+            grep -a "YOKLAMA" "ekran/$1.txt" | while read -r l; do echo "::notice::$1 $l"; done
+            ! grep -aq "YOKLAMA hata" "ekran/$1.txt"
+          }
+          # 1. açılış kaydı yazar ve web kaydını siler, 2. açılış kaydı uygulamanın dosyasından geri almalı
+          ac bir tr
+          grep -aq "YOKLAMA son güvenli=true native=true dil=tr bolum=1 silindi=true" ekran/bir.txt
+          ac iki en
+          grep -aq "YOKLAMA son güvenli=true native=true dil=en bolum=7" ekran/iki.txt
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: halfino-ekran, path: halfino-app/ekran }
+  yukle:
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: xcode-27
+    timeout-minutes: 45
+    defaults: { run: { working-directory: halfino-app } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --ignore-scripts
+        working-directory: .
+      - run: npm run ios
+      - name: Arşivle ve yükle
+        env:
+          ASC_KEY: ${{ secrets.ASC_KEY }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          KEY="$RUNNER_TEMP/asc.p8"
+          printf '%s\n' "$ASC_KEY" | tr -d '\r' > "$KEY"
+          trap 'rm -f "$KEY"' EXIT
+          TEAM=$(tr -d '[:space:]' <<< "$TEAM")
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY"
+            -authenticationKeyID "$(tr -d '[:space:]' <<< "$ASC_KEY_ID")" -authenticationKeyIssuerID "$(tr -d '[:space:]' <<< "$ASC_ISSUER_ID")")
+          run() { "$@" > xcode.log 2>&1 || { grep -a "error:" xcode.log | sort -u | head -5 | sed 's/^/::error::/'; tail -40 xcode.log; exit 1; }; }
+          # ios.yml'deki yol: imzasız arşiv, yetkiler geçici imzayla, App Store imzası dışa aktarırken
+          run xcodebuild archive -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath build/Halfino.xcarchive \
+            DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" CODE_SIGNING_ALLOWED=NO
+          codesign --force --sign - --entitlements ios/App/App/App.entitlements build/Halfino.xcarchive/Products/Applications/App.app
+          plist() { cat <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>$1</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$TEAM</string>
+          </dict></plist>
+          PLIST
+          }
+          plist export > export.plist
+          plist upload > upload.plist
+          run xcodebuild -exportArchive -archivePath build/Halfino.xcarchive -exportOptionsPlist export.plist -exportPath build/out "${AUTH[@]}"
+          # Davet bağlantısı yetkisi imzada yoksa sessizce çalışmaz: yüklemeden önce bak
+          unzip -q build/out/*.ipa -d build/ipa
+          codesign -d --entitlements - --xml build/ipa/Payload/App.app 2>/dev/null | grep -q "applinks:www.stampapp.online" || { echo "::error::İmzada davet bağlantısı yetkisi yok"; exit 1; }
+          run xcodebuild -exportArchive -archivePath build/Halfino.xcarchive -exportOptionsPlist upload.plist -exportPath build/up "${AUTH[@]}"
+          echo "::notice::App Store Connect'e yüklendi, sürüm $GITHUB_RUN_NUMBER"

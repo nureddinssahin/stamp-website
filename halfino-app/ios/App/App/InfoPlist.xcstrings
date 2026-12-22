@@ -1,0 +1,12 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSPhotoLibraryAddUsageDescription" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "To save the picture of your cut to Photos." } },
+        "tr" : { "stringUnit" : { "state" : "translated", "value" : "Kesiminin görselini Fotoğraflar'a kaydetmek için." } }
+      }
+    }
+  },
+  "version" : "1.0"
+}

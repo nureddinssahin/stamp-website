@@ -1,0 +1,12 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": { "ios": "node hazirla.mjs && cap sync ios" },
+  "devDependencies": {
+    "@capacitor/app": "*",
+    "@capacitor/cli": "*",
+    "@capacitor/core": "*",
+    "@capacitor/haptics": "*",
+    "@capacitor/ios": "*"
+  }
+}
