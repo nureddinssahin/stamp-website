@@ -1,4 +1,4 @@
-<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>Halfy • Tam ortadan kes</title>
+<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>Halfino • Tam ortadan kes</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 :root{--ink:#202038;--cream:#fffdf6;--yellow:#ffdb56;--mint:#95edc4}
@@ -152,7 +152,7 @@ dialog[open],dialog[open]::backdrop{opacity:1;transform:none}
 @starting-style{dialog[open]{opacity:0;transform:translateY(24px) scale(.96)}dialog[open]::backdrop{opacity:0}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after,dialog::backdrop{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
 </style>
-<main><header><div id="logo"><svg viewBox="0 0 40 40" fill="#ff795c" stroke="#202038" stroke-width="3" stroke-linejoin="round"><path d="M3 25A17 17 0 0 1 33 9Z"/><path fill="#ffcf47" d="M37 15A17 17 0 0 1 7 31Z"/></svg>halfy</div><button id="avatar" onclick="profile()"></button><button id="wallet" onclick="shop()"></button><div class="row"><button class="icon" id="sound" aria-label="Ses"></button><button class="icon" id="settings" aria-label="Ayarlar"></button></div></header>
+<main><header><div id="logo"><svg viewBox="0 0 40 40" fill="#ff795c" stroke="#202038" stroke-width="3" stroke-linejoin="round"><path d="M3 25A17 17 0 0 1 33 9Z"/><path fill="#ffcf47" d="M37 15A17 17 0 0 1 7 31Z"/></svg>halfino</div><button id="avatar" onclick="profile()"></button><button id="wallet" onclick="shop()"></button><div class="row"><button class="icon" id="sound" aria-label="Ses"></button><button class="icon" id="settings" aria-label="Ayarlar"></button></div></header>
 <div id="heading"><button id="level"></button><div id="stars"></div><div id="banner"></div></div>
 <div id="play"><canvas id="c" aria-label="Şekli iki eşit alana bölmek için sürükle"></canvas></div>
 <div id="feedback"></div>
@@ -167,6 +167,15 @@ let data={lv:1,max:1,best:{},sound:true,vibe:true,record:null}
 try{Object.assign(data,JSON.parse(localStorage.halfyV1||'{}'))}catch{}
 // Miras used to keep the total deviation (lower was better); the same linear rule turns it into points out of 500.
 if(data.miras===undefined)data.miras=typeof data.record==='number'?Math.max(0,Math.floor(500-data.record/50)):null
+// Every text sits next to its translation: L(Turkish, English). Saved data stays language-free.
+const lang=data.lang||(/^tr/i.test(navigator.language)?'tr':'en'),L=(tr,en)=>lang==='en'?en:tr
+const per=v=>L('%'+String(v).replace('.',','),v+'%')
+document.documentElement.lang=lang;document.title=L('Halfino • Tam ortadan kes','Halfino • Cut it exactly in half')
+if(lang==='en'){
+ $('#sound').ariaLabel='Sound';$('#settings').ariaLabel='Settings';$('#c').ariaLabel='Drag to split the shape into two equal areas'
+ document.querySelectorAll('footer button').forEach((b,i)=>b.textContent=['🏆 Rewards','🛍️ Shop','👤 Profile'][i])
+}
+function setLang(){data.lang=lang==='en'?'tr':'en';save();location.reload()}
 function save(){try{localStorage.halfyV1=JSON.stringify(data)}catch{}}
 let audio,later=0,quiet=0 // later: seconds until the blade lands
 function tone(hz=520,d=.12,delay=0,vol=.07){
@@ -184,8 +193,8 @@ function swish(){
 function vibrate(){if(data.vibe&&navigator.vibrate)navigator.vibrate(18)}
 function sync(){$('#sound').innerHTML=icon(data.sound?'sound':'mute');$('#settings').innerHTML=icon('settings');save()}
 $('#sound').onclick=()=>{data.sound=!data.sound;sync();music();tone()}
-function popup(title,body,lock=false){modal.className='';modal.innerHTML='<h2>'+title+'</h2>'+body+(lock?'':btn('Kapat','modal.close()'));modal.oncancel=e=>{if(lock)e.preventDefault()};if(!modal.open)modal.showModal()}
-function options(){popup('Ayarlar','<div class="row">'+btn('Müzik '+(data.music?'açık':'kapalı'),'data.music=!data.music;save();music();options()')+btn('Ses '+(data.sound?'açık':'kapalı'),"document.getElementById(\'sound\').click();options()".replaceAll("'",'&apos;'))+btn('Titreşim '+(data.vibe?'açık':'kapalı'),'data.vibe=!data.vibe;save();vibrate();options()')+'</div><small>'+(navigator.vibrate?'':'Bu tarayıcıda titreşim kullanılamıyor.')+'</small><p>Şeklin üzerinden düz bir çizgi çek. Çizgiyi iki yönde uzatıp her iki taraftaki alanı ölçüyoruz.</p><p>Bölüm ilerledikçe gereken hassasiyet artar. Elmas için hedefi tam tuttur. Art arda farklı bölümlerde üç yıldız alarak seri yap.</p><p>İlerleme bu tarayıcıda saklanır.</p>')}
+function popup(title,body,lock=false){modal.className='';modal.innerHTML='<h2>'+title+'</h2>'+body+(lock?'':btn(L('Kapat','Close'),'modal.close()'));modal.oncancel=e=>{if(lock)e.preventDefault()};if(!modal.open)modal.showModal()}
+function options(){popup(L('Ayarlar','Settings'),'<div class="row">'+btn(L('Müzik ','Music ')+(data.music?L('açık','on'):L('kapalı','off')),'data.music=!data.music;save();music();options()')+btn(L('Ses ','Sound ')+(data.sound?L('açık','on'):L('kapalı','off')),"document.getElementById(\'sound\').click();options()".replaceAll("'",'&apos;'))+btn(L('Titreşim ','Vibration ')+(data.vibe?L('açık','on'):L('kapalı','off')),'data.vibe=!data.vibe;save();vibrate();options()')+'</div><small>'+(navigator.vibrate?'':L('Bu tarayıcıda titreşim kullanılamıyor.','Vibration is not available in this browser.'))+'</small><p>'+L('Şeklin üzerinden düz bir çizgi çek. Çizgiyi iki yönde uzatıp her iki taraftaki alanı ölçüyoruz.','Draw a straight line across the shape. We extend it both ways and measure the area on each side.')+'</p><p>'+L('Bölüm ilerledikçe gereken hassasiyet artar. Elmas için hedefi tam tuttur. Art arda farklı bölümlerde üç yıldız alarak seri yap.','Later levels need more precision. Hit the target exactly for a diamond. Get three stars in several levels in a row to build a streak.')+'</p><p>'+L('İlerleme bu tarayıcıda saklanır.','Your progress is stored in this browser.')+'</p><div class="row">'+btn('🌐 '+L('English','Türkçe'),'setLang()')+'</div>')}
 $('#settings').onclick=options
 sync()
 // Geometry is independent of display size. Coordinates are normalized after each cut.
@@ -226,16 +235,16 @@ function shape(n){
 }
 const levels=Array.from({length:50},(_,i)=>shape(i+1))
 const rank=s=>s===5000?4:s>=4900?3:s>=4800?2:s>=4500?1:0
-const pct=s=>'%'+(s/100).toFixed(2).replace('.',',')
+const pct=s=>per((s/100).toFixed(2))
 let mode=0,poly,round,player,points,firstCut,seed,scores=[],result,drag,W,H,S,animation,stamp
-const names=['Macera','Miras','Düello','Günlük'];paths.day='M4 5h16v16H4zM8 3v5m8-5v5M4 11h16m-12 5h8'
+const names=L(['Macera','Miras','Düello','Günlük'],['Adventure','Legacy','Duel','Daily']);paths.day='M4 5h16v16H4zM8 3v5m8-5v5M4 11h16m-12 5h8'
 function start(m=0){
  if(mode===6&&m!==6)leaveRoom();modal.close();let first=mode!==m;mode=m;waiting=false;round=1;player=0;points=[0,0];firstCut=null;scores=[];seed=10+Math.floor(Math.random()*40000)
  $('nav').innerHTML=names.map((t,i)=>btn(icon(['solo','legacy','duel','day'][i])+t,'switchMode('+i+')',i===mode?'on':'')).join('')
  pending=!m||first&&m<4;reset(m?shape(seed):levels[data.lv-1]||shape(data.lv));brief()
 }
-const worlds=['Şeker Koyu','Mercan Adası','Sakura Tepesi','Alacakaranlık','Yıldız Tozu']
-const specials=['Dünya finali','Pizza','Sabit nokta','Elma','Dönen şekil','Dinozor','Hafıza','Hilal','%30 / %70','Halka']
+const worlds=L(['Şeker Koyu','Mercan Adası','Sakura Tepesi','Alacakaranlık','Yıldız Tozu'],['Candy Cove','Coral Isle','Sakura Hill','Twilight','Stardust'])
+const specials=L(['Dünya finali','Pizza','Sabit nokta','Elma','Dönen şekil','Dinozor','Hafıza','Hilal','%30 / %70','Halka'],['World finale','Pizza','Fixed point','Apple','Spinning shape','Dinosaur','Memory','Crescent','30% / 70%','Ring'])
 function stage(n){
  let k=n%50,w=Math.floor((n-1)/50),r=random(1181781*n+107),p=shape(n)
  if(k===5)p=normalize([[0,1],...Array.from({length:60},(_,i)=>[Math.sin((i-29.5)*.022),1-Math.cos((i-29.5)*.022)])])
@@ -269,43 +278,43 @@ function decorate(){
  }
 }
 function instruction(){
- if(mode===1)return tip('Tam ortadan kes!',round<5?'Büyük parça sende kalır · '+(6-round)+' kesim kaldı':'Son kesim')
- if(mode===2)return tip('Oyuncu '+(player+1)+' kesiyor','Aynı cihaz · 3 tur kazan')
- if(mode===3)return tip('Günün şekli','Tek deneme · hedef %50')
- if(mode===4)return tip('Beni geçebilir misin?','Kesiminden sonra iki çizgi de görünecek')
- if(mode===5)return tip('Serbest deneme','Puan değişmez · hedef %50')
- if(mode===6)return tip('Canlı düello','Her iki kesimden sonra sonuç açıklanır')
- let text=rule.memory?'Şekli aklında tut':rule.pin?'Noktadan geçen açıyı seç':rule.spin?'Dönerken kes!':rule.goal===3000?'%30 ve %70’e böl':'Tam ortadan kes!'
- tip(text,data.lv===1?'Parmağınla bir çizgi çek':rule.goal===3000?'Ortadan değil! Küçük parça '+near()+' olsun':'En az '+pct(5000-rule.limit))
+ if(mode===1)return tip(L('Tam ortadan kes!','Cut it exactly in half!'),round<5?L('Büyük parça sende kalır · ','You keep the bigger piece · ')+(6-round)+L(' kesim kaldı',' cuts left'):L('Son kesim','Last cut'))
+ if(mode===2)return tip(L('Oyuncu ','Player ')+(player+1)+L(' kesiyor',' cuts'),L('Aynı cihaz · 3 tur kazan','Same phone · win 3 rounds'))
+ if(mode===3)return tip(L('Günün şekli','Shape of the day'),L('Tek deneme · hedef %50','One try · target 50%'))
+ if(mode===4)return tip(L('Beni geçebilir misin?','Can you beat me?'),L('Kesiminden sonra iki çizgi de görünecek','Both lines appear after your cut'))
+ if(mode===5)return tip(L('Serbest deneme','Free practice'),L('Puan değişmez · hedef %50','No points · target 50%'))
+ if(mode===6)return tip(L('Canlı düello','Live duel'),L('Her iki kesimden sonra sonuç açıklanır','The result shows after both cuts'))
+ let text=rule.memory?L('Şekli aklında tut','Remember the shape'):rule.pin?L('Noktadan geçen açıyı seç','Pick the angle through the dot'):rule.spin?L('Dönerken kes!','Cut it while it spins!'):rule.goal===3000?L('%30 ve %70’e böl','Split it 30% and 70%'):L('Tam ortadan kes!','Cut it exactly in half!')
+ tip(text,data.lv===1?L('Parmağınla bir çizgi çek','Draw a line with your finger'):rule.goal===3000?L('Ortadan değil! Küçük parça ','Not in half! Small piece: ')+near()+L(' olsun',''):L('En az ','At least ')+pct(5000-rule.limit))
 }
-const near=()=>[3000-rule.limit,3000+rule.limit].map(v=>'%'+String(v/100).replace('.',',')).join(' – ')
+const near=()=>[3000-rule.limit,3000+rule.limit].map(v=>per(v/100)).join(' – ')
 // Special rules are explained first; memory and spin clocks start when the dialog closes.
 const legacyArt='<g stroke="#202038" stroke-width="4" stroke-linejoin="round"><path d="M-81 -8A33 33 0 1 1 -23 -8Z" fill="#ffc94a"/><path d="M-79 6H-25A33 33 0 0 1 -79 6Z" transform="rotate(9 -52 14)translate(0 5)" fill="#ab9bff"/><path d="M-13 -26H6M-1 -34L7 -26L-1 -18" fill="none" stroke-linecap="round"/><path d="M27 -5A33 33 0 1 1 85 -5Z" transform="translate(-8.5 -2.4)scale(1.12)" fill="#ffc94a"/></g>'
  +[96,91,100,0,0].map((v,i)=>'<rect x="'+(-86+i*35)+'" y="46" width="31" height="24" rx="7" fill="'+(v?'#95edc4':'#fffdf5')+'" stroke="#202038" stroke-width="2.5"/>'+(v?'<text x="'+(-70.5+i*35)+'" y="63" font-size="13" font-weight="800" text-anchor="middle" fill="#202038">'+v+'</text>':'')).join('')
 const how=art=>'<svg class="how" viewBox="-95 -79 190 158" aria-hidden="true">'+art+'</svg>'
 const orb='<circle r="50" fill="#ffc94a" stroke="#202038" stroke-width="4"/>'
 const intros={
- 0:()=>['Halfy’ye hoş geldin','Parmağınla bir çizgi çek, şekli <b>tam ortadan ikiye böl</b>.<small>Ne kadar eşit bölersen o kadar çok yıldız · her bölüm bir sonrakini açar</small>',
- '<path d="M-7 -50A50 50 0 0 0 -7 50Z" fill="#ff9769" stroke="#202038" stroke-width="4" stroke-linejoin="round"/><path d="M7 -50A50 50 0 0 1 7 50Z" fill="#ab9bff" stroke="#202038" stroke-width="4" stroke-linejoin="round"/><path d="M0 -70V70" stroke="#202038" stroke-width="3" stroke-dasharray="7 6"/><g fill="#202038" font-size="17" font-weight="800" text-anchor="middle"><text x="-31" y="6">%50</text><text x="31" y="6">%50</text></g>'],
- 1:()=>['Miras','Şekli ortadan kes: <b>büyük parça sana miras kalır</b>, sonra onu kesersin.<br>5 kesimde en yüksek puanı topla.<small>Tam ortadan kesmek 100 puan · en fazla 500'+(data.miras===null?'':'<br>Rekorun '+data.miras)+'</small>',legacyArt],
- 2:()=>['Aynı telefonda düello','Telefonu elden ele verin, <b>aynı şekli sırayla kesin</b>. Ortaya daha yakın kesen turu alır.<small>3 tur alan kazanır · ilk kesim ikinci oyuncudan gizlenir</small>',duelArt],
- 3:()=>['Günün şekli','Her gün herkese <b>aynı şekil</b> gelir ve <b>tek kesim hakkın</b> var. Acele etme, tam ortayı bul.<small>Yeni şekil Türkiye saatiyle gece yarısında gelir</small>',
+ 0:()=>[L('Halfino’ya hoş geldin','Welcome to Halfino'),L('Parmağınla bir çizgi çek, şekli ','Draw a line with your finger and ')+'<b>'+L('tam ortadan ikiye böl','cut the shape exactly in half')+'</b>.<small>'+L('Ne kadar eşit bölersen o kadar çok yıldız · her bölüm bir sonrakini açar','The more equal the halves, the more stars · each level opens the next one')+'</small>',
+ '<path d="M-7 -50A50 50 0 0 0 -7 50Z" fill="#ff9769" stroke="#202038" stroke-width="4" stroke-linejoin="round"/><path d="M7 -50A50 50 0 0 1 7 50Z" fill="#ab9bff" stroke="#202038" stroke-width="4" stroke-linejoin="round"/><path d="M0 -70V70" stroke="#202038" stroke-width="3" stroke-dasharray="7 6"/><g fill="#202038" font-size="17" font-weight="800" text-anchor="middle"><text x="-31" y="6">'+per(50)+'</text><text x="31" y="6">'+per(50)+'</text></g>'],
+ 1:()=>[L('Miras','Legacy'),L('Şekli ortadan kes: ','Cut the shape in half: ')+'<b>'+L('büyük parça sana miras kalır','you inherit the bigger piece')+'</b>'+L(', sonra onu kesersin.',', then you cut that one.')+'<br>'+L('5 kesimde en yüksek puanı topla.','Score as high as you can in 5 cuts.')+'<small>'+L('Tam ortadan kesmek 100 puan · en fazla 500','An exact half is 100 points · 500 at most')+(data.miras===null?'':'<br>'+L('Rekorun ','Your record: ')+data.miras)+'</small>',legacyArt],
+ 2:()=>[L('Aynı telefonda düello','Duel on one phone'),L('Telefonu elden ele verin, ','Pass the phone around and ')+'<b>'+L('aynı şekli sırayla kesin','cut the same shape in turn')+'</b>'+L('. Ortaya daha yakın kesen turu alır.','. The closer cut wins the round.')+'<small>'+L('3 tur alan kazanır · ilk kesim ikinci oyuncudan gizlenir','First to 3 rounds wins · the first cut stays hidden from the second player')+'</small>',duelArt],
+ 3:()=>[L('Günün şekli','Shape of the day'),L('Her gün herkese ','Every day everyone gets ')+'<b>'+L('aynı şekil','the same shape')+'</b>'+L(' gelir ve ',' and ')+'<b>'+L('tek kesim hakkın','only one cut')+'</b>'+L(' var. Acele etme, tam ortayı bul.','. Take your time and find the middle.')+'<small>'+L('Yeni şekil Türkiye saatiyle gece yarısında gelir','A new shape arrives at midnight, Türkiye time')+'</small>',
  '<rect x="-56" y="-54" width="112" height="116" rx="20" fill="#fffdf5" stroke="#202038" stroke-width="4"/><path d="M-54 -26V-34Q-54 -52 -36 -52H36Q54 -52 54 -34V-26Z" fill="#ff8460"/><path d="M-56 -25H56M-27 -65V-45M27 -65V-45" stroke="#202038" stroke-width="5" stroke-linecap="round"/><g transform="translate(0 18)scale(.62)">'+orb+'<path d="M-62 26L62 -26" stroke="#fff" stroke-width="8"/><path d="M-62 26L62 -26" stroke="#202038" stroke-width="4" stroke-dasharray="9 8"/></g>'],
- 4:()=>['Meydan okuma','Arkadaşın bu şekli kesti. <b>Sen ortaya daha yakın kesersen</b> geçersin.<small>Onun çizgisi, sen kestikten sonra görünür</small>',duelArt]}
+ 4:()=>[L('Meydan okuma','Challenge'),L('Arkadaşın bu şekli kesti. ','Your friend cut this shape. ')+'<b>'+L('Sen ortaya daha yakın kesersen','Cut closer to the middle')+'</b>'+L(' geçersin.',' to win.')+'<small>'+L('Onun çizgisi, sen kestikten sonra görünür','Their line appears after your cut')+'</small>',duelArt]}
 const duelArt=orb+'<path d="M-72 18L72 -30" stroke="#202038" stroke-width="9" stroke-linecap="round"/><path d="M-72 18L72 -30" stroke="#8beeff" stroke-width="5" stroke-linecap="round"/><path d="M-70 -20L70 26" stroke="#202038" stroke-width="9" stroke-linecap="round"/><path d="M-70 -20L70 26" stroke="#ffdd40" stroke-width="5" stroke-linecap="round"/>'
 function brief(){
  if(!pending)return
  let disc='<circle r="50" fill="#ffc94a" stroke="#202038" stroke-width="4"/>',pin='<path d="M-52 -34L66 30" stroke="#fff" stroke-width="5"/><path d="M-52 -34L66 30M-48 34L60 -34" stroke="#202038" stroke-width="3" stroke-dasharray="7 6"/><circle cx="7" cy="-2" r="7" fill="#fff" stroke="#202038" stroke-width="4"/>'
  let turn='<path d="M-62 -26A67 67 0 0 1 26 -62M18 -75L26 -62L11 -58M62 26A67 67 0 0 1 -26 62M-18 75L-26 62L-11 58" fill="none" stroke="#202038" stroke-width="4" stroke-linecap="round"/>'
  let [title,text,art]=mode&&mode<4||!mode&&data.max===1?intros[mode]():
- rule.goal===3000?['Bu kez ortadan kesme!','Şekli bir küçük, bir büyük parçaya ayır:<br><b>küçük parça %30, büyük parça %70.</b><small>'+(mode?'Hedefe daha yakın kesen kazanır.':'Küçük parça '+near()+' arasındaysa geçersin.')+'</small>',
- '<path d="M-22 -47A50 50 0 0 0 -22 47Z" fill="#ab9bff" stroke="#202038" stroke-width="4"/><path d="M-10 -47A50 50 0 1 1 -10 47Z" fill="#ff8460" stroke="#202038" stroke-width="4"/><path d="M-16 -66V66" stroke="#202038" stroke-width="3" stroke-dasharray="7 6"/><g fill="#202038" font-size="17" font-weight="800" text-anchor="middle"><text x="-76" y="6">%30</text><text x="27" y="6">%70</text></g>']:
- rule.pin&&rule.spin?['Dünya finali','Şekil dönecek, çizgin de hep <b>beyaz noktadan</b> geçecek. Parmağını kaldırdığın an kesilir: iki parça eşit olsun.',disc+pin+turn]:
- rule.pin?['Nokta sabit','Çizgin hep <b>beyaz noktadan</b> geçer. Sen sadece açıyı seç: iki parça eşit olsun.',disc+pin]:
- rule.spin?['Şekil dönecek','Parmağını kaldırdığın an kesilir. Doğru anı yakala ve <b>tam ortadan</b> kes.',disc+turn]:
- rule.memory?['Şekli aklında tut','Şekil <b>2 saniye</b> görünüp kaybolacak. Kaybolunca, hatırladığın yerden tam ortadan kes.','<g transform="translate(-42)scale(.7)">'+disc+'</g><circle cx="42" r="35" fill="none" stroke="#202038" stroke-width="3" stroke-dasharray="7 6"/><text x="42" y="11" font-size="32" font-weight="800" text-anchor="middle" fill="#202038">?</text>']:mode===4?intros[4]():[]
+ rule.goal===3000?[L('Bu kez ortadan kesme!','Not in half this time!'),L('Şekli bir küçük, bir büyük parçaya ayır:','Split the shape into a small and a big piece:')+'<br><b>'+L('küçük parça %30, büyük parça %70.','small piece 30%, big piece 70%.')+'</b><small>'+(mode?L('Hedefe daha yakın kesen kazanır.','The cut closer to the target wins.'):L('Küçük parça ','You pass if the small piece is ')+near()+L(' arasındaysa geçersin.','.'))+'</small>',
+ '<path d="M-22 -47A50 50 0 0 0 -22 47Z" fill="#ab9bff" stroke="#202038" stroke-width="4"/><path d="M-10 -47A50 50 0 1 1 -10 47Z" fill="#ff8460" stroke="#202038" stroke-width="4"/><path d="M-16 -66V66" stroke="#202038" stroke-width="3" stroke-dasharray="7 6"/><g fill="#202038" font-size="17" font-weight="800" text-anchor="middle"><text x="-76" y="6">'+per(30)+'</text><text x="27" y="6">'+per(70)+'</text></g>']:
+ rule.pin&&rule.spin?[L('Dünya finali','World finale'),L('Şekil dönecek, çizgin de hep ','The shape spins and your line always passes through the ')+'<b>'+L('beyaz noktadan','white dot')+'</b>'+L(' geçecek. Parmağını kaldırdığın an kesilir: iki parça eşit olsun.','. It cuts the moment you lift your finger: make both pieces equal.'),disc+pin+turn]:
+ rule.pin?[L('Nokta sabit','The dot is fixed'),L('Çizgin hep ','Your line always passes through the ')+'<b>'+L('beyaz noktadan','white dot')+'</b>'+L(' geçer. Sen sadece açıyı seç: iki parça eşit olsun.','. You only pick the angle: make both pieces equal.'),disc+pin]:
+ rule.spin?[L('Şekil dönecek','The shape spins'),L('Parmağını kaldırdığın an kesilir. Doğru anı yakala ve ','It cuts the moment you lift your finger. Catch the right moment and cut ')+'<b>'+L('tam ortadan','exactly in half')+'</b>'+L(' kes.','.'),disc+turn]:
+ rule.memory?[L('Şekli aklında tut','Remember the shape'),L('Şekil ','The shape shows for ')+'<b>'+L('2 saniye','2 seconds')+'</b>'+L(' görünüp kaybolacak. Kaybolunca, hatırladığın yerden tam ortadan kes.',' and disappears. Then cut it in half from memory.'),'<g transform="translate(-42)scale(.7)">'+disc+'</g><circle cx="42" r="35" fill="none" stroke="#202038" stroke-width="3" stroke-dasharray="7 6"/><text x="42" y="11" font-size="32" font-weight="800" text-anchor="middle" fill="#202038">?</text>']:mode===4?intros[4]():[]
  if(!title){pending=false;return}
- popup(title,how(art)+'<p>'+text+'</p>'+btn('Devam '+icon('next'),'modal.close()','primary'),true)
+ popup(title,how(art)+'<p>'+text+'</p>'+btn(L('Devam ','Continue ')+icon('next'),'modal.close()','primary'),true)
  modal.oncancel=null;modal.className='brief'
 }
 modal.onclose=()=>{
@@ -324,9 +333,9 @@ function guided(a,b){
 const sum=()=>scores.reduce((a,b)=>a+b,0)
 function updateBanner(){
  let s=stats(),next=pathRewards.find(([n])=>n>s.stars)
- let extra=next?(next[0]-s.stars)+' ★ daha topla, '+itemName(next[1])+' kazan':'Tüm yıldız ödülleri açık'
+ let extra=next?(next[0]-s.stars)+L(' ★ daha topla, ',' more ★ to get ')+itemName(next[1])+L(' kazan',''):L('Tüm yıldız ödülleri açık','All star rewards unlocked')
  let n=Math.ceil(data.lv/5)*5
- $('#banner').innerHTML=mode?['','Toplam '+sum()+' / 500'+(data.miras===null?'':' · Rekor '+data.miras),'Yerel düello','Her gün yeni bir şekil','Arkadaş meydan okuması','Antrenman',liveNote()][mode]:(combo>1?'🔥 '+combo+' seri · ':'')+worlds[rule.w%5]+' · '+(n===data.lv?'Özel bölüm: '+specials[n%50/5]:n+'. bölümde sürpriz: '+specials[n%50/5])+'<br>'+extra
+ $('#banner').innerHTML=mode?['',L('Toplam ','Total ')+sum()+' / 500'+(data.miras===null?'':L(' · Rekor ',' · Record ')+data.miras),L('Yerel düello','Same-phone duel'),L('Her gün yeni bir şekil','A new shape every day'),L('Arkadaş meydan okuması','Friend challenge'),L('Antrenman','Practice'),liveNote()][mode]:(combo>1?'🔥 '+combo+L(' seri · ',' in a row · '):'')+worlds[rule.w%5]+' · '+(n===data.lv?L('Özel bölüm: ','Special level: ')+specials[n%50/5]:L(n+'. bölümde sürpriz: ','Surprise at level '+n+': ')+specials[n%50/5])+'<br>'+extra
 }
 function silhouette(n){
  let path=stage(n).p.map(([x,y])=>x.toFixed(3)+','+y.toFixed(3)).join(' ')
@@ -337,7 +346,7 @@ function levelList(page=Math.floor((data.lv-1)/50)){
  for(let i=page*50+1;i<=page*50+50;i++){
  let s=bank.ranks[i]??rank(data.best[i]);html+='<button '+(i>data.max?'disabled':'')+' class="'+(data.lv===i?'primary':i%5===0?'special':'')+'" onclick="choose('+i+')">'+i+'<small>'+(s===4?'💎':s?'★'.repeat(s):i%5===0?'◆':'·')+'</small></button>'}
  let n=Math.ceil(data.lv/5)*5
- sheet(worlds[page%5]+' · '+(page+1),silhouette(n)+'<small>'+n+'. bölüm · '+specials[n%50/5]+' · '+(n-data.lv)+' bölüm kaldı</small><div class="grid">'+html+'</div><div class="row">'+(page?btn('‹ Önceki','levelList('+(page-1)+')'):'')+(data.max>50*(page+1)?btn('Sonraki ›','levelList('+(page+1)+')'):'')+'</div>')
+ sheet(worlds[page%5]+' · '+(page+1),silhouette(n)+'<small>'+L(n+'. bölüm','Level '+n)+' · '+specials[n%50/5]+' · '+(n-data.lv)+L(' bölüm kaldı',' levels to go')+'</small><div class="grid">'+html+'</div><div class="row">'+(page?btn(L('‹ Önceki','‹ Previous'),'levelList('+(page-1)+')'):'')+(data.max>50*(page+1)?btn(L('Sonraki ›','Next ›'),'levelList('+(page+1)+')'):'')+'</div>')
 }
 let rule={},shownAt=0,combo=0,showLine=0,backup=null,legacyLast=null,waiting=false,angle=0,pending=false
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches
@@ -374,22 +383,22 @@ function change(m){
 }
 function switchMode(m){
  if(mode===m&&m<2)return info()
- if(mode===6||((mode===1||mode===2)&&(round>1||player||result)))return sheet('Oyundan çıkılsın mı?','<p>'+(mode===6&&live&&!live.done&&!live.bot?'Çıkarsan maçı kaybetmiş sayılırsın.':'Devam eden maç sona erecek.')+'</p>'+btn('Çık',(mode===6?'leaveRoom(true);':'')+'change('+m+')'))
+ if(mode===6||((mode===1||mode===2)&&(round>1||player||result)))return sheet(L('Oyundan çıkılsın mı?','Leave the game?'),'<p>'+(mode===6&&live&&!live.done&&!live.bot?L('Çıkarsan maçı kaybetmiş sayılırsın.','Leaving counts as a loss.'):L('Devam eden maç sona erecek.','The current game will end.'))+'</p>'+btn(L('Çık','Leave'),(mode===6?'leaveRoom(true);':'')+'change('+m+')'))
  change(m)
 }
 function info(){
  if(!mode)return levelList()
- if(mode<5&&(mode!==3||bank.today?.id!==dayID())){let [t,x,a]=intros[mode]();return sheet(t,'<div class="brief">'+how(a)+'<p>'+x+'</p></div>'+(mode===1?btn('Aynı şekille başla','replayLegacy()'):''))}
- if(mode===6)return sheet('Canlı düello','<p>İkiniz de aynı şekli kesersiniz. Ortaya daha yakın kesen turu alır, 3 tur alan kazanır.</p>'+(live?.bot?'':'<small>Ayrılırsan maçı kaybetmiş sayılırsın.</small>')+btn('Maçtan ayrıl','leaveRoom(true);start()'))
+ if(mode<5&&(mode!==3||bank.today?.id!==dayID())){let [t,x,a]=intros[mode]();return sheet(t,'<div class="brief">'+how(a)+'<p>'+x+'</p></div>'+(mode===1?btn(L('Aynı şekille başla','Restart this shape'),'replayLegacy()'):''))}
+ if(mode===6)return sheet(L('Canlı düello','Live duel'),'<p>'+L('İkiniz de aynı şekli kesersiniz. Ortaya daha yakın kesen turu alır, 3 tur alan kazanır.','You both cut the same shape. The closer cut wins the round, first to 3 rounds wins.')+'</p>'+(live?.bot?'':'<small>'+L('Ayrılırsan maçı kaybetmiş sayılırsın.','Leaving counts as a loss.')+'</small>')+btn(L('Maçtan ayrıl','Leave the match'),'leaveRoom(true);start()'))
  if(mode===5)return returnPractice()
  if(mode===3)return showDay()
 }
 function replayLegacy(){round=1;scores=[];modal.close();reset(shape(seed))}
 function heading(){
  $('#stars').classList.remove('pop')
- $('#level').innerHTML=mode===0?'Bölüm '+data.lv+icon('grid'):mode===1?'Miras · '+round+' / 5':mode===3?'Günün şekli':mode===4?'Meydan okuma':mode===5?'‹ Geri dön':(mode===6?'Canlı':'Düello')+' · '+round+'. tur'
+ $('#level').innerHTML=mode===0?L('Bölüm ','Level ')+data.lv+icon('grid'):mode===1?L('Miras · ','Legacy · ')+round+' / 5':mode===3?L('Günün şekli','Shape of the day'):mode===4?L('Meydan okuma','Challenge'):mode===5?L('‹ Geri dön','‹ Back'):(mode===6?L('Canlı','Live'):L('Düello','Duel'))+' · '+L(round+'. tur','Round '+round)
  let stars=bank.ranks[data.lv]??rank(data.best[data.lv])
- $('#stars').innerHTML=mode===0?(stars===4?'💎 Perfect':[1,2,3].map(i=>icon('star',i<=stars?'#ffda42':'#fffdf5')).join('')):mode===1?[0,1,2,3,4].map(i=>'<i class="'+(i<scores.length?'done':i===scores.length?'now':'')+(i===scores.length-1?' last':'')+'">'+(scores[i]??'')+'</i>').join(''):mode===2||mode===6?(mode===2?'Oyuncu 1 · ':'Sen · ')+points.join(' — ')+(mode===2?' · Oyuncu 2':' · '+rivalName()):rule.goal===3000?'%30 / %70':'%50 / %50'
+ $('#stars').innerHTML=mode===0?(stars===4?L('💎 Kusursuz','💎 Perfect'):[1,2,3].map(i=>icon('star',i<=stars?'#ffda42':'#fffdf5')).join('')):mode===1?[0,1,2,3,4].map(i=>'<i class="'+(i<scores.length?'done':i===scores.length?'now':'')+(i===scores.length-1?' last':'')+'">'+(scores[i]??'')+'</i>').join(''):mode===2||mode===6?(mode===2?L('Oyuncu 1 · ','Player 1 · '):L('Sen · ','You · '))+points.join(' — ')+(mode===2?L(' · Oyuncu 2',' · Player 2'):' · '+rivalName()):rule.goal===3000?per(30)+' / '+per(70):per(50)+' / '+per(50)
  updateBanner()
 }
 $('#level').onclick=info
@@ -562,7 +571,7 @@ function draw(){
  let elapsed=pending?0:Math.max(0,now-shownAt)
  if(rule.spin){angle=elapsed*.00065;poly=rotated(rule.p,angle)}
  if(!rule.memory||!pending&&elapsed<2300)faded(alpha,whole)
- else{if(!pending&&!drag&&$('#tip')?.textContent!=='Şimdi kes!Şekli hatırla')tip('Şimdi kes!','Şekli hatırla');ctx.fillStyle='#8b7f94';ctx.font='bold 19px system-ui';ctx.textAlign='center';ctx.fillText('?',0,0)}
+ else{if(!pending&&!drag&&$('#tip')?.textContent!==L('Şimdi kes!','Cut now!')+L('Şekli hatırla','Remember the shape'))tip(L('Şimdi kes!','Cut now!'),L('Şekli hatırla','Remember the shape'));ctx.fillStyle='#8b7f94';ctx.font='bold 19px system-ui';ctx.textAlign='center';ctx.fillText('?',0,0)}
  if(!mode&&data.lv===1&&!drag)line([0,0],[1,-.23],'#fff',true)
  if(drag){ctx.save();ctx.globalAlpha=Math.min(1,Math.hypot(drag.a[0]-drag.b[0],drag.a[1]-drag.b[1])*S/26);effect(...guided(drag.a,drag.b));ctx.restore()}
  }
@@ -588,26 +597,26 @@ function finish(r){
  if(mode===6&&!firstCut)return submitOnline(r)
  gaze=[0,0];idleAt=Date.now()
  drag=null
- if(mode===2&&!player){bank.cuts++;save();firstCut=r;player=1;draw();popup('Sıra 2. oyuncuda','<p>Telefonu diğer oyuncuya ver.<br>İlk kesim gizlendi.</p>'+btn('Hazırım','modal.close();reset(poly)','primary'),true);return}
+ if(mode===2&&!player){bank.cuts++;save();firstCut=r;player=1;draw();popup(L('Sıra 2. oyuncuda','Player 2’s turn'),'<p>'+L('Telefonu diğer oyuncuya ver.','Hand the phone to the other player.')+'<br>'+L('İlk kesim gizlendi.','The first cut is hidden.')+'</p>'+btn(L('Hazırım','I’m ready'),'modal.close();reset(poly)','primary'),true);return}
  result=r;stamp=performance.now();let s=5000-Math.abs(r.score-rule.goal),grade=mode?rank(s):rankAt(s,data.lv)
  let title,actions
  if(!mode){
  if(grade)data.max=Math.max(data.max,data.lv+1)
- title=['Biraz daha yaklaş','İyi kesim!','Çok iyi!','Harika!','💎 Kusursuz!'][grade]
- actions=btn('Tekrar','reset(poly)')+btn('Paylaş','shareIt()')+(grade?btn('Devam '+icon('next'),'choose(data.lv+1)','primary'):'')
+ title=L(['Biraz daha yaklaş','İyi kesim!','Çok iyi!','Harika!','💎 Kusursuz!'],['A bit closer','Nice cut!','Very good!','Amazing!','💎 Perfect!'])[grade]
+ actions=btn(L('Tekrar','Retry'),'reset(poly)')+btn(L('Paylaş','Share'),'shareIt()')+(grade?btn(L('Devam ','Continue ')+icon('next'),'choose(data.lv+1)','primary'):'')
  }else if(mode===1){
  let gain=Math.floor(s/50) // 100 only for an exact half
  scores.push(gain)
- if(round===5){let all=sum(),win=data.miras===null||all>data.miras;if(win)data.miras=all;title='Toplam '+all+' / 500<small>'+(win?'🏆 Yeni rekor!':'Rekorun '+data.miras)+(legacyLast?.seed===seed?' · Önceki '+legacyLast.all:'')+'</small>';legacyLast={seed,all};actions=btn('Aynı şekil','replayLegacy()')+btn('Yeni seri','start(1)','primary')}
- else{title=(gain===100?'💎 ':'')+'+'+gain+' puan';actions=btn('Kalanı kes '+icon('next'),'advance()','primary')}
+ if(round===5){let all=sum(),win=data.miras===null||all>data.miras;if(win)data.miras=all;title=L('Toplam ','Total ')+all+' / 500<small>'+(win?L('🏆 Yeni rekor!','🏆 New record!'):L('Rekorun ','Your record: ')+data.miras)+(legacyLast?.seed===seed?L(' · Önceki ',' · Previous ')+legacyLast.all:'')+'</small>';legacyLast={seed,all};actions=btn(L('Aynı şekil','Same shape'),'replayLegacy()')+btn(L('Yeni seri','New run'),'start(1)','primary')}
+ else{title=(gain===100?'💎 ':'')+'+'+gain+L(' puan',' points');actions=btn(L('Kalanı kes ','Cut the rest ')+icon('next'),'advance()','primary')}
  }else{
  let w=firstCut.score===s?-1:firstCut.score>s?0:1
  if(w!==-1)points[mode===6?1-w:w]++
  let end=points.includes(3)
- title=(w<0?'Berabere':(w+1)+'. oyuncu '+(end?'maçı kazandı!':'turu aldı'))+'<small>🔵 '+pct(firstCut.score)+' &nbsp; 🟡 '+pct(s)+'</small>'
- if(mode===6){title=(w<0?'Berabere':w===1?(end?'Maçı kazandın!':'Turu aldın!'):end?'Maçı rakip kazandı':'Turu rakip aldı')+'<small>🔵 Rakip '+pct(firstCut.score)+' · 🟡 Sen '+pct(s)+'</small>'}
+ title=(w<0?L('Berabere','Draw'):L((w+1)+'. oyuncu ','Player '+(w+1)+' ')+(end?L('maçı kazandı!','wins the match!'):L('turu aldı','wins the round')))+'<small>🔵 '+pct(firstCut.score)+' &nbsp; 🟡 '+pct(s)+'</small>'
+ if(mode===6){title=(w<0?L('Berabere','Draw'):w===1?(end?L('Maçı kazandın!','You won the match!'):L('Turu aldın!','You won the round!')):end?L('Maçı rakip kazandı','Rival won the match'):L('Turu rakip aldı','Rival won the round'))+'<small>'+L('🔵 Rakip ','🔵 Rival ')+pct(firstCut.score)+L(' · 🟡 Sen ',' · 🟡 You ')+pct(s)+'</small>'}
  if(end){if(mode===6)endOnline(points[0]>points[1]);else recordMatch(null,'Yerel',points.join(' – '))}
- actions=btn('Çizgiler','inspectCuts()')+(mode===2||end&&!live?.code?btn('Dene','practice()'):'')+(mode===6&&end?live?.code?btn('Rövanş','joinLive(lastRoom)'):btn('Yeni rakip','joinLive()'):'')+(mode===6?btn(end?'Menü':'Devam',end?'leaveRoom();start();arena()':'nextOnline()','primary'):end?btn('Rövanş','start(2)','primary'):btn('Devam','advance()','primary'))
+ actions=btn(L('Çizgiler','Lines'),'inspectCuts()')+(mode===2||end&&!live?.code?btn(L('Dene','Try'),'practice()'):'')+(mode===6&&end?live?.code?btn(L('Rövanş','Rematch'),'joinLive(lastRoom)'):btn(L('Yeni rakip','New rival'),'joinLive()'):'')+(mode===6?btn(end?L('Menü','Menu'):L('Devam','Continue'),end?'leaveRoom();start();arena()':'nextOnline()','primary'):end?btn(L('Rövanş','Rematch'),'start(2)','primary'):btn(L('Devam','Continue'),'advance()','primary'))
  }
  earn(s,grade);save();land('<div id="tip">'+title+'</div>'+(lastGain?'<div class="gain">'+lastGain+'</div>':'')+'<div class="row">'+actions+'</div>')
  cutSound();if(grade===4){tone(1047,.4,.22);tone(1318,.6,.35)}if(grade>=3)tone(880,.25,.15);later=0;draw()
@@ -632,21 +641,21 @@ c.onpointerup=e=>{
 }
 // Progress is derived from personal bests, including those saved by the original prototype.
 const payout=[0,2,4,7,15],experience=[0,8,12,16,24]
-const hero=['Halfy','Mochi','Froggy','Boo','Bipo','Zuzu','King Halfy','Diamond Halfy','Filiz','Luna']
+const hero=['Halfino','Mochi','Froggy','Boo','Bipo','Zuzu','King Halfino','Diamond Halfino',L('Filiz','Sprout'),'Luna']
 const masks=['🍊','🐱','🐸','👻','🤖','👽','👑','💎','🌱','🌙']
 const wallpapers=[
- ['Vanilya','#fff9e9','#e9dfc9'],['Gece','#282444','#535075'],['Uzay','#201b44','#b5a0ff'],['Okyanus','#c2f7f8','#79d8df'],['Sakura','#ffe3ee','#f6bbd4'],['Gün batımı','#ffd1a6','#ffb492'],['Retro','#222346','#59538d']]
+ [L('Vanilya','Vanilla'),'#fff9e9','#e9dfc9'],[L('Gece','Night'),'#282444','#535075'],[L('Uzay','Space'),'#201b44','#b5a0ff'],[L('Okyanus','Ocean'),'#c2f7f8','#79d8df'],['Sakura','#ffe3ee','#f6bbd4'],[L('Gün batımı','Sunset'),'#ffd1a6','#ffb492'],['Retro','#222346','#59538d']]
 const shelves=[
- ['Karakterler',hero,masks,[]],
- ['Kesim',['Klasik','Gökkuşağı','Elektrik','Ateş','Buz','Yıldız tozu','Galaksi','Altın','Kuyruklu yıldız','Şimşek','Sakura','Kutup ışığı','Ametist','Kalp atışı','Sonbahar','Baloncuk','Neon yörünge'],['✂️','🌈','⚡','🔥','❄️','✨','🌌','🪙','☄️','🌩️','🌸','🌠','🔮','💗','🍁','🫧','🪐'],[0,50,160,280,320,450,850,0,95,245,185,395,480,135,290,210,670]],
- ['Temalar',wallpapers.map(x=>x[0]),['🍦','🌙','🪐','🌊','🌸','🌅','👾'],[0,65,420,175,240,0,580]],
- ['Dokular',['Klasik','Jöle','Buz','Çikolata','Ahşap','Kristal','Köpük','Altın'],['🎨','🍮','🧊','🍫','🪵','💎','🫧','🪙'],[0,0,260,350,195,0,490,990]]
+ [L('Karakterler','Characters'),hero,masks,[]],
+ [L('Kesim','Cuts'),L(['Klasik','Gökkuşağı','Elektrik','Ateş','Buz','Yıldız tozu','Galaksi','Altın','Kuyruklu yıldız','Şimşek','Sakura','Kutup ışığı','Ametist','Kalp atışı','Sonbahar','Baloncuk','Neon yörünge'],['Classic','Rainbow','Electric','Fire','Ice','Stardust','Galaxy','Gold','Comet','Lightning','Sakura','Northern lights','Amethyst','Heartbeat','Autumn','Bubbles','Neon orbit']),['✂️','🌈','⚡','🔥','❄️','✨','🌌','🪙','☄️','🌩️','🌸','🌠','🔮','💗','🍁','🫧','🪐'],[0,50,160,280,320,450,850,0,95,245,185,395,480,135,290,210,670]],
+ [L('Temalar','Themes'),wallpapers.map(x=>x[0]),['🍦','🌙','🪐','🌊','🌸','🌅','👾'],[0,65,420,175,240,0,580]],
+ [L('Dokular','Textures'),L(['Klasik','Jöle','Buz','Çikolata','Ahşap','Kristal','Köpük','Altın'],['Classic','Jelly','Ice','Chocolate','Wood','Crystal','Foam','Gold']),['🎨','🍮','🧊','🍫','🪵','💎','🫧','🪙'],[0,0,260,350,195,0,490,990]]
 ]
 // Only these are on sale for now. Hidden items keep their index, and owners keep them.
 const onSale=[[0,1,8,9],[0,8,9,10,11,12,13,14,15]]
 const listed=(t,i)=>!onSale[t]||onSale[t].includes(i)||bank.owned.includes(t+'-'+i)||bank.equip[t]===i
 const pathRewards=[[10,10],[25,'badge1'],[50,'1-8'],[75,25],[100,'2-5'],[150,'3-1'],[200,'badge2'],[300,'3-5'],[500,'1-12'],[1000,'badge3']]
-const badges=['','🐣 Civciv','🦊 Tilki','🐉 Ejderha']
+const badges=L(['','🐣 Civciv','🦊 Tilki','🐉 Ejderha'],['','🐣 Chick','🦊 Fox','🐉 Dragon'])
 let bank=data.bank??={coins:0,xp:0,owned:[],equip:[0,0,0,0],claimed:[],cuts:0,matches:0,runs:0,day:null,badge:0}
 let notes=[],lastGain='',shopTab=0,rewardTab=0
 bank.ranks??={}
@@ -661,17 +670,17 @@ function daily(){
 }
 function jobs(){
  let d=daily(),n=d.variant
- return [['Yeni bölüm geç',d.fresh,5+n,8],['Farklı bölümlerde %49’a ulaş',d.high.length,2+n,10],['Miras serisi bitir',d.runs,n===2?2:1,12]]
+ return [[L('Yeni bölüm geç','Pass new levels'),d.fresh,5+n,8],[L('Farklı bölümlerde %49’a ulaş','Reach 49% in different levels'),d.high.length,2+n,10],[L('Miras serisi bitir','Finish Legacy runs'),d.runs,n===2?2:1,12]]
 }
 function medals(s){
- return [['İlk kesik',s.done,1,'bölüm'],['Cerrah',s.close,10,'bölümde %49,90+'],['Kusursuz',s.perfect,1,'Perfect'],['Matematik dehası',s.perfect,25,'Perfect'],['Maratoncu',s.done,100,'bölüm'],['Koleksiyoner',bank.owned.length,10,'kozmetik'],['Usta',s.stars,1000,'yıldız'],['Efsane',s.done,1000,'bölüm']]
+ return [[L('İlk kesik','First cut'),s.done,1,L('bölüm','level')],[L('Cerrah','Surgeon'),s.close,10,L('bölümde %49,90+','levels at 49.90%+')],[L('Kusursuz','Flawless'),s.perfect,1,L('Kusursuz','Perfect')],[L('Matematik dehası','Math genius'),s.perfect,25,L('Kusursuz','Perfect')],[L('Maratoncu','Marathoner'),s.done,100,L('bölüm','levels')],[L('Koleksiyoner','Collector'),bank.owned.length,10,L('kozmetik','items')],[L('Usta','Master'),s.stars,1000,L('yıldız','stars')],[L('Efsane','Legend'),s.done,1000,L('bölüm','levels')]]
 }
 function requirements(s){
- return [[0,0,''],[s.done,20,'bölüm'],[s.stars,50,'yıldız'],[s.done,100,'bölüm'],[s.perfect,10,'Perfect'],[s.done,250,'bölüm'],[s.done,500,'bölüm'],[s.perfect,100,'Perfect'],[s.done,8,'bölüm'],[s.done,35,'bölüm']]
+ return [[0,0,''],[s.done,20,L('bölüm','levels')],[s.stars,50,L('yıldız','stars')],[s.done,100,L('bölüm','levels')],[s.perfect,10,L('Kusursuz','Perfect')],[s.done,250,L('bölüm','levels')],[s.done,500,L('bölüm','levels')],[s.perfect,100,L('Kusursuz','Perfect')],[s.done,8,L('bölüm','levels')],[s.done,35,L('bölüm','levels')]]
 }
 function itemName(key){
- if(typeof key==='number')return key+' altın'
- if(key.startsWith('badge'))return badges[+key.slice(-1)]+' rozeti'
+ if(typeof key==='number')return key+L(' altın',' coins')
+ if(key.startsWith('badge'))return badges[+key.slice(-1)]+L(' rozeti',' badge')
  let [t,i]=key.split('-');return shelves[t][2][i]+' '+shelves[t][1][i]
 }
 function credit(g,x){bank.coins+=g;bank.xp+=x}
@@ -710,7 +719,7 @@ function earn(s,grade=rank(s)){
  }else if(mode===1&&round===5){
  bank.runs++;d.runs++;if(d.runs<=3)credit(6,12)
  }else if((mode===2||mode===6)&&points.includes(3)){bank.matches++}
- jobs().forEach(([,v,n,g],i)=>{if(v>=n&&!d.paid.includes(i)){credit(g,10);d.paid.push(i);notes.push('Görev tamamlandı')}})
+ jobs().forEach(([,v,n,g],i)=>{if(v>=n&&!d.paid.includes(i)){credit(g,10);d.paid.push(i);notes.push(L('Görev tamamlandı','Task complete'))}})
  unlock()
  if(bank.coins>gold)lastGain='+'+(bank.coins-gold)+' 🪙'
  if(bank.xp>xp)lastGain+='  +'+(bank.xp-xp)+' XP'
@@ -718,7 +727,7 @@ function earn(s,grade=rank(s)){
 }
 function hud(){
  $('#wallet').innerHTML='🪙 '+bank.coins
- $('#avatar').innerHTML=avatarArt(bank.equip[0])+' Sv. '+(1+Math.floor(bank.xp/200))
+ $('#avatar').innerHTML=avatarArt(bank.equip[0])+L(' Sv. ',' Lv. ')+(1+Math.floor(bank.xp/200))
 }
 function applyTheme(){
  let i=bank.equip[2],[,bg,dots]=wallpapers[i]
@@ -740,13 +749,13 @@ function shop(t=shopTab){
  if(!listed(t,i))return ''
  let key=t+'-'+i,has=!i||bank.owned.includes(key),active=bank.equip[t]===i
  let cost=prices[i],stars=pathRewards.find(x=>x[1]===key)?.[0]
- let action=active?'✓ Seçili':has?'Kullan':cost?'🪙 '+cost+' altın':t===0?'🔒 '+req[i][0]+' / '+req[i][1]+' '+req[i][2]:'🔒 '+stars+' yıldız'
- if(!has&&cost&&stars)action+='<br>veya '+stars+' yıldızla ücretsiz'
+ let action=active?L('✓ Seçili','✓ In use'):has?L('Kullan','Use'):cost?'🪙 '+cost+L(' altın',' coins'):t===0?'🔒 '+req[i][0]+' / '+req[i][1]+' '+req[i][2]:'🔒 '+stars+L(' yıldız',' stars')
+ if(!has&&cost&&stars)action+='<br>'+L('veya ','or free with ')+stars+L(' yıldızla ücretsiz',' stars')
  let state=active?'primary':has?'ready':cost?(bank.coins>=cost?'afford':'priced'):'locked'
- return '<article><button class="tile '+state+'" '+(active||!has&&!cost?'disabled':'onclick="selectItem('+t+','+i+')"')+'>'+(t===0?avatarArt(i):t===1?swatch(i):t===3?textureArt(i):'<span>'+icons[i]+'</span>')+name+'<small>'+action+'</small></button>'+btn('Dene','tryOn('+t+','+i+')')+'</article>'
+ return '<article><button class="tile '+state+'" '+(active||!has&&!cost?'disabled':'onclick="selectItem('+t+','+i+')"')+'>'+(t===0?avatarArt(i):t===1?swatch(i):t===3?textureArt(i):'<span>'+icons[i]+'</span>')+name+'<small>'+action+'</small></button>'+btn(L('Dene','Try'),'tryOn('+t+','+i+')')+'</article>'
  })
  html=html.join('')
- sheet('Mağaza · 🪙 '+bank.coins,tabs(shelves.map(s=>s[0]),t,'shop')+'<section class="tiles">'+html+'</section><small>Altınla alabileceğin ürünler yeşil fiyatla gösterilir. Kilitli ürünler hedefi tamamlayınca açılır.</small>')
+ sheet(L('Mağaza · 🪙 ','Shop · 🪙 ')+bank.coins,tabs(shelves.map(s=>s[0]),t,'shop')+'<section class="tiles">'+html+'</section><small>'+L('Altınla alabileceğin ürünler yeşil fiyatla gösterilir. Kilitli ürünler hedefi tamamlayınca açılır.','Items you can afford have a green price. Locked items open when you reach their goal.')+'</small>')
 }
 function selectItem(t,i,buy=false){
  if(!shelves[t]?.[1][i])return
@@ -755,8 +764,8 @@ function selectItem(t,i,buy=false){
  if(!Number.isInteger(g)||g<=0)return
  if(!buy||bank.coins<g){
  let enough=bank.coins>=g,freeAt=pathRewards.find(x=>x[1]===key)?.[0]
- let hint=freeAt?'<p class="free">★ '+stats().stars+' / '+freeAt+' yıldız<br><small>'+freeAt+' yıldıza ulaştığında ücretsiz açılır.</small></p>':''
- return sheet(itemName(key),'<div class="bill"><div>Bakiyen <b>'+bank.coins+' altın</b></div><div>Fiyat <b>'+g+' altın</b></div><div>'+(enough?'Alışveriş sonrası <b>'+(bank.coins-g)+' altın</b>':'Eksik <b>'+(g-bank.coins)+' altın</b>')+'</div></div>'+hint+'<div class="row">'+btn('Geri','shop()')+(enough?btn('Al ve kullan','selectItem('+t+','+i+',true)','primary'):'')+'</div>')
+ let hint=freeAt?'<p class="free">★ '+stats().stars+' / '+freeAt+L(' yıldız',' stars')+'<br><small>'+freeAt+L(' yıldıza ulaştığında ücretsiz açılır.',' stars unlock it for free.')+'</small></p>':''
+ return sheet(itemName(key),'<div class="bill"><div>'+L('Bakiyen ','Your balance ')+'<b>'+bank.coins+L(' altın',' coins')+'</b></div><div>'+L('Fiyat ','Price ')+'<b>'+g+L(' altın',' coins')+'</b></div><div>'+(enough?L('Alışveriş sonrası ','After purchase ')+'<b>'+(bank.coins-g)+L(' altın',' coins')+'</b>':L('Eksik ','Missing ')+'<b>'+(g-bank.coins)+L(' altın',' coins')+'</b>')+'</div></div>'+hint+'<div class="row">'+btn(L('Geri','Back'),'shop()')+(enough?btn(L('Al ve kullan','Buy and use'),'selectItem('+t+','+i+',true)','primary'):'')+'</div>')
  }
  bank.coins-=g;grant(key);unlock();pos=0
  }
@@ -767,19 +776,19 @@ function card(title,sub,v,n){
 }
 function rewards(t=rewardTab){
  rewardTab=t;let s=stats(),d=daily(),html=''
- if(!t)html=jobs().map(([a,v,n,g])=>card(a,'+'+g+' altın · +10 XP',v,n)).join('')+'<p>'+(d.paid.length===3?'✨ Bugünün parıltısı açıldı!':'Üçünü tamamla, bugün kesimlerin parlasın.')+'</p><small>Yerel saatle gece yarısında yenilenir. Miras’ta günün ilk 3 serisi ayrıca 6 altın ve 12 XP kazandırır.</small>'
- if(t===1)html='<small>★ 2 · ★★ 4 · ★★★ 7 · 💎 15 altın<br>Dereceni yükseltince farkı alırsın. Her 10 yeni bölümde 12 altın bonus.</small>'+pathRewards.map(([n,key])=>card(itemName(key),n+' yıldız',s.stars,n)).join('')
+ if(!t)html=jobs().map(([a,v,n,g])=>card(a,'+'+g+L(' altın · +10 XP',' coins · +10 XP'),v,n)).join('')+'<p>'+(d.paid.length===3?L('✨ Bugünün parıltısı açıldı!','✨ Today’s sparkle is on!'):L('Üçünü tamamla, bugün kesimlerin parlasın.','Finish all three and your cuts sparkle today.'))+'</p><small>'+L('Yerel saatle gece yarısında yenilenir. Miras’ta günün ilk 3 serisi ayrıca 6 altın ve 12 XP kazandırır.','Resets at midnight local time. Your first 3 Legacy runs each day also give 6 coins and 12 XP.')+'</small>'
+ if(t===1)html='<small>'+L('★ 2 · ★★ 4 · ★★★ 7 · 💎 15 altın','★ 2 · ★★ 4 · ★★★ 7 · 💎 15 coins')+'<br>'+L('Dereceni yükseltince farkı alırsın. Her 10 yeni bölümde 12 altın bonus.','Improve a level and you get the difference. 12 bonus coins for every 10 new levels.')+'</small>'+pathRewards.map(([n,key])=>card(itemName(key),n+L(' yıldız',' stars'),s.stars,n)).join('')
  if(t===2)html=medals(s).map(([a,v,n,b])=>card(a,n+' '+b+' · +25 XP',v,n)).join('')
- sheet('Ödüller · '+s.stars+' ★',tabs(['Günlük','Yıldız yolu','Başarımlar'],t,'rewards')+html+'<small>Ödüller otomatik eklenir. Perfect ve hassas kesimler farklı Macera bölümlerinde sayılır.</small>')
+ sheet(L('Ödüller · ','Rewards · ')+s.stars+' ★',tabs(L(['Günlük','Yıldız yolu','Başarımlar'],['Daily','Star path','Achievements']),t,'rewards')+html+'<small>'+L('Ödüller otomatik eklenir. Kusursuz ve hassas kesimler farklı Macera bölümlerinde sayılır.','Rewards are added automatically. Perfect and precise cuts count once per Adventure level.')+'</small>')
 }
 function profile(){
  const s=stats(),id=bank.equip[0],xp=bank.xp%200
- const rows=[['Bölüm',s.done],['Yıldız',s.stars],['Perfect',s.perfect],['En iyi kesim',s.best?pct(s.best):'—'],['Toplam kesim',bank.cuts],['Kozmetik',bank.owned.length],['Miras serisi',bank.runs],['Miras rekoru',data.miras??'—'],['Düello',bank.matches]]
+ const rows=[[L('Bölüm','Levels'),s.done],[L('Yıldız','Stars'),s.stars],[L('Kusursuz','Perfect'),s.perfect],[L('En iyi kesim','Best cut'),s.best?pct(s.best):'—'],[L('Toplam kesim','Total cuts'),bank.cuts],[L('Kozmetik','Items'),bank.owned.length],[L('Miras serisi','Legacy runs'),bank.runs],[L('Miras rekoru','Legacy record'),data.miras??'—'],[L('Düello','Duel'),bank.matches]]
  const pins=badges.map((b,i)=>i&&bank.owned.includes('badge'+i)?btn(b,'bank.badge=bank.badge==='+i+'?0:'+i+';save();profile()',bank.badge===i?'primary':''):'').join('')
- const top='<div class="identity">'+avatarArt(id)+'<div><b>'+hero[id]+'</b><small>Seviye '+(1+Math.floor(bank.xp/200))+' · '+bank.xp+' XP</small>'+btn(bank.tag||'Çaylak','titleMenu()')+'</div><strong>🪙 '+bank.coins+'</strong></div>'
- const bar='<div class="nextXP">'+meter(xp,200)+'<small>Sonraki seviyeye '+(200-xp)+' XP</small></div>'
+ const top='<div class="identity">'+avatarArt(id)+'<div><b>'+hero[id]+'</b><small>'+L('Seviye ','Level ')+(1+Math.floor(bank.xp/200))+' · '+bank.xp+' XP</small>'+btn(tagText(bank.tag||titles[0]),'titleMenu()')+'</div><strong>🪙 '+bank.coins+'</strong></div>'
+ const bar='<div class="nextXP">'+meter(xp,200)+'<small>'+L('Sonraki seviyeye ','Next level in ')+(200-xp)+' XP</small></div>'
  const grid='<div class="numbers">'+rows.map(([a,v])=>'<div><b>'+v+'</b><small>'+a+'</small></div>').join('')+'</div>'
- sheet('Profil','<section class="overview"><div class="summary">'+top+bar+(pins?'<div class="pins">'+pins+'</div>':'')+'</div>'+grid+'</section>')
+ sheet(L('Profil','Profile'),'<section class="overview"><div class="summary">'+top+bar+(pins?'<div class="pins">'+pins+'</div>':'')+'</div>'+grid+'</section>')
  modal.className='player'
 }
 let gaze=[0,0],idleAt=Date.now()
@@ -1203,7 +1212,7 @@ function tryOn(t,i){
 }
 function trialScreen(t){
  let html=shelves.map(([label,items],j)=>'<label>'+label+'<select onchange="trial['+j+']=+this.value;sample()">'+items.map((n,k)=>listed(j,k)?'<option value="'+k+'" '+(trial[j]===k?'selected':'')+'>'+n+'</option>':'').join('')+'</select></label>').join('')
- sheet('Deneme alanı',tabs(['Daire','Pizza','Hilal','Halka'],trialShape,'pickForm')+'<canvas id="sample" width="600" height="376" style="width:100%;height:auto;border-radius:18px"></canvas><div class="choices">'+html+'</div><div class="row">'+btn('Mağazaya dön','shop()')+btn('Kesimi dene','sample(true)','primary')+'</div><small>Deneme ücretsizdir. Seçimlerin değişmez.</small>')
+ sheet(L('Deneme alanı','Try it out'),tabs(L(['Daire','Pizza','Hilal','Halka'],['Circle','Pizza','Crescent','Ring']),trialShape,'pickForm')+'<canvas id="sample" width="600" height="376" style="width:100%;height:auto;border-radius:18px"></canvas><div class="choices">'+html+'</div><div class="row">'+btn(L('Mağazaya dön','Back to shop'),'shop()')+btn(L('Kesimi dene','Try the cut'),'sample(true)','primary')+'</div><small>'+L('Deneme ücretsizdir. Seçimlerin değişmez.','Trying is free. Your choices stay the same.')+'</small>')
  sample()
 }
 function pickForm(i){trialShape=i;trialScreen(shopTab)}
@@ -1235,11 +1244,10 @@ function music(){
  beat();loop=setInterval(beat,820)
 }
 function titleMenu(){
- let titles=['Çaylak','Hassas el','Seri ustası','Kesim kralı','Düello ustası']
- let s=stats(),locks=['',s.close>=10?'':'10 hassas kesim',bank.maxCombo>=5?'':'5 seri',s.perfect>=10?'':'10 Perfect',bank.cups>=100?'':'100 kupa']
- sheet('Unvanlar','<div class="stack">'+titles.map((v,i)=>locks[i]?'<small>🔒 '+v+' · '+locks[i]+'</small>':btn(v,'setTitle('+i+')',bank.tag===v?'primary':'')).join('')+'</div>'+btn('Geri','profile()'))
+  let s=stats(),locks=['',s.close>=10?'':L('10 hassas kesim','10 precise cuts'),bank.maxCombo>=5?'':L('5 seri','5 in a row'),s.perfect>=10?'':L('10 kusursuz kesim','10 perfect cuts'),bank.cups>=100?'':L('100 kupa','100 trophies')]
+ sheet(L('Unvanlar','Titles'),'<div class="stack">'+titles.map((v,i)=>locks[i]?'<small>🔒 '+tagText(v)+' · '+locks[i]+'</small>':btn(tagText(v),'setTitle('+i+')',bank.tag===v?'primary':'')).join('')+'</div>'+btn(L('Geri','Back'),'profile()'))
 }
-function setTitle(i){bank.tag=['Çaylak','Hassas el','Seri ustası','Kesim kralı','Düello ustası'][i];save();profile()}
+function setTitle(i){bank.tag=titles[i];save();profile()}
 function animatePerfect(t){
  let r=random(759),out=settle(t)
  for(let i=0;i<42;i++){
@@ -1266,10 +1274,12 @@ function comboStep(s,grade){
  combo=grade>=3&&data.lv===bank.comboLv+1?combo+1:grade>=3?1:0
  bank.comboLv=data.lv;bank.maxCombo=Math.max(bank.maxCombo||0,combo)
  if([3,5,10].includes(combo)&&!bank.claimed.includes('combo'+data.lv)){
- bank.claimed.push('combo'+data.lv);credit(0,combo);notes.push(combo===3?'COMBO':combo===5?'SUPER':'UNSTOPPABLE')
+ bank.claimed.push('combo'+data.lv);credit(0,combo);notes.push(combo===3?L('3’lü seri!','3 in a row!'):combo===5?L('5’li seri!','5 in a row!'):L('10’lu seri!','10 in a row!'))
  }
  }
 }
+const titles=['Çaylak','Hassas el','Seri ustası','Kesim kralı','Düello ustası'] // saved as is; shown through tagText
+const tagText=t=>L(t,['Rookie','Steady hand','Streak master','Cut king','Duel master'][titles.indexOf(t)])
 const dayID=()=>Math.floor((Date.now()+10800000)/86400000)
 let rival=null
 bank.history??=[];bank.cups??=0;bank.streak??=0;bank.bestStreak??=0;bank.board??={}
@@ -1278,9 +1288,9 @@ function dayGame(){
  start(3);seed=dayID()+81000;reset(shape(seed))
 }
 function showDay(){
- if(bank.today?.id!==dayID())return sheet('Günün şekli','<p>Her gün tek kesim. Türkiye saatiyle gece yarısında yenilenir.</p>')
+ if(bank.today?.id!==dayID())return sheet(L('Günün şekli','Shape of the day'),'<p>'+L('Her gün tek kesim. Türkiye saatiyle gece yarısında yenilenir.','One cut a day. Resets at midnight, Türkiye time.')+'</p>')
  let d=bank.today
- sheet('Günün sonucu','<p>'+pct(d.s)+' · '+pct(10000-d.s)+'</p><p>Yeni şekil gece yarısında.</p>'+btn('Sonucu paylaş','shareIt(true)','primary'))
+ sheet(L('Günün sonucu','Today’s result'),'<p>'+pct(d.s)+' · '+pct(10000-d.s)+'</p><p>'+L('Yeni şekil gece yarısında.','New shape at midnight, Türkiye time.')+'</p>'+btn(L('Sonucu paylaş','Share result'),'shareIt(true)','primary'))
 }
 function bestLine(r){return [...r.a,...r.b].map(x=>Number(x.toFixed(8)))}
 function readLine(p,l){
@@ -1294,21 +1304,21 @@ function shareInfo(today){
 function shareIt(today=false){
  let payload=shareInfo(today),link=home+'#kes='+payload.join(',')
  let score=today?bank.today.s:result.score
- sheet('Beni geçebilir misin?','<canvas id="poster" width="680" height="600" style="width:min(100%,310px);height:auto;border-radius:18px"></canvas><div class="row">'+btn('Bağlantıyı kopyala','copyChallenge()')+btn('Paylaş','sendCard()','primary')+'</div><small id="shareStatus">Bağlantıyı açan kişi aynı şekli dener.</small>')
+ sheet(L('Beni geçebilir misin?','Can you beat me?'),'<canvas id="poster" width="680" height="600" style="width:min(100%,310px);height:auto;border-radius:18px"></canvas><div class="row">'+btn(L('Bağlantıyı kopyala','Copy link'),'copyChallenge()')+btn(L('Paylaş','Share'),'sendCard()','primary')+'</div><small id="shareStatus">'+L('Bağlantıyı açan kişi aynı şekli dener.','Whoever opens the link gets the same shape.')+'</small>')
  let el=$('#poster'),g=el.getContext('2d')
- g.fillStyle='#fff0ca';g.fillRect(0,0,680,600);g.textAlign='center';g.fillStyle=ink;g.font='italic 900 64px system-ui';g.fillText('halfy',340,77)
+ g.fillStyle='#fff0ca';g.fillRect(0,0,680,600);g.textAlign='center';g.fillStyle=ink;g.font='italic 900 64px system-ui';g.fillText('halfino',340,77)
  let p=today?shape(payload[1]):poly
  withCanvas(g,260,340,250,bank.equip,()=>{paint(p,skin(palette[0]));dress(p)})
  g.fillStyle=ink;g.font='bold 48px system-ui';g.fillText(pct(score)+' / '+pct(10000-score),340,475)
- g.font='bold 32px system-ui';g.fillText('Beni geçebilir misin?',340,545)
- window.copyChallenge=async()=>{try{await navigator.clipboard.writeText(link);$('#shareStatus').textContent='Bağlantı kopyalandı.'}catch{prompt('Bağlantıyı kopyala',link)}}
+ g.font='bold 32px system-ui';g.fillText(L('Beni geçebilir misin?','Can you beat me?'),340,545)
+ window.copyChallenge=async()=>{try{await navigator.clipboard.writeText(link);$('#shareStatus').textContent=L('Bağlantı kopyalandı.','Link copied.')}catch{prompt(L('Bağlantıyı kopyala','Copy link'),link)}}
  let file
- el.toBlob(blob=>{if(blob)file=new File([blob],'Halfy.png',{type:'image/png'})})
+ el.toBlob(blob=>{if(blob)file=new File([blob],'Halfino.png',{type:'image/png'})})
  window.sendCard=async()=>{
- let obj={title:'Halfy',text:'Halfy · '+pct(score)+' / '+pct(10000-score)+' · Beni geçebilir misin?',url:link}
+ let obj={title:'Halfino',text:'Halfino · '+pct(score)+' / '+pct(10000-score)+L(' · Beni geçebilir misin?',' · Can you beat me?'),url:link}
  if(file&&navigator.canShare?.({files:[file]}))obj.files=[file]
  try{if(navigator.share)return await navigator.share(obj)}catch(e){if(e.name==='AbortError')return}
- let a=document.createElement('a');a.download='Halfy.png';a.href=el.toDataURL();a.click();copyChallenge()
+ let a=document.createElement('a');a.download='Halfino.png';a.href=el.toDataURL();a.click();copyChallenge()
  }
 }
 function accept(){
@@ -1326,32 +1336,32 @@ function accept(){
  if(mode===6)leaveRoom()
  rival={campaign,id,r};start(4);seed=n;reset(p);angle=t
  if(st){rule.goal=st.goal;rule.pin=st.pin;rule.k=st.k;rule.shift=st.shift}
- heading();tip('Beni geçebilir misin?',hero[id]+' · '+(rule.goal===3000?'%30 / %70':'%50 / %50')+(rule.pin?' · Sabit nokta':''))
+ heading();tip(L('Beni geçebilir misin?','Can you beat me?'),hero[id]+' · '+(rule.goal===3000?per(30)+' / '+per(70):per(50)+' / '+per(50))+(rule.pin?L(' · Sabit nokta',' · Fixed point'):''))
  pending=true;brief()
  history.replaceState(null,'',location.pathname+location.search)
 }
 function recordMatch(won,label,score){
- bank.history.unshift({label,score,date:new Date().toLocaleDateString('tr-TR')});bank.history.length=Math.min(20,bank.history.length)
+ bank.history.unshift({label,score,date:new Date().toLocaleDateString(L('tr-TR','en-GB'))});bank.history.length=Math.min(20,bank.history.length)
  if(won!==null){
  bank.streak=won?bank.streak+1:0;bank.bestStreak=Math.max(bank.streak,bank.bestStreak)
  bank.cups=Math.max(0,bank.cups+(won?20:-8))
  }
  save()
 }
-const league=()=>['Bronz','Gümüş','Altın','Platin','Elmas','Usta'][Math.min(5,Math.floor(bank.cups/100))]
+const league=()=>L(['Bronz','Gümüş','Altın','Platin','Elmas','Usta'],['Bronze','Silver','Gold','Platinum','Diamond','Master'])[Math.min(5,Math.floor(bank.cups/100))]
 function arena(){
- let nick=allowLive?'<p>'+nickText(myNick())+' · '+league()+' · '+bank.cups+' kupa</p>':''
- sheet('Düello','<div class="brief">'+how(duelArt)+'<p><b>Aynı şekli kesin</b>. Ortaya daha yakın kesen turu alır, 3 tur alan kazanır.</p></div>'+nick+'<div class="stack">'+onlineButtons()+btn('Aynı telefonda','start(2)',allowLive?'':'primary')+'</div>'+(allowLive?'<div class="row">'+btn('🏆 Sıralama','ranking()')+btn('Takma ad','nickSheet(false)')+'</div><div class="row">'+btn('Arkadaşlar','board()')+btn('Geçmiş','matchLog()')+'</div>':btn('Maç geçmişi','matchLog()')))
+ let nick=allowLive?'<p>'+nickText(myNick())+' · '+league()+' · '+bank.cups+L(' kupa',' trophies')+'</p>':''
+ sheet(L('Düello','Duel'),'<div class="brief">'+how(duelArt)+'<p><b>'+L('Aynı şekli kesin','Cut the same shape')+'</b>'+L('. Ortaya daha yakın kesen turu alır, 3 tur alan kazanır.','. The closer cut wins the round, first to 3 rounds wins.')+'</p></div>'+nick+'<div class="stack">'+onlineButtons()+btn(L('Aynı telefonda','On one phone'),'start(2)',allowLive?'':'primary')+'</div>'+(allowLive?'<div class="row">'+btn(L('🏆 Sıralama','🏆 Ranking'),'ranking()')+btn(L('Takma ad','Nickname'),'nickSheet(false)')+'</div><div class="row">'+btn(L('Arkadaşlar','Friends'),'board()')+btn(L('Geçmiş','History'),'matchLog()')+'</div>':btn(L('Maç geçmişi','Match history'),'matchLog()')))
 }
 function matchLog(){
- sheet('Son maçlar','<p>En uzun seri · '+bank.bestStreak+'</p>'+bank.history.map(x=>'<div class="stat">'+x.date+' · '+x.label+'<b>'+x.score+'</b></div>').join('')+(bank.history.length?'':'<p>Henüz maç yok.</p>')+btn('Geri','arena()'))
+ sheet(L('Son maçlar','Recent matches'),'<p>'+L('En uzun seri · ','Longest streak · ')+bank.bestStreak+'</p>'+bank.history.map(x=>'<div class="stat">'+x.date+' · '+L(x.label,{Galibiyet:'Win',Yenilgi:'Loss',Yerel:'Same phone','Meydan okuma':'Challenge','Rakip çekildi':'Rival quit','Çekildin':'You quit'}[x.label]||x.label)+'<b>'+x.score+'</b></div>').join('')+(bank.history.length?'':'<p>'+L('Henüz maç yok.','No matches yet.')+'</p>')+btn(L('Geri','Back'),'arena()'))
 }
 function board(){
  let a=Object.entries(bank.board).sort((a,b)=>b[1]-a[1])
- sheet('Arkadaş sıralaması','<small>Bu cihazda tamamlanan kodlu maçlar · galibiyet</small>'+a.map(([id,v],i)=>'<div class="stat">'+(i+1)+'. '+(id==='me'?'Sen':'Oyuncu '+id)+'<b>'+v+'</b></div>').join('')+(a.length?'':'<p>İlk arkadaş düellonu tamamla.</p>')+btn('Geri','arena()'))
+ sheet(L('Arkadaş sıralaması','Friends ranking'),'<small>'+L('Bu cihazda tamamlanan kodlu maçlar · galibiyet','Matches with a room code on this phone · wins')+'</small>'+a.map(([id,v],i)=>'<div class="stat">'+(i+1)+'. '+(id==='me'?L('Sen','You'):L('Oyuncu ','Player ')+id)+'<b>'+v+'</b></div>').join('')+(a.length?'':'<p>'+L('İlk arkadaş düellonu tamamla.','Finish your first duel with a friend.')+'</p>')+btn(L('Geri','Back'),'arena()'))
 }
 function inspectCuts(){
- sheet('Kesimleri karşılaştır','<canvas id="compare" width="600" height="440" style="width:100%;height:auto"></canvas>'+tabs(['Mavi','İkisi','Sarı'],1,'compare')+'<p>🔵 '+pct(firstCut.score)+' · 🟡 '+pct(result.score)+'</p>')
+ sheet(L('Kesimleri karşılaştır','Compare cuts'),'<canvas id="compare" width="600" height="440" style="width:100%;height:auto"></canvas>'+tabs(L(['Mavi','İkisi','Sarı'],['Blue','Both','Yellow']),1,'compare')+'<p>🔵 '+pct(firstCut.score)+' · 🟡 '+pct(result.score)+'</p>')
  compare(1)
 }
 function compare(j){
@@ -1369,31 +1379,31 @@ function returnPractice(){
 }
 function outcome(r){
  result=r;stamp=performance.now();drag=null;bank.cuts++
- let msg='Tekrar dene',buttons=btn('Tekrar','reset(poly)')+btn('Geri','returnPractice()')
+ let msg=L('Tekrar dene','Try again'),buttons=btn(L('Tekrar','Retry'),'reset(poly)')+btn(L('Geri','Back'),'returnPractice()')
  if(mode===3){
  if(seed!==dayID()+81000||bank.today?.id===dayID()){start();return showDay()}
  bank.today={id:dayID(),line:bestLine(r),s:r.score}
- msg='Günün sonucu · '+pct(r.score);buttons=btn('Paylaş','shareIt(true)')+btn('Macera','start()','primary')
+ msg=L('Günün sonucu · ','Today’s result · ')+pct(r.score);buttons=btn(L('Paylaş','Share'),'shareIt(true)')+btn(L('Macera','Adventure'),'start()','primary')
  }else if(mode===4){
  firstCut=rival.r;let a=Math.abs(firstCut.score-rule.goal),b=Math.abs(result.score-rule.goal)
- msg=(a===b?'Berabere':a>b?'Geçtin!':'Rakip kazandı')+'<small>🔵 '+pct(firstCut.score)+' · 🟡 Sen '+pct(r.score)+'</small>'
- buttons=btn('Karşılaştır','inspectCuts()')+btn('Paylaş','shareIt()')
+ msg=(a===b?L('Berabere','Draw'):a>b?L('Geçtin!','You beat it!'):L('Rakip kazandı','Rival won'))+'<small>🔵 '+pct(firstCut.score)+L(' · 🟡 Sen ',' · 🟡 You ')+pct(r.score)+'</small>'
+ buttons=btn(L('Karşılaştır','Compare'),'inspectCuts()')+btn(L('Paylaş','Share'),'shareIt()')
  recordMatch(null,'Meydan okuma',pct(r.score))
- }else msg='Antrenman · '+pct(r.score)
+ }else msg=L('Antrenman · ','Practice · ')+pct(r.score)
  land('<div id="tip">'+msg+'</div><div class="row">'+buttons+'</div>');cutSound();later=0;save();draw()
 }
 // Nicknames come from these lists, never typed. The order is stored on the server: add at the end only.
-const nickA=['Uykulu','Cesur','Neşeli','Tatlı','Hızlı','Şaşkın','Minik','Parlak','Sakin','Gizli','Komik','Usta','Çılgın','Kibar','Rüzgârlı','Pamuk','Şekerli','Yıldızlı','Zıplayan','Dalgın','Güneşli','Meraklı','Tombul','Bulutlu']
-const nickB=['Panda','Tilki','Penguen','Kedi','Tavşan','Kirpi','Baykuş','Koala','Sincap','Yunus','Kaplan','Kurbağa','Ayıcık','Ördek','Lama','Balina','Civciv','Kunduz','Rakun','Serçe','Zürafa','Fok','Kuzu','Ejderha']
+const nickA=L(['Uykulu','Cesur','Neşeli','Tatlı','Hızlı','Şaşkın','Minik','Parlak','Sakin','Gizli','Komik','Usta','Çılgın','Kibar','Rüzgârlı','Pamuk','Şekerli','Yıldızlı','Zıplayan','Dalgın','Güneşli','Meraklı','Tombul','Bulutlu'],['Sleepy','Brave','Cheerful','Sweet','Speedy','Puzzled','Tiny','Shiny','Calm','Secret','Funny','Master','Crazy','Polite','Windy','Cotton','Sugary','Starry','Bouncy','Dreamy','Sunny','Curious','Chubby','Cloudy'])
+const nickB=L(['Panda','Tilki','Penguen','Kedi','Tavşan','Kirpi','Baykuş','Koala','Sincap','Yunus','Kaplan','Kurbağa','Ayıcık','Ördek','Lama','Balina','Civciv','Kunduz','Rakun','Serçe','Zürafa','Fok','Kuzu','Ejderha'],['Panda','Fox','Penguin','Kitty','Bunny','Hedgehog','Owl','Koala','Squirrel','Dolphin','Tiger','Frog','Bear','Duck','Llama','Whale','Chick','Beaver','Raccoon','Sparrow','Giraffe','Seal','Lamb','Dragon'])
 const rollNick=()=>[Math.floor(Math.random()*24),Math.floor(Math.random()*24),1+Math.floor(Math.random()*99)]
 const goodNick=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isInteger)&&v[0]>=0&&v[0]<24&&v[1]>=0&&v[1]<24&&v[2]>0&&v[2]<100
 const nickText=v=>nickA[v[0]]+' '+nickB[v[1]]+' '+v[2]
 const myNick=()=>{if(!goodNick(bank.nick)){bank.nick=rollNick();save()}return bank.nick}
-const rivalName=()=>live?.bot?'Halfy (bilgisayar)':live?.who?nickText(live.who.nick):'Rakip'
+const rivalName=()=>live?.bot?L('Halfino (bilgisayar)','Halfino (computer)'):live?.who?nickText(live.who.nick):L('Rakip','Rival')
 let draft
 function nickSheet(roll=true){
  draft=roll?rollNick():myNick()
- sheet('Takma adın','<p>Rakiplerin seni bu adla görür.</p><p><b style="font-size:22px">'+nickText(draft)+'</b></p><div class="row">'+btn('Başka isim','nickSheet()')+btn('Bunu kullan','bank.nick=draft;save();arena()','primary')+'</div>')
+ sheet(L('Takma adın','Your nickname'),'<p>'+L('Rakiplerin seni bu adla görür.','Rivals see you by this name.')+'</p><p><b style="font-size:22px">'+nickText(draft)+'</b></p><div class="row">'+btn(L('Başka isim','Another name'),'nickSheet()')+btn(L('Bunu kullan','Use this'),'bank.nick=draft;save();arena()','primary')+'</div>')
 }
 // A channel that is still closing would swallow a new one with the same name, so joining waits for it.
 let closing=Promise.resolve()
@@ -1414,18 +1424,18 @@ async function report(q,won){
  }
 }
 async function ranking(){
- let mine='<p>Sen: <b>'+nickText(myNick())+'</b></p>'
- sheet('Dünya sıralaması',mine+'<p id="ranks">Yükleniyor…</p>'+btn('Geri','arena()'))
+ let mine='<p>'+L('Sen: ','You: ')+'<b>'+nickText(myNick())+'</b></p>'
+ sheet(L('Dünya sıralaması','World ranking'),mine+'<p id="ranks">'+L('Yükleniyor…','Loading…')+'</p>'+btn(L('Geri','Back'),'arena()'))
  let slot=$('#ranks'),res
  try{res=await (await cloud()).rpc('halfy_top',{p_secret:bank.secret||null})}catch{}
  if(!slot.isConnected)return
- if(!res?.data||res.error)return slot.innerHTML='Sıralama şu an açılamadı. Biraz sonra tekrar dene.'
+ if(!res?.data||res.error)return slot.innerHTML=L('Sıralama şu an açılamadı. Biraz sonra tekrar dene.','The ranking could not be loaded. Try again in a moment.')
  let {top,me}=res.data,num=v=>Math.max(0,Math.floor(Number(v)||0)),games=me?num(me.wins)+num(me.losses):0
- slot.outerHTML='<div class="facts">'+[['Sıran',me?.rank?num(me.rank)+'.':'—'],['Galibiyet',me?num(me.wins):0],['Kazanma','%'+(games?Math.round(100*num(me.wins)/games):0)],['En uzun seri',me?num(me.best):0]].map(([k,v])=>'<div><b>'+v+'</b><small>'+k+'</small></div>').join('')+'</div>'
- +(top.length?'<ol class="ranks">'+top.filter(x=>goodNick([x.a,x.b,x.n])).map((x,i)=>'<li'+(x.me===true?' class="me"':'')+'><i>'+(['🥇','🥈','🥉'][i]||i+1)+'</i>'+avatarArt(hero[x.hero]?x.hero:0)+'<span>'+nickText([x.a,x.b,x.n])+(x.me===true?' (sen)':'')+'</span><b>'+num(x.wins)+'</b></li>').join('')+'</ol>':'<p>Henüz kimse kazanmadı. İlk sen ol!</p>')
- +'<small>En çok çevrimiçi maç kazananlar. Aynı iki kişi arasında günde en çok 5 maç sayılır; arkadaş odaları ve Halfy’ye karşı maçlar sayılmaz.</small>'
+ slot.outerHTML='<div class="facts">'+[[L('Sıran','Rank'),me?.rank?L(num(me.rank)+'.','#'+num(me.rank)):'—'],[L('Galibiyet','Wins'),me?num(me.wins):0],[L('Kazanma','Win rate'),per(games?Math.round(100*num(me.wins)/games):0)],[L('En uzun seri','Best streak'),me?num(me.best):0]].map(([k,v])=>'<div><b>'+v+'</b><small>'+k+'</small></div>').join('')+'</div>'
+ +(top.length?'<ol class="ranks">'+top.filter(x=>goodNick([x.a,x.b,x.n])).map((x,i)=>'<li'+(x.me===true?' class="me"':'')+'><i>'+(['🥇','🥈','🥉'][i]||i+1)+'</i>'+avatarArt(hero[x.hero]?x.hero:0)+'<span>'+nickText([x.a,x.b,x.n])+(x.me===true?L(' (sen)',' (you)'):'')+'</span><b>'+num(x.wins)+'</b></li>').join('')+'</ol>':'<p>'+L('Henüz kimse kazanmadı. İlk sen ol!','Nobody has won yet. Be the first!')+'</p>')
+ +'<small>'+L('En çok çevrimiçi maç kazananlar. Aynı iki kişi arasında günde en çok 5 maç sayılır; arkadaş odaları ve Halfino’ya karşı maçlar sayılmaz.','Most online matches won. At most 5 matches a day count between the same two people; friend rooms and matches against Halfino do not count.')+'</small>'
 }
-// Nobody around: Halfy plays, and the screen says it is the computer.
+// Nobody around: Halfino plays, and the screen says it is the computer.
 function startBot(){
  leaveRoom()
  let now=Date.now()
@@ -1442,7 +1452,7 @@ function botCut(p){
 }
 function versus(){
  let q=live,hers=q.bot?0:q.who?.hero||0
- popup('Rakip bulundu!','<div class="versus"><div>'+avatarArt(bank.equip[0])+'<b>Sen</b><small>'+nickText(myNick())+'</small></div><strong>VS</strong><div>'+avatarArt(hers)+'<b>'+(q.bot?'Halfy':'Rakip')+'</b><small>'+(q.bot?'Bilgisayar · kupa ve sıralama yok':rivalName())+'</small></div></div>',true)
+ popup(L('Rakip bulundu!','Rival found!'),'<div class="versus"><div>'+avatarArt(bank.equip[0])+'<b>'+L('Sen','You')+'</b><small>'+nickText(myNick())+'</small></div><strong>VS</strong><div>'+avatarArt(hers)+'<b>'+(q.bot?'Halfino':L('Rakip','Rival'))+'</b><small>'+(q.bot?L('Bilgisayar · kupa ve sıralama yok','Computer · no trophies or ranking'):rivalName())+'</small></div></div>',true)
  modal.className='versus-box'
  setTimeout(()=>{if(modal.className==='versus-box')modal.close()},2200)
 }
@@ -1452,32 +1462,32 @@ const uid=()=>crypto.randomUUID().replaceAll('-','').slice(0,16)
 // Inside an app the page has no web address, so shared links need the public one.
 const home=location.protocol.startsWith('http')?location.origin+location.pathname:'https://www.stampapp.online/gizlioyun'
 let lastRoom=null,hiddenAt=0,allowLive=new URLSearchParams(location.search||'').get('beta')==='1'
-function onlineButtons(){if(!allowLive)return '<small>Bir arkadaşına aynı şekli göndermek için Macera sonucunda Paylaş’a dokun.</small>';return btn('Çevrimiçi oyna','joinLive()','primary')+btn('Arkadaşla oyna','friendRoom()')}
+function onlineButtons(){if(!allowLive)return '<small>'+L('Bir arkadaşına aynı şekli göndermek için Macera sonucunda Paylaş’a dokun.','To send a friend the same shape, tap Share after an Adventure cut.')+'</small>';return btn(L('Çevrimiçi oyna','Play online'),'joinLive()','primary')+btn(L('Arkadaşla oyna','Play with a friend'),'friendRoom()')}
 function friendRoom(){
- sheet('Arkadaşla oyna','<p>Bir oda oluştur veya arkadaşının 8 haneli kodunu gir.</p><div class="stack">'+btn('Oda oluştur','joinLive(uid().slice(0,8))','primary')+'<input id="roomCode" placeholder="Oda kodu" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false">'+btn('Katıl','joinLive(document.getElementById(&quot;roomCode&quot;).value.toLowerCase().replace(/[^a-z0-9]/g,&quot;&quot;))')+'</div><small id="warn"></small>')
+ sheet(L('Arkadaşla oyna','Play with a friend'),'<p>'+L('Bir oda oluştur veya arkadaşının 8 haneli kodunu gir.','Create a room or enter your friend’s 8-character code.')+'</p><div class="stack">'+btn(L('Oda oluştur','Create a room'),'joinLive(uid().slice(0,8))','primary')+'<input id="roomCode" placeholder="'+L('Oda kodu','Room code')+'" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false">'+btn(L('Katıl','Join'),'joinLive(document.getElementById(&quot;roomCode&quot;).value.toLowerCase().replace(/[^a-z0-9]/g,&quot;&quot;))')+'</div><small id="warn"></small>')
 }
 function scriptFile(src){return new Promise((yes,no)=>{let el=document.createElement('script');el.onload=yes;el.onerror=no;el.src=src;document.head.appendChild(el)})}
 function joinLive(code=null){
  if(!allowLive)return
- if(code!==null&&!/^[a-f0-9]{8}$/.test(code)){$('#warn').textContent='Geçerli bir oda kodu gir.';return}
+ if(code!==null&&!/^[a-f0-9]{8}$/.test(code)){$('#warn').textContent=L('Geçerli bir oda kodu gir.','Enter a valid room code.');return}
  leaveRoom();if(mode===6)start()
  let now=Date.now()
  live={code,id:uid(),peer:null,started:false,last:now,created:now,mine:null,other:null,turn:1,seen:0,done:false}
  bank.friendID??=uid().slice(0,6);save();runLive(live)
 }
 function lobby(q){
- popup(q.code?'Arkadaşını davet et':'Rakip aranıyor',(q.code?'<p>Linke dokunan arkadaşın doğrudan bu odaya girer.</p><p>Oda kodu<br><b style="font-size:27px;letter-spacing:3px;user-select:text;-webkit-user-select:text">'+q.code.toUpperCase()+'</b></p><div class="row">'+btn('Davet et','invite(true)','primary')+btn('Linki kopyala','invite()')+'</div>':'')+'<small>İkiniz de aynı şekli kesersiniz. Ortaya daha yakın kesen turu alır, 3 tur alan kazanır.</small>'+(q.code?'':'<small>10 saniyede kimse çıkmazsa Halfy ile oynarsın.</small>')+'<p id="status">Bağlanıyor…</p>'+btn('İptal','leaveRoom();modal.close()'),true)
+ popup(q.code?L('Arkadaşını davet et','Invite your friend'):L('Rakip aranıyor','Finding a rival'),(q.code?'<p>'+L('Linke dokunan arkadaşın doğrudan bu odaya girer.','A friend who taps the link lands right in this room.')+'</p><p>'+L('Oda kodu','Room code')+'<br><b style="font-size:27px;letter-spacing:3px;user-select:text;-webkit-user-select:text">'+q.code.toUpperCase()+'</b></p><div class="row">'+btn(L('Davet et','Invite'),'invite(true)','primary')+btn(L('Linki kopyala','Copy link'),'invite()')+'</div>':'')+'<small>'+L('İkiniz de aynı şekli kesersiniz. Ortaya daha yakın kesen turu alır, 3 tur alan kazanır.','You both cut the same shape. The closer cut wins the round, first to 3 rounds wins.')+'</small>'+(q.code?'':'<small>'+L('10 saniyede kimse çıkmazsa Halfino ile oynarsın.','If nobody shows up in 10 seconds, you play Halfino.')+'</small>')+'<p id="status">'+L('Bağlanıyor…','Connecting…')+'</p>'+btn(L('İptal','Cancel'),'leaveRoom();modal.close()'),true)
 }
 async function invite(share=false){
  let url=home+'?beta=1#oda='+live.code
- if(share&&navigator.share){try{return await navigator.share({title:'Halfy',text:'Halfy’de düelloya gel!',url})}catch(e){if(e.name==='AbortError')return}}
- try{await navigator.clipboard.writeText(url);status('Link kopyalandı. Arkadaşına gönder.')}catch{prompt('Linki kopyala',url)}
+ if(share&&navigator.share){try{return await navigator.share({title:'Halfino',text:L('Halfino’da düelloya gel!','Duel me in Halfino!'),url})}catch(e){if(e.name==='AbortError')return}}
+ try{await navigator.clipboard.writeText(url);status(L('Link kopyalandı. Arkadaşına gönder.','Link copied. Send it to your friend.'))}catch{prompt(L('Linki kopyala','Copy link'),url)}
 }
 function status(text){let el=$('#status');if(el)el.textContent=text}
 function liveNote(){
- if(live?.bot)return 'Halfy’ye karşı · kupa ve sıralama yok'
- if(!live||live.done)return 'Çevrimiçi · Beta'
- return !live.ready?'Bağlantı koptu, yeniden bağlanılıyor…':Date.now()-live.last>8000?'Rakibin bağlantısı bekleniyor…':'Çevrimiçi · Beta'
+ if(live?.bot)return L('Halfino’ya karşı · kupa ve sıralama yok','Against Halfino · no trophies or ranking')
+ if(!live||live.done)return L('Çevrimiçi · Beta','Online · Beta')
+ return !live.ready?L('Bağlantı koptu, yeniden bağlanılıyor…','Connection lost, reconnecting…'):Date.now()-live.last>8000?L('Rakibin bağlantısı bekleniyor…','Waiting for your rival’s connection…'):L('Çevrimiçi · Beta','Online · Beta')
 }
 function runLive(q){
  q.opened=q.tick=q.last=Date.now()
@@ -1489,8 +1499,8 @@ function runLive(q){
  if(now-q.tick>10000)q.last=now // this phone slept, so the silence is not the rival's
  q.tick=now
  if(!q.code&&!q.started&&q.joined&&!q.peer&&now-q.created>10000||!q.code&&!q.started&&q.joined&&now-q.created>16000)return startBot()
- if(!q.joined&&now-q.opened>25000)return failLive('Bağlantı kurulamadı. İnternetini kontrol et.')
- if(q.started?now-q.last>65000:q.code&&now-q.created>600000)return failLive(q.started?'Rakip bağlantısı kesildi.':'Arkadaşın gelmedi, oda kapandı.')
+ if(!q.joined&&now-q.opened>25000)return failLive(L('Bağlantı kurulamadı. İnternetini kontrol et.','Could not connect. Check your internet.'))
+ if(q.started?now-q.last>65000:q.code&&now-q.created>600000)return failLive(q.started?L('Rakip bağlantısı kesildi.','Your rival lost connection.'):L('Arkadaşın gelmedi, oda kapandı.','Your friend did not come, the room closed.'))
  if(!q.started&&q.peer&&now-q.held>2500)q.peer=null
  if(q.pool&&!q.moved&&now-q.began>8000)return joinLive() // the rival never reached our room: search again
  if(mode===6)updateBanner()
@@ -1511,12 +1521,12 @@ async function connectLive(q,fresh=false){
  if(live!==q||q.done||q.channel!==channel)return
  q.ready=state==='SUBSCRIBED'
  if(q.ready){
- q.joined=true;q.last=Date.now();status(q.code?'Arkadaşın bekleniyor. Oda 10 dakika açık kalır.':'Şu an oynamak isteyen biri aranıyor…');sendLive()
- }else if(state==='CLOSED')return failLive('Bağlantı kurulamadı.')
- else status('Bağlantı koptu, yeniden bağlanılıyor…') // the library rejoins by itself
+ q.joined=true;q.last=Date.now();status(q.code?L('Arkadaşın bekleniyor. Oda 10 dakika açık kalır.','Waiting for your friend. The room stays open for 10 minutes.'):L('Şu an oynamak isteyen biri aranıyor…','Looking for someone who wants to play…'));sendLive()
+ }else if(state==='CLOSED')return failLive(L('Bağlantı kurulamadı.','Could not connect.'))
+ else status(L('Bağlantı koptu, yeniden bağlanılıyor…','Connection lost, reconnecting…')) // the library rejoins by itself
  if(mode===6)updateBanner()
  })
- }catch{if(q===live)failLive('Bağlantı kurulamadı.')}
+ }catch{if(q===live)failLive(L('Bağlantı kurulamadı.','Could not connect.'))}
 }
 // A reload keeps the seat: same player id, same round, score from the start of that round.
 function remember(q){
@@ -1534,7 +1544,7 @@ function resumeLive(){
  if(q.started){
  start(6);seed=s.seed;round=q.turn;points=[...q.base];reset(shape(seed+round))
  q.other=s.other&&readLine(poly,s.other)
- if(q.mine){waiting=true;tip('Kesimin hazır','Rakip bekleniyor')}
+ if(q.mine){waiting=true;tip(L('Kesimin hazır','Your cut is in'),L('Rakip bekleniyor','Waiting for your rival'))}
  }
  runLive(q);resolveLive()
 }
@@ -1563,7 +1573,7 @@ function moveRoom(q){
 }
 function receiveLive(q,m,from){
  if(live!==q||q.done||!m||typeof m.id!=='string'||!/^[a-f0-9]{16}$/.test(m.id)||m.id===q.id)return
- if(q.code&&!q.started&&m.on&&m.to!==q.id)return failLive('Bu odada şu an maç var.')
+ if(q.code&&!q.started&&m.on&&m.to!==q.id)return failLive(L('Bu odada şu an maç var.','A match is already on in this room.'))
  if(!q.started){
  // One promise at a time: the smaller id asks, the other answers, and starts only on the asker's word.
  if(m.exit||m.to&&m.to!==q.id){if(q.peer===m.id)q.peer=null;return}
@@ -1572,8 +1582,8 @@ function receiveLive(q,m,from){
  }
  if(q.peer!==m.id)return
  if(m.exit){
- if(m.exit!=='quit'||m.to!==q.id)return failLive('Rakip ayrıldı.')
- report(q,true);recordMatch(true,'Rakip çekildi',points.join(' – '));return failLive('Rakip maçtan çekildi. Galibiyet senin!')
+ if(m.exit!=='quit'||m.to!==q.id)return failLive(L('Rakip ayrıldı.','Your rival left.'))
+ report(q,true);recordMatch(true,'Rakip çekildi',points.join(' – '));return failLive(L('Rakip maçtan çekildi. Galibiyet senin!','Your rival quit. The win is yours!'))
  }
  if(m.to!==q.id)return
  q.last=Date.now()
@@ -1592,7 +1602,7 @@ function receiveLive(q,m,from){
 }
 function submitOnline(r){
  if(!live||live.done)return
- waiting=true;drag=null;live.mine=bestLine(r);sendLive();tip('Kesimin hazır','Rakip bekleniyor');draw();resolveLive()
+ waiting=true;drag=null;live.mine=bestLine(r);sendLive();tip(L('Kesimin hazır','Your cut is in'),L('Rakip bekleniyor','Waiting for your rival'));draw();resolveLive()
 }
 function resolveLive(){
  if(!live?.mine||!live.other||result)return
@@ -1601,7 +1611,7 @@ function resolveLive(){
 function nextOnline(){
  if(!live)return
  if(live.ack>=round)stepLive()
- else{live.advance=true;tip('Sonuç iletiliyor','Biraz bekle')}
+ else{live.advance=true;tip(L('Sonuç iletiliyor','Sending the result'),L('Biraz bekle','One moment'))}
 }
 function stepLive(){
  live.advance=false;live.mine=live.other=firstCut=null;live.turn=++round;live.base=[...points];waiting=false;reset(shape(seed+round));sendLive()
@@ -1610,7 +1620,7 @@ function endOnline(won){
  let q=live
  if(!q||q.done)return
  if(q.friend&&q.code){for(let id of ['me',q.friend])bank.board[id]??=0;bank.board[won?'me':q.friend]++}
- recordMatch(q.bot?null:won,q.bot?'Halfy':won?'Galibiyet':'Yenilgi',points.join(' – '));report(q,won);q.done=true;lastRoom=q.code;clearInterval(q.timer)
+ recordMatch(q.bot?null:won,q.bot?'Halfino':won?'Galibiyet':'Yenilgi',points.join(' – '));report(q,won);q.done=true;lastRoom=q.code;clearInterval(q.timer)
  if(q.bot)return
  sendLive();setTimeout(()=>{if(live===q){sendLive();setTimeout(()=>{if(live===q)leaveRoom()},1500)}},1200)
 }
@@ -1624,7 +1634,7 @@ function leaveRoom(quit=false){
  try{sessionStorage.removeItem('halfyRoom')}catch{}
  for(let ch of [q.channel,q.pool])if(ch)shut(ch)
 }
-function failLive(msg){leaveRoom();if(mode===6)start();sheet('Canlı düello','<p>'+msg+'</p>'+btn('Düello menüsü','arena()'))}
+function failLive(msg){leaveRoom();if(mode===6)start();sheet(L('Canlı düello','Live duel'),'<p>'+msg+'</p>'+btn(L('Düello menüsü','Duel menu'),'arena()'))}
 
 initBank()
 new ResizeObserver(resize).observe(c)
