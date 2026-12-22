@@ -62,6 +62,37 @@ progress::-webkit-progress-bar{background:#ede6da}progress::-webkit-progress-val
 @media(max-width:410px){#logo{font-size:26px;letter-spacing:-2px}#logo svg{width:25px}#avatar,#wallet{font-size:12px;padding:8px 6px}header .icon{padding:6px}main{padding-inline:12px}#play{margin-inline:-12px}footer button{font-size:12px}}
 @media(max-width:360px){#logo svg{display:none}header .row{gap:3px}#avatar,#wallet{padding:7px 4px}dialog{padding-inline:9px}}
 @media(max-height:720px){nav,footer,#heading{margin-top:5px}footer button{padding:6px 2px}#feedback{gap:5px;min-height:42px}nav button{flex-direction:row;padding:5px 0}#level{font-size:18px}#stars{height:23px}#stars svg{max-height:23px}main{padding-block:calc(7px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-bottom))}}
+ 
+.tile.afford small,.tile.ready small{color:#116345;background:#c9f7df;border-radius:10px;padding:4px 7px}
+.tile.priced small{color:#735321;background:#fff0be;border-radius:10px;padding:4px 7px}
+.tile.locked small{color:#62594b}
+.bill,.free{padding:10px 14px;border-radius:16px;background:#fff0c4}
+.bill div,.identity,.pins{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.bill div{padding:8px 0}
+.bill div:last-child{border-top:1px solid #c3ac72}
+.free{background:#d5faea;font-size:14px}
+dialog.player{max-height:95dvh;padding-bottom:14px}
+.player h2:first-child{padding:12px 36px}
+.player .close{top:5px}
+.identity{text-align:left}
+.identity span{font-size:32px}
+.identity b{font-size:17px;letter-spacing:-.5px}
+.identity small,.nextXP small{font-size:12px;margin-top:2px}
+.identity strong{margin-left:auto;border-radius:20px;padding:6px 9px;background:#ffdf79;font-size:14px}
+.nextXP{margin:9px 0 12px;text-align:right}
+.numbers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.numbers>div{display:grid;align-content:center;background:#fffdf7;border-radius:13px;border:1px solid #eadfc8;padding:clamp(6px,1.6dvh,15px) 1px}
+.numbers>div:nth-child(-n+3){background:#dbf8e8;border-color:#a6e3c9}
+.numbers b{font-size:clamp(15px,4.6vw,21px);letter-spacing:-.6px;line-height:1.2}
+.numbers small{font-size:clamp(11px,3vw,13px);margin-top:3px;letter-spacing:-.25px}
+.pins{margin:10px 0 14px;justify-content:center}
+.pins button{font-size:12px;padding:7px 5px;box-shadow:0 2px;flex:1;border-radius:12px}
+@media(max-height:500px) and (min-width:530px){
+ dialog.player{width:min(94vw,710px)}
+ .overview{display:grid;align-items:center;grid-template-columns:2fr 3fr;gap:12px}
+ .numbers>div{padding:6px 0}.numbers b{font-size:16px}.numbers small{font-size:11px}
+}
+@media(max-width:360px){.identity b{font-size:14px}.identity span{font-size:24px}.identity strong{font-size:12px}.pins button{font-size:11px;padding:6px 2px}}
 </style>
 <main><header><div id="logo"><svg viewBox="0 0 40 40" fill="#ff795c" stroke="#202038" stroke-width="3" stroke-linejoin="round"><path d="M3 25A17 17 0 0 1 33 9Z"/><path fill="#ffcf47" d="M37 15A17 17 0 0 1 7 31Z"/></svg>halfy</div><button id="avatar" onclick="profile()"></button><button id="wallet" onclick="shop()"></button><div class="row"><button class="icon" id="sound" aria-label="Ses"></button><button class="icon" id="settings" aria-label="Ayarlar"></button></div></header>
 <div id="heading"><button id="level"></button><div id="stars"></div></div>
@@ -86,7 +117,7 @@ function tone(hz=520,d=.12,delay=0){
 function vibrate(){if(data.vibe&&navigator.vibrate)navigator.vibrate(18)}
 function sync(){$('#sound').innerHTML=icon(data.sound?'sound':'mute');$('#settings').innerHTML=icon('settings');save()}
 $('#sound').onclick=()=>{data.sound=!data.sound;sync();tone()}
-function popup(title,body,lock=false){modal.innerHTML='<h2>'+title+'</h2>'+body+(lock?'':btn('Kapat','modal.close()'));modal.oncancel=e=>{if(lock)e.preventDefault()};if(!modal.open)modal.showModal()}
+function popup(title,body,lock=false){modal.className='';modal.innerHTML='<h2>'+title+'</h2>'+body+(lock?'':btn('Kapat','modal.close()'));modal.oncancel=e=>{if(lock)e.preventDefault()};if(!modal.open)modal.showModal()}
 function options(){popup('Ayarlar','<div class="row">'+btn('Ses '+(data.sound?'açık':'kapalı'),"document.getElementById(\'sound\').click();options()".replaceAll("'",'&apos;'))+btn('Titreşim '+(data.vibe?'açık':'kapalı'),'data.vibe=!data.vibe;save();vibrate();options()')+'</div><small>'+(navigator.vibrate?'':'Bu tarayıcıda titreşim kullanılamıyor.')+'</small><p>Şeklin üzerinden düz bir çizgi çek. Çizgiyi iki yönde uzatıp her iki taraftaki alanı ölçüyoruz.</p><p>★ %45 &nbsp; ★★ %48 &nbsp; ★★★ %49<br>Elmas için %50,00</p><p>İlerleme bu tarayıcıda saklanır.</p>')}
 $('#settings').onclick=options
 sync()
@@ -246,7 +277,7 @@ const wallpapers=[
  ['Vanilya','#fff9e9','#e9dfc9'],['Gece','#282444','#535075'],['Uzay','#201b44','#b5a0ff'],['Okyanus','#c2f7f8','#79d8df'],['Sakura','#ffe3ee','#f6bbd4'],['Gün batımı','#ffd1a6','#ffb492'],['Retro','#222346','#59538d']]
 const shelves=[
  ['Karakterler',hero,masks,[]],
- ['Kesim',['Klasik','Gökkuşağı','Elektrik','Ateş','Buz','Yıldız tozu','Galaksi','Altın'],['✂️','🌈','⚡','🔥','❄️','✨','🌌','🪙'],[0,0,160,280,320,450,850,0]],
+ ['Kesim',['Klasik','Gökkuşağı','Elektrik','Ateş','Buz','Yıldız tozu','Galaksi','Altın'],['✂️','🌈','⚡','🔥','❄️','✨','🌌','🪙'],[0,50,160,280,320,450,850,0]],
  ['Temalar',wallpapers.map(x=>x[0]),['🍦','🌙','🪐','🌊','🌸','🌅','👾'],[0,65,420,175,240,0,580]],
  ['Dokular',['Klasik','Jöle','Buz','Çikolata','Ahşap','Kristal','Köpük','Altın'],['🎨','🍮','🧊','🍫','🪵','💎','🫧','🪙'],[0,0,260,350,195,0,490,990]]
 ]
@@ -339,16 +370,24 @@ function shop(t=shopTab){
  let [,labels,icons,prices]=shelves[t],req=requirements(stats())
  let html=labels.map((name,i)=>{
  let key=t+'-'+i,has=!i||bank.owned.includes(key),active=bank.equip[t]===i
- let action=active?'Seçili':has?'Kullan':prices[i]?'🪙 '+prices[i]:t===0?req[i][0]+' / '+req[i][1]+' '+req[i][2]:pathRewards.find(x=>x[1]===key)[0]+' ★'
- return '<button class="tile '+(active?'primary':'')+'" '+(active||!has&&!prices[i]?'disabled':'onclick="selectItem('+t+','+i+')"')+'><span>'+icons[i]+'</span>'+name+'<small>'+action+'</small></button>'
+ let cost=prices[i],stars=pathRewards.find(x=>x[1]===key)?.[0]
+ let action=active?'✓ Seçili':has?'Kullan':cost?'🪙 '+cost+' altın':t===0?'🔒 '+req[i][0]+' / '+req[i][1]+' '+req[i][2]:'🔒 '+stars+' yıldız'
+ if(!has&&cost&&stars)action+='<br>veya '+stars+' yıldızla ücretsiz'
+ let state=active?'primary':has?'ready':cost?(bank.coins>=cost?'afford':'priced'):'locked'
+ return '<button class="tile '+state+'" '+(active||!has&&!cost?'disabled':'onclick="selectItem('+t+','+i+')"')+'><span>'+icons[i]+'</span>'+name+'<small>'+action+'</small></button>'
  }).join('')
- sheet('Mağaza · 🪙 '+bank.coins,tabs(shelves.map(s=>s[0]),t,'shop')+'<section class="tiles">'+html+'</section><small>Yalnızca oyunda kazandığın altınları kullanırsın.</small>')
+ sheet('Mağaza · 🪙 '+bank.coins,tabs(shelves.map(s=>s[0]),t,'shop')+'<section class="tiles">'+html+'</section><small>Altınla alabileceğin ürünler yeşil fiyatla gösterilir. Kilitli ürünler hedefi tamamlayınca açılır.</small>')
 }
 function selectItem(t,i,buy=false){
+ if(!shelves[t]?.[1][i])return
  let key=t+'-'+i,g=shelves[t][3][i],pos=modal.scrollTop
  if(i&&!bank.owned.includes(key)){
- if(!g)return
- if(!buy||bank.coins<g)return sheet(itemName(key),'<p>Fiyat · '+g+' 🪙</p><p>'+(bank.coins<g?(g-bank.coins)+' altın daha gerekiyor.':'Kalan altın · '+(bank.coins-g))+'</p><div class="row">'+btn('Geri','shop()')+(bank.coins>=g?btn('Al ve kullan','selectItem('+t+','+i+',true)','primary'):'')+'</div>')
+ if(!Number.isInteger(g)||g<=0)return
+ if(!buy||bank.coins<g){
+ let enough=bank.coins>=g,freeAt=pathRewards.find(x=>x[1]===key)?.[0]
+ let hint=freeAt?'<p class="free">★ '+stats().stars+' / '+freeAt+' yıldız<br><small>'+freeAt+' yıldıza ulaştığında ücretsiz açılır.</small></p>':''
+ return sheet(itemName(key),'<div class="bill"><div>Bakiyen <b>'+bank.coins+' altın</b></div><div>Fiyat <b>'+g+' altın</b></div><div>'+(enough?'Alışveriş sonrası <b>'+(bank.coins-g)+' altın</b>':'Eksik <b>'+(g-bank.coins)+' altın</b>')+'</div></div>'+hint+'<div class="row">'+btn('Geri','shop()')+(enough?btn('Al ve kullan','selectItem('+t+','+i+',true)','primary'):'')+'</div>')
+ }
  bank.coins-=g;grant(key);unlock();pos=0
  }
  bank.equip[t]=i;save();applyTheme();hud();tone(740);draw();shop(t);modal.scrollTop=pos
@@ -359,15 +398,19 @@ function card(title,sub,v,n){
 function rewards(t=rewardTab){
  rewardTab=t;let s=stats(),d=daily(),html=''
  if(!t)html=jobs().map(([a,v,n,g])=>card(a,'+'+g+' altın · +10 XP',v,n)).join('')+'<p>'+(d.paid.length===3?'✨ Bugünün parıltısı açıldı!':'Üçünü tamamla, bugün kesimlerin parlasın.')+'</p><small>Yerel saatle gece yarısında yenilenir. Miras’ta günün ilk 3 serisi ayrıca 6 altın ve 12 XP kazandırır.</small>'
- if(t===1)html=pathRewards.map(([n,key])=>card(itemName(key),n+' yıldız',s.stars,n)).join('')
+ if(t===1)html='<small>★ 2 · ★★ 4 · ★★★ 7 · 💎 15 altın<br>Dereceni yükseltince farkı alırsın. Her 10 yeni bölümde 12 altın bonus.</small>'+pathRewards.map(([n,key])=>card(itemName(key),n+' yıldız',s.stars,n)).join('')
  if(t===2)html=medals(s).map(([a,v,n,b])=>card(a,n+' '+b+' · +25 XP',v,n)).join('')
  sheet('Ödüller · '+s.stars+' ★',tabs(['Günlük','Yıldız yolu','Başarımlar'],t,'rewards')+html+'<small>Ödüller otomatik eklenir. Perfect ve hassas kesimler farklı Macera bölümlerinde sayılır.</small>')
 }
 function profile(){
- let s=stats()
- let rows=[['Geçilen bölüm',s.done],['Toplam yıldız',s.stars],['En iyi kesim',pct(s.best)],['Perfect',s.perfect],['Toplam kesim¹',bank.cuts],['Miras serisi¹',bank.runs],['Miras rekoru',data.record===null?'—':pct(data.record)],['Biten düello¹',bank.matches],['Açılan kozmetik',bank.owned.length]]
- let pins=badges.map((b,i)=>i&&bank.owned.includes('badge'+i)?btn(b,'bank.badge='+i+';save();profile()',bank.badge===i?'primary':''):'').join('')
- sheet('Profil','<h2>'+masks[bank.equip[0]]+' '+hero[bank.equip[0]]+' '+badges[bank.badge]+'</h2>'+card('Seviye '+(1+Math.floor(bank.xp/200)),bank.xp+' toplam XP',bank.xp%200,200)+(pins?'<div class="row">'+pins+'</div>':'')+rows.map(([a,v])=>'<div class="stat">'+a+'<b>'+v+'</b></div>').join('')+'<small>¹ Bu güncellemeden itibaren.</small><p>★ 2 · ★★ 4 · ★★★ 7 · 💎 15 altın</p><small>Yeni derecede sadece farkı alırsın. Her 10 yeni bölümde 12 altın bonus. Düello antrenman içindir.</small>')
+ const s=stats(),id=bank.equip[0],xp=bank.xp%200
+ const rows=[['Bölüm',s.done],['Yıldız',s.stars],['Perfect',s.perfect],['En iyi kesim',s.best?pct(s.best):'—'],['Toplam kesim',bank.cuts],['Kozmetik',bank.owned.length],['Miras serisi',bank.runs],['En az sapma',data.record===null?'—':pct(data.record)],['Düello',bank.matches]]
+ const pins=badges.map((b,i)=>i&&bank.owned.includes('badge'+i)?btn(b,'bank.badge=bank.badge==='+i+'?0:'+i+';save();profile()',bank.badge===i?'primary':''):'').join('')
+ const top='<div class="identity"><span>'+masks[id]+'</span><div><b>'+hero[id]+'</b><small>Seviye '+(1+Math.floor(bank.xp/200))+' · '+bank.xp+' XP</small></div><strong>🪙 '+bank.coins+'</strong></div>'
+ const bar='<div class="nextXP">'+meter(xp,200)+'<small>Sonraki seviyeye '+(200-xp)+' XP</small></div>'
+ const grid='<div class="numbers">'+rows.map(([a,v])=>'<div><b>'+v+'</b><small>'+a+'</small></div>').join('')+'</div>'
+ sheet('Profil','<section class="overview"><div class="summary">'+top+bar+(pins?'<div class="pins">'+pins+'</div>':'')+'</div>'+grid+'</section>')
+ modal.className='player'
 }
 let gaze=[0,0],idleAt=Date.now()
 function face(x,y,size=1,emotion=''){
