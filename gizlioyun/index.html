@@ -637,7 +637,7 @@ c.onpointerup=e=>{
 }
 // iOS Safari may spend the first tap on a hover when the page changes under the finger, so these buttons act on the touch itself.
 let touched=null
-document.addEventListener('touchstart',e=>{let t=e.changedTouches[0],b=e.touches.length===1&&e.target.closest?.('#feedback button,.brief button');touched=b?{b,x:t.clientX,y:t.clientY}:null},{passive:true})
+document.addEventListener('touchstart',e=>{let t=e.changedTouches[0],b=e.touches.length===1&&e.target.closest?.('#feedback button,.brief button,.rival button');touched=b?{b,x:t.clientX,y:t.clientY}:null},{passive:true})
 document.addEventListener('touchend',e=>{
  let t=e.changedTouches[0],s=touched;touched=null
  if(!s||!s.b.isConnected||!e.cancelable||Math.hypot(t.clientX-s.x,t.clientY-s.y)>16)return
@@ -1464,10 +1464,34 @@ async function ranking(){
 }
 // Nobody around: Halfino plays, and the screen says it is the computer.
 function startBot(){
- leaveRoom()
+ leaveRoom('bot')
  let now=Date.now()
- live={bot:true,code:null,id:uid(),peer:'bot',started:true,ready:true,last:now,created:now,mine:null,other:null,turn:1,seen:0,base:[0,0],done:false}
+ closing=closing.then(hangUp)
+ let q=live={bot:true,code:null,id:uid(),peer:'bot',started:true,ready:true,last:now,created:now,mine:null,other:null,turn:1,seen:0,base:[0,0],done:false}
  start(6);seed=600+Math.floor(Math.random()*900000);reset(shape(seed+1));versus()
+ q.timer=setInterval(()=>askRival(q),300);connectLive(q)
+}
+// A computer match only listens to the lobby. It says nothing there, so nobody can be promised to it.
+function overhear(q,m){
+ let now=Date.now()
+ if(m.exit==='bot'){if(q.call===m.id)q.until=now+30000;return} // they play the computer now, and hear us if we search
+ if(m.exit||m.to){if(q.call===m.id)dropRival(q);return}
+ if(q.call!==m.id){q.call=m.id;q.since=now}
+ q.until=now+6000
+}
+function dropRival(q){
+ q.call=null
+ if(modal.open&&modal.className==='rival'){q.asked=false;modal.close()} // gone before an answer, so the next one may ask
+}
+function askRival(q){
+ let now=Date.now()
+ if(!q.call)return
+ if(now>q.until)return dropRival(q)
+ // Two searchers can need one 1.8 s beat to find each other. Otherwise wait for a moment without a finger, dialog or fresh result.
+ if(q.asked||now-q.since<2000||drag||modal.open||(result?performance.now()-stamp<2000:waiting))return
+ q.asked=true
+ popup(L('Rakip bulundu!','Rival found!'),'<p>'+L('Gerçek bir oyuncu rakip arıyor. Geçmek ister misin?','A real player is looking for a rival. Want to switch?')+'</p><small>'+L('Geçersen bilgisayarla maçın biter, kayıp sayılmaz.','Switching ends your computer match. It does not count as a loss.')+'</small><div class="stack">'+btn(L('Rakibe geç','Switch to the rival'),'joinLive()','primary')+btn(L('Bilgisayarla devam et','Keep playing the computer'),'modal.close()')+'</div>',true)
+ modal.className='rival'
 }
 function botCut(p){
  let miss=(.3+5.7*Math.random()**1.6)*100*(Math.random()<.5?-1:1)
@@ -1544,18 +1568,19 @@ async function connectLive(q,fresh=false){
  }
  try{
  await closing;await cloud()
- if(live!==q)return
+ if(live!==q||q.done)return
  let channel=q.channel=client.channel(q.room&&!q.code?'halfy-v4-'+q.room:'halfy-v4-'+(q.code?q.code+'-friend':'pool'))
  channel.on('broadcast',{event:'play'},({payload})=>receiveLive(q,payload,channel)).subscribe(state=>{
  if(live!==q||q.done||q.channel!==channel)return
  q.ready=state==='SUBSCRIBED'
  if(q.ready){
  q.joined=true;q.last=Date.now();status(q.code?L('Arkadaşın bekleniyor. Oda 10 dakika açık kalır.','Waiting for your friend. The room stays open for 10 minutes.'):L('Şu an oynamak isteyen biri aranıyor…','Looking for someone who wants to play…'));sendLive()
- }else if(state==='CLOSED')return failLive(L('Bağlantı kurulamadı.','Could not connect.'))
+ }else if(q.bot)return // the computer match needs no line
+ else if(state==='CLOSED')return failLive(L('Bağlantı kurulamadı.','Could not connect.'))
  else status(L('Bağlantı koptu, yeniden bağlanılıyor…','Connection lost, reconnecting…')) // the library rejoins by itself
  if(mode===6)updateBanner()
  })
- }catch{if(q===live)failLive(L('Bağlantı kurulamadı.','Could not connect.'))}
+ }catch{if(q===live&&!q.bot)failLive(L('Bağlantı kurulamadı.','Could not connect.'))}
 }
 // A reload keeps the seat: same player id, same round, score from the start of that round.
 function remember(q){
@@ -1579,9 +1604,12 @@ function resumeLive(){
 }
 function wakeLive(){
  let q=live
- if(q&&!q.done&&!q.bot){q.last=q.tick=Date.now();connectLive(q,true)}
+ if(q&&!q.done){q.last=q.tick=Date.now();connectLive(q,true)}
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(Date.now()-hiddenAt>3000)wakeLive()})
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){hiddenAt=Date.now();if(live?.bot){dropRival(live);hangUp()}}
+ else if(live?.bot||Date.now()-hiddenAt>3000)wakeLive()
+})
 window.addEventListener('online',wakeLive)
 function sendLive(exit=false){
  let q=live
@@ -1602,6 +1630,7 @@ function moveRoom(q){
 }
 function receiveLive(q,m,from){
  if(live!==q||q.done||!m||typeof m.id!=='string'||!/^[a-f0-9]{16}$/.test(m.id)||m.id===q.id)return
+ if(q.bot)return overhear(q,m)
  if(q.code&&!q.started&&m.on&&m.to!==q.id)return failLive(L('Bu odada şu an maç var.','A match is already on in this room.'))
  if(!q.started){
  // One promise at a time: the smaller id asks, the other answers, and starts only on the asker's word.
@@ -1650,14 +1679,14 @@ function endOnline(won){
  if(!q||q.done)return
  if(q.friend&&q.code){for(let id of ['me',q.friend])bank.board[id]??=0;bank.board[won?'me':q.friend]++}
  recordMatch(q.bot?null:won,q.bot?'Halfino':won?'Galibiyet':'Yenilgi',points.join(' – '));report(q,won);q.done=true;lastRoom=q.code;clearInterval(q.timer)
- if(q.bot)return
+ if(q.bot){if(q.channel)shut(q.channel);return q.channel=null}
  sendLive();setTimeout(()=>{if(live===q){sendLive();setTimeout(()=>{if(live===q)leaveRoom()},1500)}},1200)
 }
 function leaveRoom(quit=false){
  if(!live)return
  let q=live
  if(!q.done){
- if(quit&&q.started&&!q.bot){report(q,false);recordMatch(false,'Çekildin',points.join(' – '));sendLive('quit')}else sendLive(true)
+ if(quit&&q.started&&!q.bot){report(q,false);recordMatch(false,'Çekildin',points.join(' – '));sendLive('quit')}else sendLive(quit||true)
  }
  live=null;clearInterval(q.timer);waiting=false
  try{sessionStorage.removeItem('halfyRoom')}catch{}
