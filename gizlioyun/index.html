@@ -1408,10 +1408,10 @@ function nickSheet(roll=true){
 // A channel that is still closing would swallow a new one with the same name, so joining waits for it.
 let closing=Promise.resolve()
 function shut(ch){let c=client;closing=Promise.all([closing,Promise.race([c?.removeChannel(ch),new Promise(ok=>setTimeout(ok,1500))]).catch(()=>{})])}
+// Halfino's own Supabase project, apart from GluBlu's. The publishable key is meant to be public.
 async function cloud(){
- if(!window.SU_CONFIG)await scriptFile('/config.js')
  if(!window.supabase)await scriptFile('/vendor/supabase.js')
- return client??=window.supabase.createClient(window.SU_CONFIG.url,window.SU_CONFIG.key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'halfy-live-v1'}})
+ return client??=window.supabase.createClient('https://xpydmvvkwuqddzcqdxtb.supabase.co','sb_publishable_M-15n3X7DHyiKBkvg7k3yw_sIlZ_lOL',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'halfy-live-v1'}})
 }
 // Only random matches count. The server credits a win once both phones have told the same story.
 async function report(q,won){
