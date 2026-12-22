@@ -126,6 +126,9 @@ dialog:has(#sample) #sample{max-height:26dvh}
  #play{grid-area:1/1/-1/2;margin:0}
 }
 .how{display:block;width:auto;height:min(170px,26dvh);margin:0 auto}
+.versus{display:flex;align-items:center;justify-content:center;gap:16px;margin:14px 0}.versus>div{flex:1;min-width:0}.versus img{display:block;margin:0 auto 4px;width:92px;height:auto}.versus strong{font-size:22px}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}.facts div{background:#fff0be;border-radius:12px;padding:8px 2px}.facts b{font-size:18px}.facts small{font-size:11.5px;margin:0}
+.ranks{list-style:none;margin:0 0 12px;padding:0;text-align:left}.ranks li{display:flex;align-items:center;gap:8px;padding:5px 10px;border-radius:12px}.ranks li:nth-child(odd){background:#f6eedb}.ranks li.me{background:var(--mint)}.ranks i{font-style:normal;font-weight:800;width:26px;text-align:center}.ranks img{width:36px;height:auto}.ranks span{flex:1;min-width:0}
 .brief p{margin:10px 0 16px}.brief small{display:block;margin-top:6px}
 @media(max-height:500px){.brief p{margin:4px 0 8px}dialog.brief{max-height:96dvh}.brief h2:first-child{padding:10px}}
 main>*{transition:opacity .16s}
@@ -321,9 +324,9 @@ function guided(a,b){
 const sum=()=>scores.reduce((a,b)=>a+b,0)
 function updateBanner(){
  let s=stats(),next=pathRewards.find(([n])=>n>s.stars)
- let extra=next?itemName(next[1])+' için '+(next[0]-s.stars)+' ★':'Tüm yıldız ödülleri açık'
+ let extra=next?(next[0]-s.stars)+' ★ daha topla, '+itemName(next[1])+' kazan':'Tüm yıldız ödülleri açık'
  let n=Math.ceil(data.lv/5)*5
- $('#banner').innerHTML=mode?['','Toplam '+sum()+' / 500'+(data.miras===null?'':' · Rekor '+data.miras),'Yerel düello','Her gün yeni bir şekil','Arkadaş meydan okuması','Antrenman',liveNote()][mode]:(combo>1?'🔥 '+combo+' seri · ':'')+worlds[rule.w%5]+' · '+(n===data.lv?specials[n%50/5]:n+'. '+specials[n%50/5])+'<br>'+extra
+ $('#banner').innerHTML=mode?['','Toplam '+sum()+' / 500'+(data.miras===null?'':' · Rekor '+data.miras),'Yerel düello','Her gün yeni bir şekil','Arkadaş meydan okuması','Antrenman',liveNote()][mode]:(combo>1?'🔥 '+combo+' seri · ':'')+worlds[rule.w%5]+' · '+(n===data.lv?'Özel bölüm: '+specials[n%50/5]:n+'. bölümde sürpriz: '+specials[n%50/5])+'<br>'+extra
 }
 function silhouette(n){
  let path=stage(n).p.map(([x,y])=>x.toFixed(3)+','+y.toFixed(3)).join(' ')
@@ -371,13 +374,13 @@ function change(m){
 }
 function switchMode(m){
  if(mode===m&&m<2)return info()
- if(mode===6||((mode===1||mode===2)&&(round>1||player||result)))return sheet('Oyundan çıkılsın mı?','<p>Devam eden maç sona erecek.</p>'+btn('Çık','change('+m+')'))
+ if(mode===6||((mode===1||mode===2)&&(round>1||player||result)))return sheet('Oyundan çıkılsın mı?','<p>'+(mode===6&&live&&!live.done&&!live.bot?'Çıkarsan maçı kaybetmiş sayılırsın.':'Devam eden maç sona erecek.')+'</p>'+btn('Çık',(mode===6?'leaveRoom(true);':'')+'change('+m+')'))
  change(m)
 }
 function info(){
  if(!mode)return levelList()
  if(mode<5&&(mode!==3||bank.today?.id!==dayID())){let [t,x,a]=intros[mode]();return sheet(t,'<div class="brief">'+how(a)+'<p>'+x+'</p></div>'+(mode===1?btn('Aynı şekille başla','replayLegacy()'):''))}
- if(mode===6)return sheet('Canlı düello','<p>İkiniz de aynı şekli kesersiniz. Ortaya daha yakın kesen turu alır, 3 tur alan kazanır.</p>'+btn('Maçtan ayrıl','leaveRoom();start()'))
+ if(mode===6)return sheet('Canlı düello','<p>İkiniz de aynı şekli kesersiniz. Ortaya daha yakın kesen turu alır, 3 tur alan kazanır.</p>'+(live?.bot?'':'<small>Ayrılırsan maçı kaybetmiş sayılırsın.</small>')+btn('Maçtan ayrıl','leaveRoom(true);start()'))
  if(mode===5)return returnPractice()
  if(mode===3)return showDay()
 }
@@ -386,7 +389,7 @@ function heading(){
  $('#stars').classList.remove('pop')
  $('#level').innerHTML=mode===0?'Bölüm '+data.lv+icon('grid'):mode===1?'Miras · '+round+' / 5':mode===3?'Günün şekli':mode===4?'Meydan okuma':mode===5?'‹ Geri dön':(mode===6?'Canlı':'Düello')+' · '+round+'. tur'
  let stars=bank.ranks[data.lv]??rank(data.best[data.lv])
- $('#stars').innerHTML=mode===0?(stars===4?'💎 Perfect':[1,2,3].map(i=>icon('star',i<=stars?'#ffda42':'#fffdf5')).join('')):mode===1?[0,1,2,3,4].map(i=>'<i class="'+(i<scores.length?'done':i===scores.length?'now':'')+(i===scores.length-1?' last':'')+'">'+(scores[i]??'')+'</i>').join(''):mode===2||mode===6?(mode===2?'Oyuncu 1 · ':'Sen · ')+points.join(' — ')+(mode===2?' · Oyuncu 2':' · Rakip'):rule.goal===3000?'%30 / %70':'%50 / %50'
+ $('#stars').innerHTML=mode===0?(stars===4?'💎 Perfect':[1,2,3].map(i=>icon('star',i<=stars?'#ffda42':'#fffdf5')).join('')):mode===1?[0,1,2,3,4].map(i=>'<i class="'+(i<scores.length?'done':i===scores.length?'now':'')+(i===scores.length-1?' last':'')+'">'+(scores[i]??'')+'</i>').join(''):mode===2||mode===6?(mode===2?'Oyuncu 1 · ':'Sen · ')+points.join(' — ')+(mode===2?' · Oyuncu 2':' · '+rivalName()):rule.goal===3000?'%30 / %70':'%50 / %50'
  updateBanner()
 }
 $('#level').onclick=info
@@ -602,9 +605,9 @@ function finish(r){
  if(w!==-1)points[mode===6?1-w:w]++
  let end=points.includes(3)
  title=(w<0?'Berabere':(w+1)+'. oyuncu '+(end?'maçı kazandı!':'turu aldı'))+'<small>🔵 '+pct(firstCut.score)+' &nbsp; 🟡 '+pct(s)+'</small>'
- if(mode===6){title=(w<0?'Berabere':w===1?'Kazandın!':'Rakip kazandı')+'<small>🔵 Rakip '+pct(firstCut.score)+' · 🟡 Sen '+pct(s)+'</small>'}
+ if(mode===6){title=(w<0?'Berabere':w===1?(end?'Maçı kazandın!':'Turu aldın!'):end?'Maçı rakip kazandı':'Turu rakip aldı')+'<small>🔵 Rakip '+pct(firstCut.score)+' · 🟡 Sen '+pct(s)+'</small>'}
  if(end){if(mode===6)endOnline(points[0]>points[1]);else recordMatch(null,'Yerel',points.join(' – '))}
- actions=btn('Çizgiler','inspectCuts()')+(mode===2||end&&!live?.code?btn('Dene','practice()'):'')+(mode===6&&end&&live?.code?btn('Rövanş','joinLive(lastRoom)'):'')+(mode===6?btn(end?'Menü':'Devam',end?'leaveRoom();start();arena()':'nextOnline()','primary'):end?btn('Rövanş','start(2)','primary'):btn('Devam','advance()','primary'))
+ actions=btn('Çizgiler','inspectCuts()')+(mode===2||end&&!live?.code?btn('Dene','practice()'):'')+(mode===6&&end?live?.code?btn('Rövanş','joinLive(lastRoom)'):btn('Yeni rakip','joinLive()'):'')+(mode===6?btn(end?'Menü':'Devam',end?'leaveRoom();start();arena()':'nextOnline()','primary'):end?btn('Rövanş','start(2)','primary'):btn('Devam','advance()','primary'))
  }
  earn(s,grade);save();land('<div id="tip">'+title+'</div>'+(lastGain?'<div class="gain">'+lastGain+'</div>':'')+'<div class="row">'+actions+'</div>')
  cutSound();if(grade===4){tone(1047,.4,.22);tone(1318,.6,.35)}if(grade>=3)tone(880,.25,.15);later=0;draw()
@@ -1337,7 +1340,8 @@ function recordMatch(won,label,score){
 }
 const league=()=>['Bronz','Gümüş','Altın','Platin','Elmas','Usta'][Math.min(5,Math.floor(bank.cups/100))]
 function arena(){
- sheet('Düello','<div class="brief">'+how(duelArt)+'<p>Bir arkadaşınla <b>aynı şekli kesin</b>. Ortaya daha yakın kesen turu alır, 3 tur alan kazanır.</p></div><p>'+league()+' · '+bank.cups+' kupa · '+bank.streak+' seri</p><div class="stack">'+btn('Aynı telefonda','start(2)','primary')+onlineButtons()+(allowLive?btn('Arkadaş sıralaması','board()'):'')+btn('Maç geçmişi','matchLog()')+'</div><small>Lig bu cihazda tutulur. Canlı maçta galibiyet +20, yenilgi −8 kupa. Yerel düellolar puansızdır.</small>')
+ let nick=allowLive?'<p>'+nickText(myNick())+' · '+league()+' · '+bank.cups+' kupa</p>':''
+ sheet('Düello','<div class="brief">'+how(duelArt)+'<p><b>Aynı şekli kesin</b>. Ortaya daha yakın kesen turu alır, 3 tur alan kazanır.</p></div>'+nick+'<div class="stack">'+onlineButtons()+btn('Aynı telefonda','start(2)',allowLive?'':'primary')+'</div>'+(allowLive?'<div class="row">'+btn('🏆 Sıralama','ranking()')+btn('Takma ad','nickSheet(false)')+'</div><div class="row">'+btn('Arkadaşlar','board()')+btn('Geçmiş','matchLog()')+'</div>':btn('Maç geçmişi','matchLog()')))
 }
 function matchLog(){
  sheet('Son maçlar','<p>En uzun seri · '+bank.bestStreak+'</p>'+bank.history.map(x=>'<div class="stat">'+x.date+' · '+x.label+'<b>'+x.score+'</b></div>').join('')+(bank.history.length?'':'<p>Henüz maç yok.</p>')+btn('Geri','arena()'))
@@ -1378,13 +1382,77 @@ function outcome(r){
  }else msg='Antrenman · '+pct(r.score)
  land('<div id="tip">'+msg+'</div><div class="row">'+buttons+'</div>');cutSound();later=0;save();draw()
 }
+// Nicknames come from these lists, never typed. The order is stored on the server: add at the end only.
+const nickA=['Uykulu','Cesur','Neşeli','Tatlı','Hızlı','Şaşkın','Minik','Parlak','Sakin','Gizli','Komik','Usta','Çılgın','Kibar','Rüzgârlı','Pamuk','Şekerli','Yıldızlı','Zıplayan','Dalgın','Güneşli','Meraklı','Tombul','Bulutlu']
+const nickB=['Panda','Tilki','Penguen','Kedi','Tavşan','Kirpi','Baykuş','Koala','Sincap','Yunus','Kaplan','Kurbağa','Ayıcık','Ördek','Lama','Balina','Civciv','Kunduz','Rakun','Serçe','Zürafa','Fok','Kuzu','Ejderha']
+const rollNick=()=>[Math.floor(Math.random()*24),Math.floor(Math.random()*24),1+Math.floor(Math.random()*99)]
+const goodNick=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isInteger)&&v[0]>=0&&v[0]<24&&v[1]>=0&&v[1]<24&&v[2]>0&&v[2]<100
+const nickText=v=>nickA[v[0]]+' '+nickB[v[1]]+' '+v[2]
+const myNick=()=>{if(!goodNick(bank.nick)){bank.nick=rollNick();save()}return bank.nick}
+const rivalName=()=>live?.bot?'Halfy (bilgisayar)':live?.who?nickText(live.who.nick):'Rakip'
+let draft
+function nickSheet(roll=true){
+ draft=roll?rollNick():myNick()
+ sheet('Takma adın','<p>Rakiplerin seni bu adla görür.</p><p><b style="font-size:22px">'+nickText(draft)+'</b></p><div class="row">'+btn('Başka isim','nickSheet()')+btn('Bunu kullan','bank.nick=draft;save();arena()','primary')+'</div>')
+}
+// A channel that is still closing would swallow a new one with the same name, so joining waits for it.
+let closing=Promise.resolve()
+function shut(ch){let c=client;closing=Promise.all([closing,Promise.race([c?.removeChannel(ch),new Promise(ok=>setTimeout(ok,1500))]).catch(()=>{})])}
+async function cloud(){
+ if(!window.SU_CONFIG)await scriptFile('/config.js')
+ if(!window.supabase)await scriptFile('/vendor/supabase.js')
+ return client??=window.supabase.createClient(window.SU_CONFIG.url,window.SU_CONFIG.key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'halfy-live-v1'}})
+}
+// Only random matches count. The server credits a win once both phones have told the same story.
+async function report(q,won){
+ if(q.code||q.bot||!q.room||q.told)return
+ q.told=true;bank.secret??=uid()+uid();save()
+ let [p_a,p_b,p_n]=myNick()
+ for(let wait of [0,3000,15000]){
+ await new Promise(ok=>setTimeout(ok,wait))
+ try{let {error}=await (await cloud()).rpc('halfy_report',{p_secret:bank.secret,p_match:q.room,p_won:won,p_a,p_b,p_n,p_hero:bank.equip[0]});if(!error)return}catch{}
+ }
+}
+async function ranking(){
+ let mine='<p>Sen: <b>'+nickText(myNick())+'</b></p>'
+ sheet('Dünya sıralaması',mine+'<p id="ranks">Yükleniyor…</p>'+btn('Geri','arena()'))
+ let slot=$('#ranks'),res
+ try{res=await (await cloud()).rpc('halfy_top',{p_secret:bank.secret||null})}catch{}
+ if(!slot.isConnected)return
+ if(!res?.data||res.error)return slot.innerHTML='Sıralama şu an açılamadı. Biraz sonra tekrar dene.'
+ let {top,me}=res.data,num=v=>Math.max(0,Math.floor(Number(v)||0)),games=me?num(me.wins)+num(me.losses):0
+ slot.outerHTML='<div class="facts">'+[['Sıran',me?.rank?num(me.rank)+'.':'—'],['Galibiyet',me?num(me.wins):0],['Kazanma','%'+(games?Math.round(100*num(me.wins)/games):0)],['En uzun seri',me?num(me.best):0]].map(([k,v])=>'<div><b>'+v+'</b><small>'+k+'</small></div>').join('')+'</div>'
+ +(top.length?'<ol class="ranks">'+top.filter(x=>goodNick([x.a,x.b,x.n])).map((x,i)=>'<li'+(x.me===true?' class="me"':'')+'><i>'+(['🥇','🥈','🥉'][i]||i+1)+'</i>'+avatarArt(hero[x.hero]?x.hero:0)+'<span>'+nickText([x.a,x.b,x.n])+(x.me===true?' (sen)':'')+'</span><b>'+num(x.wins)+'</b></li>').join('')+'</ol>':'<p>Henüz kimse kazanmadı. İlk sen ol!</p>')
+ +'<small>En çok çevrimiçi maç kazananlar. Aynı iki kişi arasında günde en çok 5 maç sayılır; arkadaş odaları ve Halfy’ye karşı maçlar sayılmaz.</small>'
+}
+// Nobody around: Halfy plays, and the screen says it is the computer.
+function startBot(){
+ leaveRoom()
+ let now=Date.now()
+ live={bot:true,code:null,id:uid(),peer:'bot',started:true,ready:true,last:now,created:now,mine:null,other:null,turn:1,seen:0,base:[0,0],done:false}
+ start(6);seed=600+Math.floor(Math.random()*900000);reset(shape(seed+1));versus()
+}
+function botCut(p){
+ let miss=(.3+5.7*Math.random()**1.6)*100*(Math.random()<.5?-1:1)
+ for(let n=0;n<20;n++){
+ let t=Math.random()*pi,u=[Math.cos(t),Math.sin(t)],lo=-.75,hi=.75,best=null
+ for(let k=0;k<30;k++){let m=(lo+hi)/2,a=[-u[1]*m,u[0]*m],r=cut(p,a,[a[0]+u[0],a[1]+u[1]]);if(!r){m>0?hi=m:lo=m;continue}best=r;if(r.values[0]>5000+miss)lo=m;else hi=m}
+ if(best)return best
+ }
+}
+function versus(){
+ let q=live,hers=q.bot?0:q.who?.hero||0
+ popup('Rakip bulundu!','<div class="versus"><div>'+avatarArt(bank.equip[0])+'<b>Sen</b><small>'+nickText(myNick())+'</small></div><strong>VS</strong><div>'+avatarArt(hers)+'<b>'+(q.bot?'Halfy':'Rakip')+'</b><small>'+(q.bot?'Bilgisayar · kupa ve sıralama yok':rivalName())+'</small></div></div>',true)
+ modal.className='versus-box'
+ setTimeout(()=>{if(modal.className==='versus-box')modal.close()},2200)
+}
 // Isolated, anonymous broadcast. No account, database calls, or persistent Supabase session.
 let live=null,client=null
 const uid=()=>crypto.randomUUID().replaceAll('-','').slice(0,16)
 // Inside an app the page has no web address, so shared links need the public one.
 const home=location.protocol.startsWith('http')?location.origin+location.pathname:'https://www.stampapp.online/gizlioyun'
 let lastRoom=null,hiddenAt=0,allowLive=new URLSearchParams(location.search||'').get('beta')==='1'
-function onlineButtons(){if(!allowLive)return '<small>Bir arkadaşına aynı şekli göndermek için Macera sonucunda Paylaş’a dokun.</small>';return btn('Çevrimiçi eşleş','joinLive()')+btn('Arkadaşla oyna','friendRoom()')}
+function onlineButtons(){if(!allowLive)return '<small>Bir arkadaşına aynı şekli göndermek için Macera sonucunda Paylaş’a dokun.</small>';return btn('Çevrimiçi oyna','joinLive()','primary')+btn('Arkadaşla oyna','friendRoom()')}
 function friendRoom(){
  sheet('Arkadaşla oyna','<p>Bir oda oluştur veya arkadaşının 8 haneli kodunu gir.</p><div class="stack">'+btn('Oda oluştur','joinLive(uid().slice(0,8))','primary')+'<input id="roomCode" placeholder="Oda kodu" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false">'+btn('Katıl','joinLive(document.getElementById(&quot;roomCode&quot;).value.toLowerCase().replace(/[^a-z0-9]/g,&quot;&quot;))')+'</div><small id="warn"></small>')
 }
@@ -1398,7 +1466,7 @@ function joinLive(code=null){
  bank.friendID??=uid().slice(0,6);save();runLive(live)
 }
 function lobby(q){
- popup(q.code?'Arkadaşını davet et':'Rakip aranıyor',(q.code?'<p>Linke dokunan arkadaşın doğrudan bu odaya girer.</p><p>Oda kodu<br><b style="font-size:27px;letter-spacing:3px;user-select:text;-webkit-user-select:text">'+q.code.toUpperCase()+'</b></p><div class="row">'+btn('Davet et','invite(true)','primary')+btn('Linki kopyala','invite()')+'</div>':'')+'<small>İkiniz de aynı şekli kesersiniz. Ortaya daha yakın kesen turu alır, 3 tur alan kazanır.</small><p id="status">Bağlanıyor…</p>'+btn('İptal','leaveRoom();modal.close()'),true)
+ popup(q.code?'Arkadaşını davet et':'Rakip aranıyor',(q.code?'<p>Linke dokunan arkadaşın doğrudan bu odaya girer.</p><p>Oda kodu<br><b style="font-size:27px;letter-spacing:3px;user-select:text;-webkit-user-select:text">'+q.code.toUpperCase()+'</b></p><div class="row">'+btn('Davet et','invite(true)','primary')+btn('Linki kopyala','invite()')+'</div>':'')+'<small>İkiniz de aynı şekli kesersiniz. Ortaya daha yakın kesen turu alır, 3 tur alan kazanır.</small>'+(q.code?'':'<small>10 saniyede kimse çıkmazsa Halfy ile oynarsın.</small>')+'<p id="status">Bağlanıyor…</p>'+btn('İptal','leaveRoom();modal.close()'),true)
 }
 async function invite(share=false){
  let url=home+'?beta=1#oda='+live.code
@@ -1407,6 +1475,7 @@ async function invite(share=false){
 }
 function status(text){let el=$('#status');if(el)el.textContent=text}
 function liveNote(){
+ if(live?.bot)return 'Halfy’ye karşı · kupa ve sıralama yok'
  if(!live||live.done)return 'Çevrimiçi · Beta'
  return !live.ready?'Bağlantı koptu, yeniden bağlanılıyor…':Date.now()-live.last>8000?'Rakibin bağlantısı bekleniyor…':'Çevrimiçi · Beta'
 }
@@ -1419,8 +1488,11 @@ function runLive(q){
  let now=Date.now()
  if(now-q.tick>10000)q.last=now // this phone slept, so the silence is not the rival's
  q.tick=now
+ if(!q.code&&!q.started&&q.joined&&!q.peer&&now-q.created>10000||!q.code&&!q.started&&q.joined&&now-q.created>16000)return startBot()
  if(!q.joined&&now-q.opened>25000)return failLive('Bağlantı kurulamadı. İnternetini kontrol et.')
- if(q.started?now-q.last>65000:now-q.created>(q.code?600000:65000))return failLive(q.started?'Rakip bağlantısı kesildi.':q.code?'Arkadaşın gelmedi, oda kapandı.':'Rakip bulunamadı.')
+ if(q.started?now-q.last>65000:q.code&&now-q.created>600000)return failLive(q.started?'Rakip bağlantısı kesildi.':'Arkadaşın gelmedi, oda kapandı.')
+ if(!q.started&&q.peer&&now-q.held>2500)q.peer=null
+ if(q.pool&&!q.moved&&now-q.began>8000)return joinLive() // the rival never reached our room: search again
  if(mode===6)updateBanner()
  sendLive()
  },1800)
@@ -1429,19 +1501,17 @@ function runLive(q){
 async function connectLive(q,fresh=false){
  if(fresh){
  if(!q.channel)return
- q.channel=null;q.ready=false;client.realtime.disconnect();client=null
+ q.channel=q.pool=null;q.ready=false;client.realtime.disconnect();client=null
  }
  try{
- if(!window.SU_CONFIG)await scriptFile('/config.js')
- if(!window.supabase)await scriptFile('/vendor/supabase.js')
+ await closing;await cloud()
  if(live!==q)return
- client??=window.supabase.createClient(window.SU_CONFIG.url,window.SU_CONFIG.key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'halfy-live-v1'}})
- let channel=q.channel=client.channel('halfy-v3-'+(q.code||'match')+'-'+(q.code?'friend':'pool'))
- channel.on('broadcast',{event:'play'},({payload})=>receiveLive(q,payload)).subscribe(state=>{
+ let channel=q.channel=client.channel(q.room&&!q.code?'halfy-v4-'+q.room:'halfy-v4-'+(q.code?q.code+'-friend':'pool'))
+ channel.on('broadcast',{event:'play'},({payload})=>receiveLive(q,payload,channel)).subscribe(state=>{
  if(live!==q||q.done||q.channel!==channel)return
  q.ready=state==='SUBSCRIBED'
  if(q.ready){
- q.joined=true;q.last=Date.now();status(q.code?'Arkadaşın bekleniyor. Oda 10 dakika açık kalır.':'Bağlandın. Başka bir oyuncu bekleniyor.');sendLive()
+ q.joined=true;q.last=Date.now();status(q.code?'Arkadaşın bekleniyor. Oda 10 dakika açık kalır.':'Şu an oynamak isteyen biri aranıyor…');sendLive()
  }else if(state==='CLOSED')return failLive('Bağlantı kurulamadı.')
  else status('Bağlantı koptu, yeniden bağlanılıyor…') // the library rejoins by itself
  if(mode===6)updateBanner()
@@ -1451,9 +1521,9 @@ async function connectLive(q,fresh=false){
 // A reload keeps the seat: same player id, same round, score from the start of that round.
 function remember(q){
  try{
- if(q.done||!q.code&&!q.started)return sessionStorage.removeItem('halfyRoom')
- let {code,id,peer,started,friend,created,turn,mine,seen,ack,base}=q
- sessionStorage.halfyRoom=JSON.stringify({code,id,peer,started,friend,created,turn,mine,seen,ack,base,seed,other:q.other&&bestLine(q.other),at:Date.now()})
+ if(q.done||q.bot||!q.code&&!q.started)return sessionStorage.removeItem('halfyRoom')
+ let {code,id,peer,started,friend,created,turn,mine,seen,ack,base,room,who}=q
+ sessionStorage.halfyRoom=JSON.stringify({code,id,peer,started,friend,created,turn,mine,seen,ack,base,room,who,seed,other:q.other&&bestLine(q.other),at:Date.now()})
  }catch{}
 }
 function resumeLive(){
@@ -1470,33 +1540,48 @@ function resumeLive(){
 }
 function wakeLive(){
  let q=live
- if(q&&!q.done){q.last=q.tick=Date.now();connectLive(q,true)}
+ if(q&&!q.done&&!q.bot){q.last=q.tick=Date.now();connectLive(q,true)}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(Date.now()-hiddenAt>3000)wakeLive()})
 window.addEventListener('online',wakeLive)
 function sendLive(exit=false){
  let q=live
+ if(q?.bot)return botTurn(q)
  if(q&&!exit)remember(q)
- if(!q?.ready)return
- q.channel.send({type:'broadcast',event:'play',payload:{id:q.id,to:q.peer,turn:q.turn,line:q.mine,ack:q.seen,exit,on:q.started&&!q.done,friend:q.code?bank.friendID:null}}).catch(()=>{})
+ if(!q)return
+ for(let ch of [q.ready&&q.channel,q.pool])if(ch)ch.send({type:'broadcast',event:'play',payload:{who:{nick:myNick(),hero:bank.equip[0]},id:q.id,to:q.peer,turn:q.turn,line:q.mine,ack:q.seen,exit,on:q.started&&!q.done,friend:q.code?bank.friendID:null}}).catch(()=>{})
 }
-function receiveLive(q,m){
+function botTurn(q){
+ if(!q.mine||q.other||q.thinking)return
+ q.thinking=true
+ setTimeout(()=>{if(live!==q)return;q.thinking=false;q.ack=round;q.other=botCut(poly);resolveLive()},500+Math.random()*1100)
+}
+// A random pair moves from the shared lobby to its own channel; the lobby stays open until the rival is heard there.
+function moveRoom(q){
+ q.room=[q.id,q.peer].sort().join('-')
+ if(!q.code){q.pool=q.channel;q.ready=false;connectLive(q)}
+}
+function receiveLive(q,m,from){
  if(live!==q||q.done||!m||typeof m.id!=='string'||!/^[a-f0-9]{16}$/.test(m.id)||m.id===q.id)return
- if(!q.started&&!m.to&&q.peer&&m.id!==q.peer&&Date.now()-q.last>6500){q.peer=null;q.last=Date.now()}
- if(q.peer&&q.peer!==m.id){
- if(!q.started&&m.to===q.id&&m.id<q.peer){q.peer=m.id;sendLive()}
- else return
- }
  if(q.code&&!q.started&&m.on&&m.to!==q.id)return failLive('Bu odada şu an maç var.')
- if(m.to&&m.to!==q.id){if(q.peer===m.id&&!q.started)q.peer=null;return}
- if(m.exit){if(q.peer===m.id)failLive('Rakip ayrıldı.');return}
- if(!q.peer){q.peer=m.id;sendLive()}
+ if(!q.started){
+ // One promise at a time: the smaller id asks, the other answers, and starts only on the asker's word.
+ if(m.exit||m.to&&m.to!==q.id){if(q.peer===m.id)q.peer=null;return}
+ if(!q.peer&&(m.to||q.id<m.id)){q.peer=m.id;q.held=Date.now();sendLive()}
+ if(!m.to||q.peer!==m.id||q.id>m.id&&!m.on)return
+ }
+ if(q.peer!==m.id)return
+ if(m.exit){
+ if(m.exit!=='quit'||m.to!==q.id)return failLive('Rakip ayrıldı.')
+ report(q,true);recordMatch(true,'Rakip çekildi',points.join(' – '));return failLive('Rakip maçtan çekildi. Galibiyet senin!')
+ }
  if(m.to!==q.id)return
  q.last=Date.now()
+ if(q.pool&&from===q.channel&&!q.moved){q.moved=true;setTimeout(()=>{if(live===q&&q.pool){shut(q.pool);q.pool=null}},4000)}
  if(!q.started){
- q.started=true;q.friend=typeof m.friend==='string'&&/^[a-f0-9]{6}$/.test(m.friend)?m.friend:null
+ q.started=true;q.began=Date.now();q.who=goodNick(m.who?.nick)?{nick:m.who.nick,hero:[0,1,8,9].includes(m.who.hero)?m.who.hero:0}:null;q.friend=typeof m.friend==='string'&&/^[a-f0-9]{6}$/.test(m.friend)?m.friend:null
  start(6);q.base=[0,0];seed=parseInt([q.id,q.peer].sort()[0].slice(0,7),16)%900000+600
- reset(shape(seed+1));sendLive()
+ reset(shape(seed+1));moveRoom(q);sendLive();versus()
  }
  q.ack=m.ack
  if(m.turn===round&&m.line&&!q.other){
@@ -1525,14 +1610,19 @@ function endOnline(won){
  let q=live
  if(!q||q.done)return
  if(q.friend&&q.code){for(let id of ['me',q.friend])bank.board[id]??=0;bank.board[won?'me':q.friend]++}
- recordMatch(won,won?'Galibiyet':'Yenilgi',points.join(' – '));q.done=true;lastRoom=q.code;clearInterval(q.timer)
+ recordMatch(q.bot?null:won,q.bot?'Halfy':won?'Galibiyet':'Yenilgi',points.join(' – '));report(q,won);q.done=true;lastRoom=q.code;clearInterval(q.timer)
+ if(q.bot)return
  sendLive();setTimeout(()=>{if(live===q){sendLive();setTimeout(()=>{if(live===q)leaveRoom()},1500)}},1200)
 }
-function leaveRoom(){
+function leaveRoom(quit=false){
  if(!live)return
- let q=live;if(!q.done)sendLive(true);live=null;clearInterval(q.timer);waiting=false
+ let q=live
+ if(!q.done){
+ if(quit&&q.started&&!q.bot){report(q,false);recordMatch(false,'Çekildin',points.join(' – '));sendLive('quit')}else sendLive(true)
+ }
+ live=null;clearInterval(q.timer);waiting=false
  try{sessionStorage.removeItem('halfyRoom')}catch{}
- if(q.channel)client.removeChannel(q.channel).catch(()=>{})
+ for(let ch of [q.channel,q.pool])if(ch)shut(ch)
 }
 function failLive(msg){leaveRoom();if(mode===6)start();sheet('Canlı düello','<p>'+msg+'</p>'+btn('Düello menüsü','arena()'))}
 
