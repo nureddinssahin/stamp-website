@@ -611,6 +611,7 @@ function finish(r){
  title=(w<0?L('Berabere','Draw'):L((w+1)+'. oyuncu ','Player '+(w+1)+' ')+(end?L('maçı kazandı!','wins the match!'):L('turu aldı','wins the round')))+'<small>🔵 '+pct(firstCut.score)+' &nbsp; 🟡 '+pct(s)+'</small>'
  if(mode===6){title=(w<0?L('Berabere','Draw'):w===1?(end?L('Maçı kazandın!','You won the match!'):L('Turu aldın!','You won the round!')):end?L('Maçı rakip kazandı','Rival won the match'):L('Turu rakip aldı','Rival won the round'))+'<small>'+L('🔵 Rakip ','🔵 Rival ')+pct(firstCut.score)+L(' · 🟡 Sen ',' · 🟡 You ')+pct(s)+'</small>'}
  if(end){if(mode===6)endOnline(points[0]>points[1]);else recordMatch(null,'Yerel',points.join(' – '))}
+ if(mode===6&&!end){let q=live,n=round;setTimeout(()=>{if(live!==q||mode!==6||round!==n||!result)return;if($('#compare'))modal.close();nextOnline()},5000)}
  actions=btn(L('Çizgiler','Lines'),'inspectCuts()')+(mode===2||end&&!live?.code?btn(L('Dene','Try'),'practice()'):'')+(mode===6&&end?live?.code?btn(L('Rövanş','Rematch'),'joinLive(lastRoom)'):btn(L('Yeni rakip','New rival'),'joinLive()'):'')+(mode===6?btn(end?L('Menü','Menu'):L('Devam','Continue'),end?'leaveRoom();start();arena()':'nextOnline()','primary'):end?btn(L('Rövanş','Rematch'),'start(2)','primary'):btn(L('Devam','Continue'),'advance()','primary'))
  }
  earn(s,grade);save();land('<div id="tip">'+title+'</div>'+(lastGain?'<div class="gain">'+lastGain+'</div>':'')+'<div class="row">'+actions+'</div>')
@@ -634,6 +635,14 @@ c.onpointerup=e=>{
  if(!r){draw();return}
  finish(r)
 }
+// iOS Safari may spend the first tap on a hover when the page changes under the finger, so these buttons act on the touch itself.
+let touched=null
+document.addEventListener('touchstart',e=>{let t=e.changedTouches[0],b=e.touches.length===1&&e.target.closest?.('#feedback button,.brief button');touched=b?{b,x:t.clientX,y:t.clientY}:null},{passive:true})
+document.addEventListener('touchend',e=>{
+ let t=e.changedTouches[0],s=touched;touched=null
+ if(!s||!s.b.isConnected||!e.cancelable||Math.hypot(t.clientX-s.x,t.clientY-s.y)>16)return
+ e.preventDefault();s.b.click()
+},{passive:false})
 // Progress is derived from personal bests, including those saved by the original prototype.
 const payout=[0,2,4,7,15],experience=[0,8,12,16,24]
 const hero=['Kaju','Mochi','Piko','Lili','Bal','Bulut','Atlas','Mira',L('Filiz','Sprout'),'Luna']
@@ -1424,6 +1433,7 @@ function nickSheet(roll=true){
 }
 // A channel that is still closing would swallow a new one with the same name, so joining waits for it.
 let closing=Promise.resolve()
+function hangUp(){client?.realtime.disconnect();client=null}
 function shut(ch){let c=client;closing=Promise.all([closing,Promise.race([c?.removeChannel(ch),new Promise(ok=>setTimeout(ok,1500))]).catch(()=>{})])}
 // Halfino's own Supabase project, apart from GluBlu's. The publishable key is meant to be public.
 async function cloud(){
@@ -1490,6 +1500,7 @@ function joinLive(code=null){
  leaveRoom();if(mode===6)start()
  let now=Date.now()
  live={code,id:uid(),peer:null,started:false,last:now,created:now,mine:null,other:null,turn:1,seen:0,done:false}
+ closing=closing.then(hangUp) // a phone may have killed the old line silently while in the background
  bank.friendID??=uid().slice(0,6);save();runLive(live)
 }
 function lobby(q){
@@ -1507,7 +1518,7 @@ function liveNote(){
  return !live.ready?L('Bağlantı koptu, yeniden bağlanılıyor…','Connection lost, reconnecting…'):Date.now()-live.last>8000?L('Rakibin bağlantısı bekleniyor…','Waiting for your rival’s connection…'):L('Çevrimiçi · Beta','Online · Beta')
 }
 function runLive(q){
- q.opened=q.tick=q.last=Date.now()
+ q.opened=q.dialed=q.tick=q.last=Date.now()
  if(!q.started)lobby(q)
  remember(q)
  q.timer=setInterval(()=>{
@@ -1516,6 +1527,7 @@ function runLive(q){
  if(now-q.tick>10000)q.last=now // this phone slept, so the silence is not the rival's
  q.tick=now
  if(!q.code&&!q.started&&q.joined&&!q.peer&&now-q.created>10000||!q.code&&!q.started&&q.joined&&now-q.created>16000)return startBot()
+ if(!q.joined&&now-q.dialed>6000)connectLive(q,true) // no answer: dial again
  if(!q.joined&&now-q.opened>25000)return failLive(L('Bağlantı kurulamadı. İnternetini kontrol et.','Could not connect. Check your internet.'))
  if(q.started?now-q.last>65000:q.code&&now-q.created>600000)return failLive(q.started?L('Rakip bağlantısı kesildi.','Your rival lost connection.'):L('Arkadaşın gelmedi, oda kapandı.','Your friend did not come, the room closed.'))
  if(!q.started&&q.peer&&now-q.held>2500)q.peer=null
@@ -1528,7 +1540,7 @@ function runLive(q){
 async function connectLive(q,fresh=false){
  if(fresh){
  if(!q.channel)return
- q.channel=q.pool=null;q.ready=false;client.realtime.disconnect();client=null
+ q.channel=q.pool=null;q.ready=false;q.dialed=Date.now();hangUp()
  }
  try{
  await closing;await cloud()
