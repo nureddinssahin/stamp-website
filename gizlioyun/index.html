@@ -274,7 +274,7 @@ footer button{font-size:clamp(11px,3.2vw,14px);white-space:nowrap;letter-spacing
 @media(prefers-reduced-motion:no-preference){.mark{animation:hooray .48s ease-out both}@keyframes hooray{0%{transform:translate(-50%,22px) scale(.5)}65%{transform:translate(-50%,0) scale(1.15)}}}
 .tiles article.r3,.tiles article.r4{background:radial-gradient(ellipse at top,#ffe585,#f89f63);border-color:#9a463a;box-shadow:0 3px #ab5039}
 .tiles article.r4{background:linear-gradient(135deg,#492568,#372153 60%,#794495);border-color:#ecaa53;box-shadow:0 3px #251741}
-.r4>small,.r4 .tile:not(.primary):not(.afford),.r4 .tile:not(.primary):not(.afford) small{color:#fff3c5}
+.r4>small,.r4 .tile:not(.primary):not(.afford),.r4 .tile:not(.primary):not(.afford):not(.priced) small{color:#fff3c5}
 .r4>small:before,.r3>small:before{content:"✦ "}.r4>small:after,.r3>small:after{content:" ✦"}
 .r4 .tile img,.r3 .tile img{filter:drop-shadow(0 2px 6px #ffdc86)}
 .socialGrid .champ{background:#fee19f}.recordBtn{padding:8px 12px;font-size:13px;margin:7px}
@@ -289,7 +289,7 @@ dialog:has(.medalGrid){max-height:94dvh}
 <div id="heading"><button id="level"></button><div id="stars"></div><div id="banner"></div></div>
 <div id="play"><canvas id="c" aria-label="Şekli iki eşit alana bölmek için sürükle"></canvas></div>
 <div id="feedback"></div>
-<nav></nav><footer><button onclick="rewards()">🏆 Ödüller</button><button onclick="shop()">🛍️ Mağaza</button><button onclick="socialHub()">💬 Sosyal</button><button onclick="profile()">👤 Profil</button></footer></main><dialog id="modal"></dialog>
+<nav></nav><footer><button onclick="rewards()">🏆 Ödüller</button><button onclick="shop()">🛍️ Mağaza</button><button onclick="socialHub()">💬 Sosyal</button><button onclick="profile()">🙂 Profil</button></footer></main><dialog id="modal"></dialog>
 <script>
 'use strict'
 const $=s=>document.querySelector(s),c=$('canvas');let ctx=c.getContext('2d'),modal=$('dialog'),pi=Math.PI
@@ -306,7 +306,7 @@ const per=v=>L('%'+String(v).replace('.',','),v+'%')
 document.documentElement.lang=lang;document.title=L('Halfino • Tam ortadan kes','Halfino • Cut it exactly in half')
 if(lang==='en'){
  $('#sound').ariaLabel='Sound';$('#settings').ariaLabel='Settings';$('#c').ariaLabel='Drag to split the shape into two equal areas'
- document.querySelectorAll('footer button').forEach((b,i)=>b.textContent=['🏆 Rewards','🛍️ Shop','💬 Social','👤 Profile'][i])
+ document.querySelectorAll('footer button').forEach((b,i)=>b.textContent=['🏆 Rewards','🛍️ Shop','💬 Social','🙂 Profile'][i])
 }
 function setLang(){data.lang=lang==='en'?'tr':'en';save();location.reload()}
 function save(){try{let json=JSON.stringify(data);localStorage.halfyV1=json;window.native?.save(json)}catch{}} // native: only inside the iPhone app
@@ -369,7 +369,6 @@ function shape(n){
  let aspect=.73+r()*.5
  return normalize(p.map(([x,y])=>[x,aspect*y]))
 }
-const levels=Array.from({length:50},(_,i)=>shape(i+1))
 const rank=s=>s===5000?4:s>=4900?3:s>=4800?2:s>=4500?1:0
 const pct=s=>per((s/100).toFixed(2))
 let mode=0,poly,round,player,points,firstCut,seed,scores=[],result,drag,W,H,S,animation,stamp
@@ -666,11 +665,11 @@ function start(m=0,scale=false){
  cupTurn=null;ghost=null
  if(mode===6&&m!==6)leaveRoom();modal.close();let first=mode!==m;mode=m;waiting=false;round=1;player=0;points=[0,0];firstCut=null;scores=[];seed=10+Math.floor(Math.random()*40000)
  $('nav').innerHTML=names.map((t,i)=>btn(icon(['solo','legacy','duel','day'][i])+t,'switchMode('+i+')',i===mode?'on':'')).join('')
- pending=!weighing&&(!m||first&&m<4);reset(m?shape(seed):levels[data.lv-1]||shape(data.lv));brief()
+ pending=!weighing&&(!m||first&&m<4);reset(m?fresh(seed):0);brief()
 }
 const worlds=L(['Şeker Koyu','Buz Krallığı','Lav Vadisi','Derin Okyanus','Kozmos','Altın Tapınak'],['Candy Cove','Ice Kingdom','Lava Valley','Deep Ocean','Cosmos','Golden Temple'])
 const specials=L(['Dünya finali','Pizza','Sabit nokta','Elma','Dönen şekil','Dinozor','Hafıza','Hilal','%30 / %70','Halka'],['World finale','Pizza','Fixed point','Apple','Spinning shape','Dinosaur','Memory','Crescent','30% / 70%','Ring'])
-function stage(n){
+function stage(n,old=false){
  let k=n%50,w=Math.floor((n-1)/50),r=random(1181781*n+107),p=shape(n)
  if(k===5)p=normalize([[0,1],...Array.from({length:60},(_,i)=>[Math.sin((i-29.5)*.022),1-Math.cos((i-29.5)*.022)])])
  if(k===15)p=normalize(smooth(smooth([[-.04,-.37],[-.29,-.49],[-.51,-.29],[-.52,.04],[-.3,.48],[-.12,.5],[0,.42],[.26,.52],[.46,.22],[.52,-.14],[.36,-.48],[.09,-.4],[.24,-.52],[.32,-.69],[.05,-.63]])))
@@ -680,7 +679,8 @@ function stage(n){
  let outer=ring(128,t=>[Math.cos(t),Math.sin(t)]),inner=ring(80,t=>[.24+.43*Math.cos(t),-.43*Math.sin(t)])
  p=normalize([...outer,outer[0],...inner,inner[0]])
  }
- if(n>4&&n%5!==0){
+ if(n>4&&n%5&&!old)p=levelForm(n)
+ else if(n>4&&n%5){
  let a=r()*pi*2,f=.12+.2*Math.min(1,n/80)
  p=normalize(p.map(([x,y])=>[x*(1+f*Math.sin(a+3*y)),y]))
  }
@@ -689,6 +689,152 @@ function stage(n){
  return {n,k,w,p,shift,goal:k===40?3000:5000,limit:n<=20?500:n<=50?400:n<=100?300:n<=200?250:n<=500?200:150,
  pin:k===10||k===0?[.135,-.068]:null,spin:k===20||k===0,memory:k===30}
 }
+// A shape may have holes and separate pieces. All outlines live in one polygon: each returns to its own start,
+// then the path returns to the very first point, so the connecting steps enclose no area.
+const same=(a,b)=>a[0]===b[0]&&a[1]===b[1]
+function loops(p){
+ let out=[],now=null
+ p.forEach((q,i)=>{
+ if(!now){if(!i||!same(q,p[0]))out.push(now=[q])}
+ else if(same(q,now[0]))now=null
+ else now.push(q)
+ })
+ return out
+}
+const bridge=([a,...rest])=>rest.length?[...a,a[0],...rest.flatMap(q=>[...q,q[0],a[0]])]:a
+// One side of a cut as clean outlines, without lines along the cut between separate pieces.
+function side(p,r,i){
+ let [x,y]=r.a,dx=r.b[0]-x,dy=r.b[1]-y,L=Math.hypot(dx,dy),at=([u,v])=>(dx*(v-y)-dy*(u-x))/L*(i?-1:1),out=[],ends=[]
+ for(let q of loops(p)){
+ let s=q.map(at),n=q.length,first=q.findIndex((_,j)=>s[j]<0&&s[(j+1)%n]>=0)
+ if(first<0){if(s[0]>=0)out.push(q);continue}
+ for(let k=0,chain=null;k<n;k++){
+ let j=(first+k)%n,m=(j+1)%n
+ if(s[j]<0!==s[m]<0){
+ let t=s[j]/(s[j]-s[m]),z=q[j].map((v,h)=>v+(q[m][h]-v)*t),end={t:((z[0]-x)*dx+(z[1]-y)*dy)/L}
+ if(s[j]<0){chain=end.chain=[z];end.into=true}else{chain.push(z);end.chain=chain}
+ ends.push(end)
+ }
+ if(s[m]>=0)chain.push(q[m])
+ }
+ }
+ ends.sort((a,b)=>a.t-b.t)
+ let left=new Set(ends.filter(e=>e.into).map(e=>e.chain))
+ for(let head of left){
+ let path=[],now=head
+ do{
+ left.delete(now);path.push(...now)
+ let e=ends[ends.findIndex(e=>!e.into&&e.chain===now)^1]
+ if(!e?.into)return r.halves[i]
+ now=e.chain
+ }while(now!==head&&left.has(now))
+ out.push(path)
+ }
+ return bridge(out)
+}
+// Fifty shape families: classics, holes, letters and numbers, twisters, pieces.
+const families=(()=>{
+ const curve=(n,fn)=>Array.from({length:n+1},(_,i)=>fn(i/n))
+ const arc=(x,y,a,b,from,to,n=60)=>curve(n,t=>[x+a*Math.cos(from+(to-from)*t),y+b*Math.sin(from+(to-from)*t)])
+ const disk=(x,y,a,b=a,n=Math.round(36+74*Math.min(1,a)))=>ring(n,t=>[x+a*Math.cos(t),y+b*Math.sin(t)])
+ // Rounds real corners only; points along a curve stay as they are.
+ const soft=(p,rad=.13,open=false)=>p.flatMap((q,i)=>{
+ if(open&&(!i||i===p.length-1))return [q]
+ let u=p[(i+p.length-1)%p.length],v=p[(i+1)%p.length],l=Math.hypot(u[0]-q[0],u[1]-q[1]),m=Math.hypot(v[0]-q[0],v[1]-q[1])
+ let turn=Math.abs(Math.atan2((q[0]-u[0])*(v[1]-q[1])-(q[1]-u[1])*(v[0]-q[0]),(q[0]-u[0])*(v[0]-q[0])+(q[1]-u[1])*(v[1]-q[1])))
+ if(turn<.25)return [q]
+ let a=q.map((z,k)=>z+(u[k]-z)*Math.min(rad,l*.48)/l),b=q.map((z,k)=>z+(v[k]-z)*Math.min(rad,m*.48)/m)
+ return curve(10,t=>q.map((z,k)=>(1-t)*(1-t)*a[k]+2*t*(1-t)*z+t*t*b[k]))
+ })
+ const box=(x,y,w,h,t=0,rad=.14)=>soft(rotated([[-w,-h],[w,-h],[w,h],[-w,h]],t).map(([u,v])=>[u+x,v+y]),rad)
+ const hole=p=>Object.assign([...p],{hole:1})
+ const turned=p=>(p.reduce((s,[x,y],i)=>{let [u,v]=p[(i+1)%p.length];return s+x*v-y*u},0)<0)===!p.hole?[...p].reverse():p
+ const join=(...list)=>bridge(list.map(turned))
+ // A thick line with round ends.
+ const band=(p,w)=>{
+ let left=[],right=[],n=p.length-1,wide=t=>typeof w==='number'?w:w(t),head=[]
+ p.forEach(([x,y],i)=>{
+ let u=p[i-1]||p[i],v=p[i+1]||p[i],a=Math.atan2(v[1]-u[1],v[0]-u[0]),k=wide(i/n)
+ left.push([x-Math.sin(a)*k,y+Math.cos(a)*k]);right.unshift([x+Math.sin(a)*k,y-Math.cos(a)*k])
+ if(!i||i===n)head.push(arc(x,y,k,k,a+(i?pi/2:-pi/2),a+(i?-pi/2:-pi*1.5),16).slice(1,-1))
+ })
+ return [...left,...head[1],...right,...head[0]]
+ }
+ const shift=(p,x,y,k=1)=>p.map(([u,v])=>[u*k+x,v*k+y])
+ const blob=(list,n=300)=>ring(n,t=>{let r=0,c=Math.cos(t),s=Math.sin(t);for(let [x,y,a] of list){let m=x*c+y*s,q=m*m-x*x-y*y+a*a;if(q>0)r=Math.max(r,m+Math.sqrt(q))}return [r*c,r*s]})
+ const heart=ring(180,t=>[Math.sin(t)**3,-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))/16])
+ const moon=soft([...arc(0,0,1,1,.85,2*pi-.85,110),...arc(.72,0,.755,.755,2*pi-1.69,1.69,80).slice(1,-1)],.07)
+ return [
+ [()=>heart,
+ ()=>ring(180,t=>[.8*Math.sin(t)*Math.sin(t/2)**1.7,-Math.cos(t)]),
+ ()=>soft(ring(10,(t,i)=>{let r=i%2?.5:1;return [r*Math.sin(t),-r*Math.cos(t)]}),.17),
+ ()=>moon,
+ ()=>soft([...arc(-.6,.18,.34,.34,pi/2,pi*1.42,30),...arc(-.22,-.18,.42,.42,pi*1.02,pi*1.72,34),...arc(.3,-.06,.36,.36,pi*1.34,pi*1.98,30),...arc(.7,.2,.32,.32,pi*1.52,pi*2.5,34)],.05),
+ ()=>soft([...arc(0,-.42,.42,.42,pi*.86,pi*2.14,50),...arc(.44,.22,.42,.42,-pi*.42,pi*.62,50),[.09,.5],[.2,1],[-.2,1],[-.09,.5],...arc(-.44,.22,.42,.42,pi*.38,pi*1.42,50)],.06),
+ ()=>ring(180,t=>{let r=.8+.24*Math.cos(2*t)-.34*Math.exp(-(((t-pi/2+pi)%(2*pi)-pi)**2)*2.4);return [r*Math.cos(t),r*Math.sin(t)]}),
+ ()=>soft([[-1,-.26],[.05,-.26],[.05,-.72],[1,0],[.05,.72],[.05,.26],[-1,.26]],.15),
+ ()=>soft([...arc(0,0,.95,.92,pi,2*pi,80),[.9,.16],[.34,.16],[.4,.92],[-.4,.92],[-.34,.16],[-.9,.16]],.16),
+ ()=>soft([[-1,-.58],[-.48,.02],[0,-.82],[.48,.02],[1,-.58],[.8,.68],[-.8,.68]],.14)],
+ [()=>join(disk(0,0,1),hole(disk(.3,-.12,.5))),
+ ()=>join(soft([[-1,.6],[1,.6],[1,-.05],[-.55,-.72],[-1,-.2]],.2),hole(disk(-.48,.06,.25)),hole(disk(.16,.18,.17)),hole(disk(.67,.27,.13)),hole(disk(-.04,-.28,.1))),
+ ()=>join(disk(0,0,1),...[[-.32,-.32,.17],[.32,-.32,.25],[-.32,.32,.17],[.32,.32,.17]].map(([x,y,r])=>hole(disk(x,y,r)))),
+ ()=>join(ring(320,t=>{let r=.85+.15*Math.tanh(3.4*Math.sin(9*t));return [r*Math.cos(t),r*Math.sin(t)]}),hole(disk(.13,.1,.37))),
+ ()=>join(box(0,0,.95,.95,0,.3),hole(box(.14,-.12,.48,.48,.5,.16))),
+ ()=>join(soft(ring(6,t=>[Math.cos(t),Math.sin(t)]),.2),hole(disk(-.15,.13,.46))),
+ ()=>{let h=.1,a=Math.asin(h/.45),b=Math.asin(h/.37);return join(soft([...arc(-.55,0,.45,.45,a,2*pi-a,80),...arc(.61,0,.37,.37,pi+b,3*pi-b,80)],.06),hole(disk(-.55,0,.29)),hole(disk(.61,0,.21)))},
+ ()=>join(ring(200,t=>{let r=.95+.08*Math.cos(2*t)-.4*Math.exp(-((t-1.1)**2)*8);return [r*Math.cos(t),.82*r*Math.sin(t)]}),hole(disk(-.52,.2,.16)),hole(disk(-.44,-.28,.14)),hole(disk(.02,-.46,.13)),hole(disk(.48,-.3,.15))),
+ ()=>join(soft([...arc(-.55,0,.45,.45,.35,2*pi-.35,90),[.97,-.154],[.97,.42],[.78,.42],[.78,.154],[.62,.154],[.62,.34],[.44,.34],[.44,.154]],.06),hole(disk(-.6,0,.21))),
+ ()=>join(soft([[0,-1],[1,.75],[-1,.75]],.3),hole(soft([[-.08,-.3],[.4,.46],[-.5,.42]],.14)))],
+ [()=>band([...arc(0,-.45,.5,.45,-.45,-pi*1.5,56),...arc(0,.45,.5,.45,-pi/2,2.69,56).slice(1)],.2),
+ ()=>join(soft([[-.24,-1],[.24,-1],[.9,1],[.44,1],[.29,.54],[-.29,.54],[-.44,1],[-.9,1]],.09),hole(soft([[0,-.48],[.17,.18],[-.17,.18]],.06))),
+ ()=>soft([[.6,-1],[.6,-.64],[-.22,-.64],[-.25,-.23],...arc(0,.36,.68,.64,-1.94,2.6,80),...arc(0,.36,.28,.26,2.6,-2.55,60),[-.64,.17],[-.57,-1]],.09),
+ ()=>soft([[-.75,-1],[-.33,-1],[-.33,-.22],[.3,-1],[.84,-1],[.08,-.1],[.88,1],[.34,1],[-.2,.24],[-.33,.4],[-.33,1],[-.75,1]],.09),
+ ()=>soft([...arc(0,-.4,.66,.6,-pi,.6,80),[-.06,.62],[.68,.62],[.68,1],[-.68,1],[-.68,.64],...arc(0,-.4,.26,.23,.6,-pi,50)],.09),
+ ()=>soft([...arc(0,0,.9,1,-.72,-2*pi,110),[.9,-.1],[.1,-.1],[.1,.26],[.46,.26],...arc(0,0,.5,.6,-2*pi+.5,-.72,80)],.08),
+ ()=>join(soft([[.1,-1],[.52,-1],[.52,.2],[.82,.2],[.82,.56],[.52,.56],[.52,1],[.1,1],[.1,.56],[-.84,.56],[-.84,.2]],.08),hole(soft([[.1,-.42],[.1,.2],[-.36,.2]],.05))),
+ ()=>soft([[-.7,-1],[.7,-1],[.7,-.62],[-.28,-.62],[-.28,-.2],[.45,-.2],[.45,.17],[-.28,.17],[-.28,.62],[.7,.62],[.7,1],[-.7,1]],.09),
+ ()=>join(soft([...arc(0,-.47,.49,.49,pi-.72,2*pi+.72,80),...arc(0,.41,.59,.59,-.95,pi+.95,90)],.05),hole(disk(0,-.47,.22)),hole(disk(0,.41,.29))),
+ ()=>soft([[-.78,-1],[.78,-1],[.78,-.64],[-.16,.62],[.78,.62],[.78,1],[-.78,1],[-.78,.64],[.16,-.62],[-.78,-.62]],.09)],
+ [()=>band(curve(180,t=>{let a=t*11,r=.1+.78*t;return [r*Math.cos(a),r*Math.sin(a)]}),.12),
+ ()=>band(curve(160,t=>[-1+2*t,.36*Math.sin(t*2.5*pi)]),t=>.17-.09*t),
+ ()=>soft([[.12,-1],[-.58,.14],[-.04,.14],[-.32,1],[.64,-.22],[.1,-.22],[.55,-1]],.08),
+ ()=>band([[.32,-1],[.32,-.5],[.32,0],...arc(-.12,.42,.44,.46,0,3.5,60)],t=>.2-.06*t),
+ ()=>band(arc(0,0,.74,.8,pi*.62,pi*2.38,100),t=>.14+.14*t),
+ ()=>soft([[-1,1],[-1,.5],[-.5,.5],[-.5,0],[0,0],[0,-.5],[.5,-.5],[.5,-1],[1,-1],[1,1]],.11),
+ ()=>soft([...arc(-.55,0,.46,.46,.42,2*pi-.42,90),...curve(60,t=>[-.13+1.2*t,.24*Math.sin(t*2*pi)-(.188-.15*t)]).slice(1),...curve(60,t=>[1.07-1.2*t,.24*Math.sin((1-t)*2*pi)+(.038+.15*t)]).slice(0,-1)],.03),
+ ()=>{let top=[[-1,.25],[-.62,-.55],[-.2,.2],[.22,-.6],[.62,.15],[1,-.45]];return soft([...top,...shift(top,0,.46).reverse()],.09)},
+ ()=>band(curve(90,t=>{let x=-1+2*t;return [x,.95*Math.sqrt(x*x+.06)-.4]}),t=>.17+.13*Math.sin(pi*t)),
+ ()=>band(soft([[-.85,.85],[-.85,-.85],[.85,-.85],[.85,.75],[-.35,.75],[-.35,-.32],[.33,-.32],[.33,.22]],.24,true),.17)],
+ [()=>join(disk(-.38,.14,.62),disk(.66,-.46,.35)),
+ ()=>join(soft([[-.32,-1],[.32,-1],[.17,.34],[-.17,.34]],.12),disk(0,.76,.25)),
+ ()=>join(disk(-.52,.35,.46),disk(.5,.5,.33),disk(.18,-.56,.41)),
+ ()=>{let crack=[[0,-.31],[-.17,-.02],[.15,.26],[-.1,.54],[.02,.8]],R=heart.filter(q=>q[0]>.001),L=heart.filter(q=>q[0]<-.001);return join(soft([...R,...crack.slice().reverse()],.05),shift(soft([...L,...crack],.05),-.24,.08))},
+ ()=>join(disk(-.1,0,.5),band(arc(-.1,0,.88,.88,-2.2,1.5,110),.1),disk(-.74,.72,.22)),
+ ()=>join(box(-.7,.12,.21,.72,-.12),box(-.03,.02,.21,.86,.1),box(.7,.3,.21,.56,.38)),
+ ()=>join(shift(moon,-.46,-.14,.74),shift(rotated(moon,pi),.62,.32,.52)),
+ ()=>join(box(-.45,-.4,.5,.5,0,.18),box(.56,-.55,.34,.34,0,.13),box(.52,.5,.4,.4,0,.15),box(-.42,.58,.28,.28,0,.11)),
+ ()=>join(ring(120,t=>[.54*Math.cos(t)*(1+.12*Math.sin(t)),.42+.42*Math.sin(t)-.1*Math.cos(2*t)]),disk(-.76,-.1,.19,.26),disk(-.28,-.57,.21,.3),disk(.28,-.57,.21,.3),disk(.76,-.1,.19,.26)),
+ ()=>join(disk(0,0,1),hole(disk(.1,.06,.68)),disk(.2,.12,.36))]]
+})()
+// i picks the family (neighbours never share a group), v how far it strays from the plain form.
+function form(i,v,r){
+ let group=i%5,p=normalize(families[group][Math.floor(i/5)%10]())
+ let slant=(r()-.5)*.24*v,tall=1-.08*v*r(),turn=group===2?(r()-.5)*.4*v:v&&(.3+r()*2.6)*(r()<.5?-1:1)
+ return normalize(rotated(p.map(([x,y])=>[x+slant*y,y*tall]),turn))
+}
+function levelForm(n){
+ let j=n-1-Math.floor(n/5),r=random(77317*n+401);r()
+ // Whole shapes first; holes, pieces and numbers join after level 25. Then all fifty pass before one returns.
+ if(j<20)return form([0,3,2][j%3]+5*Math.floor(j/3),0,r)
+ return form(j%5+5*((Math.floor(j/5)+3)%10),Math.min(3,Math.floor((j+10)/50)),r)
+}
+// Duels, Legacy and daily shapes. Consecutive seeds give different families.
+function fresh(n){
+ if(mode===6&&!live?.forms)return shape(n) // the rival still has the older game
+ return form(...seedForm(n))
+}
+function seedForm(n){let r=random(83137*n+7951);r();return [n*7%50,1+Math.floor(r()*3),r]}
+const dayShape=n=>n<101812?shape(n):fresh(n) // days before 25 December 2026 keep their old shape
 function rndWorld(w){return Math.cos(w*17)*.5+.5}
 function rotated(p,t){let u=Math.cos(t),v=Math.sin(t);return p.map(([x,y])=>[x*u-y*v,x*v+y*u])}
 function decorate(){
@@ -823,7 +969,7 @@ function info(){
  if(mode===5)return returnPractice()
  if(mode===3)return showDay()
 }
-function replayLegacy(){round=1;scores=[];modal.close();reset(shape(seed))}
+function replayLegacy(){round=1;scores=[];modal.close();reset(fresh(seed))}
 function heading(){
  if(solo){
  $('#level').textContent=(solo.event?eventNames[weeklyKind()]:markets[solo.j])+' · '+(solo.n+1)+'/'+(solo.event?3:60)
@@ -847,10 +993,8 @@ function resize(){
 function oval(x,y,w,h,color){ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,pi*2);ctx.fill()}
 function stroke(color,width){ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke()}
 function paintPath(p){
- let hollow=p[128]?.[0]===p[0][0]&&p[128][1]===p[0][1] // ring: outer loop closes at 128, the hole follows
  ctx.beginPath()
- p.forEach(([x,y],i)=>{if(i===129&&hollow){ctx.closePath();ctx.moveTo(x*S,y*S)}else ctx[i?'lineTo':'moveTo'](x*S,y*S)})
- ctx.closePath()
+ for(let q of loops(p)){q.forEach(([x,y],i)=>ctx[i?'lineTo':'moveTo'](x*S,y*S));ctx.closePath()}
 }
 function paint(p,colors){
  colors=paints[bank.equip[3]]||colors
@@ -959,13 +1103,11 @@ function drawSplit(ms,open){
  }
  let show=calm?1:ease((ms-open-90)/420)
  r.values.forEach((v,i)=>{
- let [u,w,room]=spots[i],thin=room<.13,d=(i?-1:1)*S*(.104*k*reach(v/1e4)+(thin?room+.1:0)),text=pct(Math.round(show*v))
+ let [u,w,room]=spots[i],thin=room<.07,d=(i?-1:1)*S*(.104*k*reach(v/1e4)+(thin?room+.1:0)),text=pct(Math.round(show*v))
  let textX=x*d+u*S,textY=y*d+w*S
- if(mode===1){
  let pad=Math.min(48,S*.21)
  textX=Math.max(-W/2+pad,Math.min(W/2-pad,textX))
  textY=Math.max(-H/2+16,Math.min(H/2-16,textY))
- }
  ctx.save();ctx.globalAlpha=Math.min(1,show*3);ctx.translate(textX,textY);ctx.scale(.8+.2*show,.8+.2*show)
  ctx.font='bold '+Math.min(23,S*.082)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=ink;ctx.lineWidth=4;ctx.strokeStyle='#fffdf6';ctx.strokeText(text,0,0);ctx.fillText(text,0,0);ctx.restore()
  })
@@ -1044,7 +1186,7 @@ function finish(r){
  if(solo)return soloResult(r)
  if(mode===2&&!player){if(weighing)swish();bank.cuts++;save();firstCut=r;player=1;draw();popup(L('Sıra 2. oyuncuda','Player 2’s turn'),'<p>'+L('Telefonu diğer oyuncuya ver.','Hand the phone to the other player.')+'<br>'+L('İlk kesim gizlendi.','The first cut is hidden.')+'</p>'+btn(L('Hazırım','I’m ready'),'modal.close();reset(poly)','primary'),true);return}
  if(weighing)return scaleFinish(r)
- result=r;stamp=performance.now();let s=5000-Math.abs(r.score-rule.goal),grade=mode?rank(s):rankAt(s,data.lv)
+ r.halves=[0,1].map(i=>side(poly,r,i));result=r;stamp=performance.now();let s=5000-Math.abs(r.score-rule.goal),grade=mode?rank(s):rankAt(s,data.lv)
  let title,actions
  if(!mode){
  if(s>=4990&&s<5000)closeCall(5000-s)
@@ -1069,7 +1211,7 @@ function finish(r){
  roundStats(firstCut.score,s,end)
  if(end){reactTools();showWin(mode===6?(points[0]===3?L('Sen','You'):rivalName()):L('Oyuncu ','Player ')+(w+1));if(mode===6)endOnline(points[0]>points[1]);else recordMatch(null,'Yerel',points.join(' – '))}
  if(mode===6&&!end){let q=live,n=round;setTimeout(()=>{if(live!==q||mode!==6||round!==n||!result)return;if($('#compare'))modal.close();nextOnline()},5000)}
- actions=btn(L('Çizgiler','Lines'),'inspectCuts()')+(mode===2||end&&!live?.code?btn(L('Dene','Try'),'practice()'):'')+(mode===6&&end?live?.code?btn(L('Rövanş','Rematch'),'requestReplay()'):btn(L('Yeni rakip','New rival'),'joinLive()'):'')+(mode===6?btn(end?L('Menü','Menu'):L('Devam','Continue'),end?'leaveRoom();start();arena()':'nextOnline()','primary'):end?btn(L('Rövanş','Rematch'),'start(2)','primary'):btn(L('Devam','Continue'),'advance()','primary'))
+ actions=btn(L('Çizgiler','Lines'),'inspectCuts()')+(mode===2||end&&!live?.code?btn(L('Dene','Try'),'practice()'):'')+(mode===6&&end?btn(L('Menü','Menu'),'leaveRoom();start();arena()'):'')+(mode===6?!end?btn(L('Devam','Continue'),'nextOnline()','primary'):live?.code?btn(L('Rövanş','Rematch'),'requestReplay()','primary'):btn(L('Yeni rakip','New rival'),'joinLive()','primary'):end?btn(L('Rövanş','Rematch'),'start(2)','primary'):btn(L('Devam','Continue'),'advance()','primary'))
  }
  if(isDuel()&&points.includes(3))actions+=btn(L('Özet','Stats'),'matchSummary()')
  earn(s,grade);save();land('<div id="tip">'+title+'</div>'+(lastGain?'<div class="gain">'+lastGain+'</div>':'')+'<div class="row">'+actions+'</div>')
@@ -1078,7 +1220,7 @@ function finish(r){
 function advance(){
  round++
  if(mode===1){let keep=result.values[0]>=5000?0:1;let fit=legacyFit(result.halves[keep]);reset(fit.p,keep)}
- else{player=0;firstCut=null;reset(shape(seed+round))}
+ else{player=0;firstCut=null;reset(fresh(seed+round))}
 }
 function coord(e){let b=c.getBoundingClientRect();return [(e.clientX-b.left-W/2)/S-rule.shift[0],(e.clientY-b.top-H/2)/S-rule.shift[1]]}
 c.onpointerdown=e=>{if(result&&flawless()&&!calm&&performance.now()-stamp<1800){$('.fullPerfect')?.remove();stamp-=2000;quiet=0;$("#feedback").style.setProperty("--d","0ms");$("main").classList.remove("hush");draw();return}if(waiting||result||drag||!e.isPrimary||e.button!==0)return;if(rule.memory&&performance.now()-shownAt<2300)return
@@ -1604,7 +1746,7 @@ function dress(p,main=false){
  let radius=Math.min(.32,r*.79)*S
  if(main&&!calm)y+=.045*r*Math.sin(performance.now()/620)
  if(main&&!mode&&data.lv===1){y=-.144+(calm?0:.008*Math.sin(performance.now()/620));radius=Math.min(radius,.284*S)}
- if(radius<18&&main){x=-.51;y=-.5;radius=.095*S;small=true}
+ if(radius<12&&main){x=-.51;y=-.5;radius=.095*S;small=true}
  companion(id,x*S,y*S,radius,small,main)
 }
 const neon=['#ffb83d','#7652ff','#ff799e','#15bfa9','#8d54ff','#ff5284','#ffa650','#2397ed','#a851f2','#ff8a50','#fc86ea','#56eaff','#ff792d','#b6faff','#ff85df','#ab79ff','#ffcb36']
@@ -1877,7 +2019,7 @@ let rival=null
 bank.history??=[];bank.cups??=0;bank.streak??=0;bank.bestStreak??=0;bank.board??={}
 function dayGame(){
  if(bank.today?.id===dayID())return showDay()
- start(3);seed=dayID()+81000;reset(shape(seed))
+ start(3);seed=dayID()+81000;reset(dayShape(seed))
 }
 function showDay(){
  if(bank.today?.id!==dayID())return sheet(L('Günün şekli','Shape of the day'),'<p>'+L('Her gün tek kesim. Türkiye saatiyle gece yarısında yenilenir.','One cut a day. Resets at midnight, Türkiye time.')+'</p>')
@@ -1889,8 +2031,8 @@ function readLine(p,l){
  return cut(p,l.slice(0,2),l.slice(2))
 }
 function shareInfo(today){
- if(today){let d=bank.today;return [0,d.id+81000,0,...d.line,bank.equip[0]]}
- return [mode===0?1:rival?.campaign?1:0,mode===0?data.lv:seed,angle,...bestLine(result),bank.equip[0]]
+ if(today){let d=bank.today;return [d.id+81000<101812?0:2,d.id+81000,0,...d.line,bank.equip[0]]}
+ return [mode===0?3:rival?rival.kind:2,mode===0?data.lv:seed,angle,...bestLine(result),bank.equip[0]]
 }
 function shareIt(today=false){
  let payload=shareInfo(today),link=home+'#kes='+payload.join(',')
@@ -1898,7 +2040,7 @@ function shareIt(today=false){
  sheet(L('Beni geçebilir misin?','Can you beat me?'),'<canvas id="poster" width="680" height="600" style="width:min(100%,310px);height:auto;border-radius:18px"></canvas><div class="row">'+btn(L('Bağlantıyı kopyala','Copy link'),'copyChallenge()')+btn(L('Paylaş','Share'),'sendCard()','primary')+'</div><small id="shareStatus">'+L('Bağlantıyı açan kişi aynı şekli dener.','Whoever opens the link gets the same shape.')+'</small>')
  let el=$('#poster'),g=el.getContext('2d')
  g.fillStyle='#fff0ca';g.fillRect(0,0,680,600);g.textAlign='center';g.fillStyle=ink;g.font='italic 900 64px system-ui';g.fillText('halfino',340,77)
- let p=today?shape(payload[1]):poly
+ let p=today?dayShape(payload[1]):poly
  withCanvas(g,260,340,250,bank.equip,()=>{paint(p,skin(palette[0]));dress(p)})
  g.fillStyle=ink;g.font='bold 48px system-ui';g.fillText(pct(score)+' / '+pct(10000-score),340,475)
  g.font='bold 32px system-ui';g.fillText(L('Beni geçebilir misin?','Can you beat me?'),340,545)
@@ -1921,12 +2063,12 @@ function accept(){
  return
  }
  if(!location.hash.startsWith('#kes='))return
- let vals=location.hash.slice(5,300).split(',').map(Number),[campaign,n,t,...l]=vals,id=l.pop()
- if(vals.length!==8||![0,1].includes(campaign)||!Number.isInteger(n)||n<1||n>10000000||!Number.isFinite(t)||!hero[id]||!Number.isInteger(id))return
- let st=campaign?stage(n):null,p=st?rotated(st.p,t):shape(n),r=readLine(p,l)
+ let vals=location.hash.slice(5,300).split(',').map(Number),[kind,n,t,...l]=vals,id=l.pop(),campaign=kind%2
+ if(vals.length!==8||![0,1,2,3].includes(kind)||!Number.isInteger(n)||n<1||n>10000000||!Number.isFinite(t)||!hero[id]||!Number.isInteger(id))return
+ let st=campaign?stage(n,kind<2):null,p=st?rotated(st.p,t):kind<2?shape(n):form(...seedForm(n)),r=readLine(p,l)
  if(!r)return
  if(mode===6)leaveRoom()
- rival={campaign,id,r};start(4);seed=n;reset(p);angle=t
+ rival={kind,campaign,id,r};start(4);seed=n;reset(p);angle=t
  if(st){rule.goal=st.goal;rule.pin=st.pin;rule.k=st.k;rule.shift=st.shift}
  heading();tip(L('Beni geçebilir misin?','Can you beat me?'),hero[id]+' · '+(rule.goal===3000?per(30)+' / '+per(70):per(50)+' / '+per(50))+(rule.pin?L(' · Sabit nokta',' · Fixed point'):''))
  pending=true;brief()
@@ -2114,7 +2256,7 @@ function returnPractice(){
 }
 function outcome(r){
  if(mode===3&&r.score>=4990&&r.score<5000)setTimeout(()=>{if(result===r)closeCall(5000-r.score)},0)
- result=r;stamp=performance.now();drag=null;bank.cuts++
+ r.halves=[0,1].map(i=>side(poly,r,i));result=r;stamp=performance.now();drag=null;bank.cuts++
  let msg=L('Tekrar dene','Try again'),buttons=btn(L('Tekrar','Retry'),'reset(poly)')+btn(L('Geri','Back'),'returnPractice()')
  if(mode===3){
  if(seed!==dayID()+81000||bank.today?.id===dayID()){start();return showDay()}
@@ -2155,9 +2297,10 @@ async function report(q,won){
  if(q.code||q.bot||!q.room||q.told)return
  q.told=true;bank.secret??=uid()+uid();save()
  let [p_a,p_b,p_n]=myNick()
+ let send=async p_hero=>(await cloud()).rpc('halfy_report',{p_secret:bank.secret,p_match:q.room,p_won:won,p_a,p_b,p_n,p_hero})
  for(let wait of [0,3000,15000]){
  await new Promise(ok=>setTimeout(ok,wait))
- try{let {error}=await (await cloud()).rpc('halfy_report',{p_secret:bank.secret,p_match:q.room,p_won:won,p_a,p_b,p_n,p_hero:bank.equip[0]<10?bank.equip[0]:0});if(!error)return}catch{}
+ try{let h=bank.equip[0],{data:ok,error}=await send(h);if(!error&&ok===false&&h>9)({error}=await send(0));if(!error)return}catch{}
  }
 }
 async function ranking(){
@@ -2177,8 +2320,8 @@ function startBot(){
  leaveRoom('bot')
  let now=Date.now()
  closing=closing.then(hangUp)
- let q=live={bot:true,code:null,id:uid(),peer:'bot',started:true,ready:true,last:now,created:now,mine:null,other:null,turn:1,seen:0,base:[0,0],done:false}
- start(6);seed=600+Math.floor(Math.random()*900000);reset(shape(seed+1));versus()
+ let q=live={bot:true,forms:true,code:null,id:uid(),peer:'bot',started:true,ready:true,last:now,created:now,mine:null,other:null,turn:1,seen:0,base:[0,0],done:false}
+ start(6);seed=600+Math.floor(Math.random()*900000);reset(fresh(seed+1));versus()
  q.timer=setInterval(()=>askRival(q),300);connectLive(q)
 }
 // A computer match only listens to the lobby. It says nothing there, so nobody can be promised to it.
@@ -2298,8 +2441,8 @@ async function connectLive(q,fresh=false){
 function remember(q){
  try{
  if(q.done||q.bot||!q.code&&!q.started)return sessionStorage.removeItem('halfyRoom')
- let {code,id,peer,started,friend,created,turn,mine,seen,ack,base,room,who,classicProducts}=q
- sessionStorage.halfyRoom=JSON.stringify({code,id,peer,started,friend,board:q.board,classicProducts,created,turn,mine,seen,ack,base,room,who,series:series.slice(0,turn-1),seed,other:q.other&&bestLine(q.other),at:Date.now()})
+ let {code,id,peer,started,friend,created,turn,mine,seen,ack,base,room,who,classicProducts,forms}=q
+ sessionStorage.halfyRoom=JSON.stringify({code,id,peer,started,friend,board:q.board,classicProducts,forms,created,turn,mine,seen,ack,base,room,who,series:series.slice(0,turn-1),seed,other:q.other&&bestLine(q.other),at:Date.now()})
  }catch{}
 }
 function resumeLive(){
@@ -2308,7 +2451,7 @@ function resumeLive(){
  if(!s||!allowLive||live||mode||Date.now()-(s.started?s.at+60000:s.created+600000)>0)return
  let q=live={...s,other:null,done:false,classicProducts:s.classicProducts??!!s.code?.startsWith('t')}
  if(q.started){
- start(6);series=s.series||[];seed=s.seed;round=q.turn;points=[...q.base];reset(shape(seed+round))
+ start(6);series=s.series||[];seed=s.seed;round=q.turn;points=[...q.base];reset(fresh(seed+round))
  q.other=s.other&&readLine(poly,s.other)
  if(q.mine){waiting=true;tip(L('Kesimin hazır','Your cut is in'),L('Rakip bekleniyor','Waiting for your rival'))}
  }
@@ -2328,7 +2471,7 @@ function sendLive(exit=false){
  if(q?.bot)return botTurn(q)
  if(q&&!exit)remember(q)
  if(!q)return
- for(let ch of [q.ready&&q.channel,q.pool])if(ch)ch.send({type:'broadcast',event:'play',payload:{items:36,who:{nick:myNick(),hero:bank.equip[0]},id:q.id,to:q.peer,turn:q.turn,line:q.mine,ack:q.seen,exit,on:q.started&&!q.done,friend:q.code?bank.friendID:null,board:q.code?J.board:null}}).catch(()=>{})
+ for(let ch of [q.ready&&q.channel,q.pool])if(ch)ch.send({type:'broadcast',event:'play',payload:{items:36,forms:1,who:{nick:myNick(),hero:bank.equip[0]},id:q.id,to:q.peer,turn:q.turn,line:q.mine,ack:q.seen,exit,on:q.started&&!q.done,friend:q.code?bank.friendID:null,board:q.code?J.board:null}}).catch(()=>{})
 }
 function botTurn(q){
  if(!q.mine||q.other||q.thinking)return
@@ -2362,9 +2505,9 @@ function receiveLive(q,m,from){
  if(q.pool&&from===q.channel&&!q.moved){q.moved=true;setTimeout(()=>{if(live===q&&q.pool){shut(q.pool);q.pool=null}},4000)}
  if(!q.started){
  if(q.code&&typeof m.board==='string'&&/^[a-f0-9]{64}$/.test(m.board))q.board=m.board
- q.classicProducts=!!q.code?.startsWith('t')&&m.items!==36;q.started=true;q.began=Date.now();q.who=goodNick(m.who?.nick)?{nick:m.who.nick,hero:Number.isInteger(m.who.hero)&&hero[m.who.hero]?m.who.hero:0}:null;q.friend=typeof m.friend==='string'&&/^[a-f0-9]{6}$/.test(m.friend)?m.friend:null
+ q.classicProducts=!!q.code?.startsWith('t')&&m.items!==36;q.forms=m.forms===1;q.started=true;q.began=Date.now();q.who=goodNick(m.who?.nick)?{nick:m.who.nick,hero:Number.isInteger(m.who.hero)&&hero[m.who.hero]?m.who.hero:0}:null;q.friend=typeof m.friend==='string'&&/^[a-f0-9]{6}$/.test(m.friend)?m.friend:null
  start(6);series=[];q.base=[0,0];seed=parseInt([q.id,q.peer].sort()[0].slice(0,7),16)%900000+600
- reset(shape(seed+1));moveRoom(q);sendLive();versus()
+ reset(fresh(seed+1));moveRoom(q);sendLive();versus()
  }
  q.ack=m.ack
  if(m.turn===round&&m.line&&!q.other){
@@ -2387,7 +2530,7 @@ function nextOnline(){
  else{live.advance=true;tip(L('Sonuç iletiliyor','Sending the result'),L('Biraz bekle','One moment'))}
 }
 function stepLive(){
- live.advance=false;live.mine=live.other=firstCut=null;live.turn=++round;live.base=[...points];waiting=false;reset(shape(seed+round));sendLive()
+ live.advance=false;live.mine=live.other=firstCut=null;live.turn=++round;live.base=[...points];waiting=false;reset(fresh(seed+round));sendLive()
 }
 function endOnline(won){
  let q=live
@@ -2871,7 +3014,7 @@ function cupPlay(){
  let cp=J.cup
  if(!cp||cp.queue.length<2)return
  if(mode===6)return
- start(2);modal.close();pending=false;cupTurn={};reactTools();seed=cp.seed;reset(shape(seed));cupLabel(0)
+ start(2);modal.close();pending=false;cupTurn={};reactTools();seed=cp.seed;reset(fresh(seed));cupLabel(0)
 }
 function cupLabel(i){$('#level').textContent=L('Turnuva','Tournament');$('#stars').textContent=playerName(J.cup.queue[i]);$('#banner').textContent='50 / 50';tip(L('Sıra sende','Your turn'),playerName(J.cup.queue[i]))}
 function cupCut(r){
