@@ -1,4 +1,6 @@
 
+// Deneme açılışları yönetici panelindeki sayılara karışmasın
+{const f=window.fetch;window.fetch=(u,o)=>/halfy_stat$/.test(u)?Promise.resolve(new Response()):f(u,o)}
 // Yalnızca simülatör denemesi: hataları ve telefonun verdiği olanakları yazar
 addEventListener('error',e=>console.log('YOKLAMA hata '+e.message))
 addEventListener('unhandledrejection',e=>console.log('YOKLAMA hata '+(e.reason?.message??e.reason)))
