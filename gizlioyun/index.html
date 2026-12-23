@@ -2323,6 +2323,7 @@ async function readyName(){
 function askFlag(name){
  popup(L('Adı bildir','Report name'),'<p><b>'+name+'</b></p><p>'+L('Bu ad argo, hakaret ya da kişisel bilgi içeriyorsa bildir. Sen onu bir daha görmezsin, biz de inceleriz.','Report this name if it is offensive or contains personal information. You will not see it again, and we will review it.')+'</p><div class="row">'+btn(L('Vazgeç','Cancel'),'modal.close()')+btn(L('Bildir','Report'),"flagName('"+name+"')",'primary')+'</div>',true)
 }
+const flagButton=name=>goodName(name)?' '+btn('⚑',"askFlag('"+name+"')",'flag').replace('<button','<button aria-label="'+L('Adı bildir','Report name')+'"'):''
 async function flagName(name){
  bank.hid=[...(bank.hid||[]).filter(v=>v!==name),name].slice(-200)
  if(bank.lastRival===name)delete bank.lastRival
@@ -2374,7 +2375,7 @@ async function ranking(){
  if(!res?.data||res.error)return slot.innerHTML=L('Sıralama şu an açılamadı. Biraz sonra tekrar dene.','The ranking could not be loaded. Try again in a moment.')
  let {top,me}=res.data,num=v=>Math.max(0,Math.floor(Number(v)||0)),games=me?num(me.wins)+num(me.losses):0
  slot.outerHTML='<div class="routeTop"><b>'+L('Dünya sıran','World rank')+' · '+(me?.rank?'#'+num(me.rank):'—')+'</b><small>'+league()+' · '+bank.cups+' 🏆</small></div><div class="facts">'+[[L('Sıran','Rank'),me?.rank?L(num(me.rank)+'.','#'+num(me.rank)):'—'],[L('Galibiyet','Wins'),me?num(me.wins):0],[L('Kazanma','Win rate'),per(games?Math.round(100*num(me.wins)/games):0)],[L('En uzun seri','Best streak'),me?num(me.best):0]].map(([k,v])=>'<div><b>'+v+'</b><small>'+k+'</small></div>').join('')+'</div>'
- +(top.length?'<ol class="ranks">'+top.filter(x=>goodNick([x.a,x.b,x.n])).map((x,i)=>'<li'+(x.me===true?' class="me"':'')+'><i>'+(['🥇','🥈','🥉'][i]||i+1)+'</i>'+avatarArt(hero[x.hero]?x.hero:0)+'<span>'+called(x.name,[x.a,x.b,x.n])+(x.me===true?L(' (sen)',' (you)'):goodName(x.name)?' '+btn('⚑',"askFlag('"+x.name+"')",'flag').replace('<button','<button aria-label="'+L('Adı bildir','Report name')+'"'):'')+'</span><b>'+num(x.wins)+'</b></li>').join('')+'</ol>':'<p>'+L('Henüz kimse kazanmadı. İlk sen ol!','Nobody has won yet. Be the first!')+'</p>')
+ +(top.length?'<ol class="ranks">'+top.filter(x=>goodNick([x.a,x.b,x.n])).map((x,i)=>'<li'+(x.me===true?' class="me"':'')+'><i>'+(['🥇','🥈','🥉'][i]||i+1)+'</i>'+avatarArt(hero[x.hero]?x.hero:0)+'<span>'+called(x.name,[x.a,x.b,x.n])+(x.me===true?L(' (sen)',' (you)'):flagButton(x.name))+'</span><b>'+num(x.wins)+'</b></li>').join('')+'</ol>':'<p>'+L('Henüz kimse kazanmadı. İlk sen ol!','Nobody has won yet. Be the first!')+'</p>')
  +'<small>'+L('En çok çevrimiçi maç kazananlar. Aynı iki kişi arasında günde en çok 5 maç sayılır; arkadaş odaları ve Halfino’ya karşı maçlar sayılmaz.','Most online matches won. At most 5 matches a day count between the same two people; friend rooms and matches against Halfino do not count.')+'</small>'
 }
 // Nobody around: Halfino plays, and the screen says it is the computer.
@@ -3042,7 +3043,7 @@ function friendStats(id){
 function ranksView(kind){
  let w=calendar(),value=kind?w.legacy:J.days[dayID()]?.daily
  let subtitle=kind?L('Haftanın Miras rekoru','Weekly Legacy record'):L('Günün şekli','Daily shape')
- sheet(subtitle,'<p>'+L('Katıldığında diğer oyuncular takma adını ve puanını görebilir.','When you join, other players can see your nickname and score.')+'</p><p>'+nickText(myNick())+' · '+(value==null?'—':kind?value+'/500':pct(value))+'</p>'+(value==null||kind&&!value?L('Önce oyna','Play first'):btn(L('Puanı gönder ve karşılaştır','Submit and compare'),'joinRanks('+kind+')','primary'))+'<div id="boardList"></div>')
+ sheet(subtitle,'<p>'+L('Katıldığında diğer oyuncular adını ve puanını görebilir.','When you join, other players can see your name and score.')+'</p><p>'+myName()+' · '+(value==null?'—':kind?value+'/500':pct(value))+'</p>'+(value==null||kind&&!value?L('Önce oyna','Play first'):btn(L('Puanı gönder ve karşılaştır','Submit and compare'),'joinRanks('+kind+')','primary'))+'<div id="boardList"></div>')
 }
 async function joinRanks(kind){
  let el=$('#boardList'),id=kind?weekKey():dayID(),value=kind?calendar().legacy:J.days[id]?.daily
@@ -3051,11 +3052,11 @@ async function joinRanks(kind){
  try{
  J.token??=crypto.randomUUID();save()
  let friends=Object.values(J.friends).map(d=>d.board).filter(Boolean).slice(-100)
- let {data:res,error}=await (await cloud()).rpc('halfino_scores_v1',{p_token:J.token,p_kind:kind,p_period:id,p_score:value,p_nick:myNick(),p_friends:friends})
+ let {data:res,error}=await (await cloud()).rpc('halfino_scores_v2',{p_token:J.token,p_secret:bank.name?secret():null,p_kind:kind,p_period:id,p_score:value,p_nick:myNick(),p_friends:friends})
  if(error||!res)throw Error()
  J.board=res.id;save()
  if(!el.isConnected)return
- let list=rows=>'<ol class="ranks">'+rows.filter(x=>goodNick([x.a,x.b,x.n])).map(x=>'<li class="'+(x.mine?'me':'')+'"><i>'+(+x.local_pos||+x.pos)+'</i><span>'+called(x.name,[x.a,x.b,x.n])+'</span><b>'+(kind?+x.score:pct(+x.score))+'</b></li>').join('')+'</ol>'
+ let list=rows=>'<ol class="ranks">'+rows.filter(x=>goodNick([x.a,x.b,x.n])).map(x=>'<li class="'+(x.mine?'me':'')+'"><i>'+(+x.local_pos||+x.pos)+'</i><span>'+called(x.name,[x.a,x.b,x.n])+(x.mine?'':flagButton(x.name))+'</span><b>'+(kind?+x.score:pct(+x.score))+'</b></li>').join('')+'</ol>'
  let total=+res.total,pos=+res.rank
  el.innerHTML='<div class="stat">'+L('Dünya','World')+'<b>'+pos+' / '+total+(total>=10?' · '+L('İlk ','Top ')+per(Math.ceil(100*pos/total)):'')+'</b></div><h3>'+L('Arkadaşlar','Friends')+'</h3>'+list(res.friends)+(res.friends.length===1?'<small>'+L('Sıralamaya katıldıktan sonra kodla maç yapın. İkiniz de bu dönemin skorunu gönderin.','Play a room match after joining. Both players need to submit this period.')+'</small>':'')+'<h3>'+L('Dünya sıralaması','World ranking')+'</h3>'+list(res.top)
  }catch{el.textContent=L('Sıralama yüklenemedi. Yeniden dene.','Could not load scores. Try again.')}
