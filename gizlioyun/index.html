@@ -291,11 +291,134 @@ const rank=s=>s===5000?4:s>=4900?3:s>=4800?2:s>=4500?1:0
 const pct=s=>per((s/100).toFixed(2))
 let mode=0,poly,round,player,points,firstCut,seed,scores=[],result,drag,W,H,S,animation,stamp
 const names=L(['Macera','Miras','Düello','Günlük'],['Adventure','Legacy','Duel','Daily']);paths.day='M4 5h16v16H4zM8 3v5m8-5v5M4 11h16m-12 5h8'
-function start(m=0){
+let weighing=false,food
+const scaleName=L('Hassas Tartı','Precision Scale')
+const scaleRule=L('Aydınlık parçayı tartarız. Hedef yarıdan azsa küçük, fazlaysa büyük parça seçilir. Hedefe en yakın olan turu alır. 3 tur kazanan maçı alır.','The bright piece is weighed. Smaller for targets below half, larger for targets above half. Closest wins the round. First to three wins.')
+function scalesMenu(){
+ sheet(scaleName,'<div class="brief">'+how('<rect x="-75" y="12" width="150" height="58" rx="18" fill="#98efcb" stroke="#25223b" stroke-width="4"/><rect x="-50" y="23" width="100" height="35" rx="9" fill="#25223b"/><text text-anchor="middle" y="48" fill="white" font-weight="900" font-size="22">100 g</text><path d="M-59 10H59" stroke="#25223b" stroke-width="9" stroke-linecap="round"/><path d="M-43 4L-26 -62Q12 -60 41 -29Z" fill="#ff8794" stroke="#25223b" stroke-width="4"/><circle cx="-13" cy="-33" r="11" fill="#fff6db"/>')+'<p>'+scaleRule+'</p></div><div class="stack">'+btn(L('Aynı telefonda','On one phone'),'start(2,true)','primary')+(allowLive?btn(L('Kodla oyna','Online with a friend'),'friendRoom(true)'):'')+btn(L('‹ Düello','‹ Duel'),'arena()')+'</div>')
+}
+function weighShape(){
+ let j=(round-1)%10,rng=random(seed+Math.floor((round-1)/10)*91),ids=[0,1,2,3,4,5,6,7,8,9]
+ for(let k=9;k>0;k--){let u=Math.floor(rng()*(k+1));[ids[k],ids[u]]=[ids[u],ids[k]]}
+ let i=ids[j],mass=[700,500,240,320,360,950,750,450,400,280][i],target=[100,200,85,205,140,610,285,300,125,180][i]
+ if(round>10||i>1&&rng()<.6)target=Math.round(mass*(j%2?.56+.25*rng():.16+.28*rng())/5)*5
+ let name=L(['Çilekli pasta','Karpuz','Elma','Armut','Avokado','Ananas','Peynir','Biftek','Ekmek','Patates'],['Berry cake','Watermelon','Apple','Pear','Avocado','Pineapple','Cheese','Steak','Bread','Potato'])[i]
+ food={i,mass,target,name,small:target*2<mass}
+ if(i===6)return [[-.49,.30],[-.25,-.39],[.49,-.16],[.45,.30]]
+ return ring(120,t=>{
+ let x=Math.cos(t),y=Math.sin(t),b=Math.sin(3*t+.8)
+ return [[.46*x,.46*y],[.50*x,.39*y],[.435*x*(1-.1*y),.425*y*(1-.22*Math.exp(-16*x*x))],[.367*x*(1+.36*y),.49*y],[.37*x*(1+.28*y),.49*y],[.353*x,.49*y],null,[.46*x*(1+.09*b),.36*y*(1+.15*b)],[.51*x,.31*y],[.47*x*(1+.085*b),.35*y*(1+.1*Math.cos(4*t))]][i]
+ })
+}
+function portion(r){
+ let areas=r.halves.map(area),k=(areas[0]<=areas[1])===food.small?0:1
+ let grams=Math.round(food.mass*areas[k]/(areas[0]+areas[1]))
+ return {part:r.halves[k],grams,error:Math.abs(grams-food.target)}
+}
+function foodArt(part=poly){
+ let i=food.i,colors=[['#fff4d6','#ffb4ba'],['#ff8893','#f43b52'],['#fffad6','#ffdaa0'],['#fff9c4','#edce77'],['#f2fe94','#99d649'],['#fff09a','#ffb43b'],['#ffe689','#ffad26'],['#ff9992','#cb3a51'],['#ffebbb','#e9b172'],['#ffdf9b','#d69e55']][i]
+ ctx.save();paintPath(part);ctx.clip()
+ let grad=ctx.createLinearGradient(-S*.23,-S*.46,S*.3,S*.5)
+ colors.forEach((v,k)=>grad.addColorStop(k,v));ctx.fillStyle=grad;ctx.fillRect(-S,-S,2*S,2*S)
+ paintPath(poly);stroke(['#df6682','#308f56','#e63a42','#95ad37','#275d3d','#af7516','#f49a23','#fff0cd','#bb632a','#b07539'][i],S*.104)
+ if(i===1||i===4){paintPath(poly);stroke(i===1?'#f3ffbb':'#4c9127',S*.063);stroke(i===1?'#238b50':'#28593b',S*.034)}
+ ctx.scale(S,S)
+ let dot=(x,y,r,c,h=r)=>oval(x,y,r,h,c),rng=random(63+i)
+ for(let j=0;j<95;j++)dot(rng()-.5,rng()-.5,.006,'#ffffff33')
+ if(i===0){
+ for(let j=0;j<12;j++){
+ ctx.rotate(pi/6);dot(0,-.345,.067,'#d5738a');dot(0,-.356,.066,'#fffcef')
+ if(j%2){dot(0,-.35,.044,'#ec3557',.053);dot(-.013,-.37,.012,'#ffb9b8')}
+ }
+ for(let j=0;j<3;j++){ctx.rotate(2*pi/3);dot(0,-.065,.062,'#753859');dot(0,-.075,.055,'#c92951');dot(-.018,-.09,.014,'#fff4da')}
+ }else if(i===1){
+ for(let j=0;j<14;j++){let a=j*pi/7;ctx.save();ctx.translate(.32*Math.cos(a),.23*Math.sin(a));ctx.rotate(a);dot(0,0,.023,'#4f2434',.011);ctx.restore()}
+ }else if(i===2||i===3){
+ dot(0,.05,.13,'#fff9de',.17)
+ for(let d of [-1,1])dot(.048*d,.068,.02,'#703925',.044)
+ }else if(i===4){dot(0,.124,.19,'#905331');dot(-.016,.1,.157,'#bf7745');dot(-.06,.04,.042,'#f6bc76')}
+ else if(i===5){for(let j=0;j<20;j++){ctx.rotate(pi/10);dot(0,.31,.006,'#cc741f52',.22)}dot(0,0,.117,'#fffaaf')}
+ else if(i===7){for(let k=0;k<4;k++){ctx.beginPath();ctx.moveTo(-.5,-.36+k*.19);ctx.bezierCurveTo(-.2,.16,.14,-.42+k*.17,.51,.1+k*.06);stroke('#ffdfcf',.019)}}
+ else for(let j=0;j<(i===6?11:40);j++){
+ let x=rng()-.5,y=rng()-.5,v=(.4+rng())*(i===6?.047:.014)
+ dot(x,y,v,'#fff1ac');dot(x,y-.008,v,i===6?'#dc831a':'#b6723877')
+ }
+ ctx.restore();paintPath(part);stroke(ink,Math.max(1.6,S*.013))
+}
+function scaleDraw(){
+ cancelAnimationFrame(animation)
+ let ms=calm?1700:performance.now()-stamp
+ ctx.clearRect(0,0,W,H);ctx.save();ctx.lineCap=ctx.lineJoin='round'
+ if(!result){
+ ctx.translate(W/2,H/2)
+ foodArt()
+ if(drag){
+ let r=actionCut(drag.a,drag.b)
+ if(r){
+ let chosen=portion(r).part
+ paintPath(r.halves.find(h=>h!==chosen));ctx.fillStyle='#171530a8';ctx.fill()
+ paintPath(chosen);stroke('#fffbe5',4)
+ }
+ if(Math.hypot(drag.a[0]-drag.b[0],drag.a[1]-drag.b[1])>.02)effect(drag.a,drag.b)
+ }
+ }else{
+ let list=(mode===6?[result,firstCut]:[firstCut,result]).map(portion)
+ let unit=Math.min(W/360,H/285,1.4),fall=settle(ms/520),progress=ease((ms-340)/1160)
+ list.forEach(({part,grams,error},j)=>{
+ ctx.save();ctx.translate(W*(j?.745:.255),H/2);ctx.scale(unit,unit)
+ let win=progress===1&&error<list[1-j].error
+ function box(x,y,w,h,r,col){ctx.fillStyle=col;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();stroke(ink,3)}
+ function label(str,y,n,col=ink){ctx.fillStyle=col;ctx.textAlign='center';ctx.font='900 '+n+'px system-ui';ctx.fillText(str,0,y)}
+ box(-71,5,142,104,21,win?'#8af2b7':j?'#ffd079':'#abdafa')
+ box(-78,0,156,13,6,'#fff9e9')
+ box(-57,39,114,40,9,ink)
+ label(mode===6?(j?L('Rakip','Rival'):L('Sen','You')):L('Oyuncu ','Player ')+(j+1),32,14)
+ label(Math.round(grams*progress)+' g',67,24,win?'#8af2b7':'white')
+ label(progress<1?L('Tartılıyor…','Weighing…'):!error?L('Tam isabet!','Bullseye!'):L('Fark ','Off by ')+error+' g',99,14)
+ let xs=part.map(v=>v[0]),ys=part.map(v=>v[1]),z=100
+ ctx.translate(-z*(Math.min(...xs)+Math.max(...xs))/2,-z*Math.max(...ys)-2-(1-fall)*55);ctx.scale(z/S,z/S);foodArt(part);ctx.restore()
+ })
+ }
+ ctx.restore()
+ moving=!!(result?ms<1550:drag&&!calm)
+ if(moving)animation=requestAnimationFrame(draw)
+}
+function scaleFinish(r){
+ result=r;stamp=performance.now();waiting=false
+ let pair=(mode===6?[r,firstCut]:[firstCut,r]).map(portion)
+ let [a,b]=pair.map(v=>v.error),winner=a===b?-1:a<b?0:1
+ if(winner>=0)points[winner]++
+ let end=points.includes(3),match=mode===6?live:null,turn=round
+ let merit=d=>Math.max(0,5000-Math.round(d*10000/food.mass))
+ roundStats(merit(mode===6?b:a),merit(mode===6?a:b),end)
+ if(end){
+ if(match)endOnline(points[0]===3)
+ else recordMatch(null,scaleName,points.join(' – '))
+ }
+ earn(merit(match?a:Math.min(a,b)));save()
+ let who=match?(winner?L('Rakip','Rival'):L('Sen','You')):L('Oyuncu ','Player ')+(winner+1)
+ let title=winner<0?L('Berabere','Draw'):who+' · '+(end?L('Maç galibi','Match winner'):L('Tur galibi','Round winner'))
+ let actions=end?btn(L('Rövanş','Rematch'),match?'joinLive(lastRoom)':'start(2,true)','primary')+btn(L('Menü','Menu'),'start();arena()'):match?'<small>'+L('Yeni tur birazdan','Next round shortly')+'</small>':btn(L('Sonraki tur','Next round'),'advance()','primary')
+ tip(L('Tartılıyor…','Weighing…'),food.name+' · '+food.target+' g')
+ swish()
+ tone([430,260,740,670,310,550,390,215,155,480][food.i],.13,0,.045)
+ if(!calm){tone(95,.16,.31);for(let n=0;n<6;n++)tone(490+n*65,.045,.42+n*.152,.022)}
+ draw()
+ setTimeout(()=>{
+ if(result!==r||!weighing)return
+ heading();hud();tone(!a||!b?1240:800,.15);if(data.vibe&&navigator.vibrate)navigator.vibrate(!a||!b?[24,36,42]:12)
+ $('#feedback').innerHTML='<div id="tip">'+title+'</div><div class="row">'+actions+'</div>'
+ },calm?0:1510)
+ if(match&&!end)setTimeout(()=>{if(live===match&&round===turn&&result===r)nextOnline()},6200)
+}
+
+function start(m=0,scale=false){
+ weighing=m===2?scale:m===6&&live?.code?.startsWith('t')
+ c.setAttribute('aria-label',weighing?scaleName:L('Şekli iki eşit alana bölmek için sürükle','Drag to cut the shape in half'))
  cupTurn=null;ghost=null
  if(mode===6&&m!==6)leaveRoom();modal.close();let first=mode!==m;mode=m;waiting=false;round=1;player=0;points=[0,0];firstCut=null;scores=[];seed=10+Math.floor(Math.random()*40000)
  $('nav').innerHTML=names.map((t,i)=>btn(icon(['solo','legacy','duel','day'][i])+t,'switchMode('+i+')',i===mode?'on':'')).join('')
- pending=!m||first&&m<4;reset(m?shape(seed):levels[data.lv-1]||shape(data.lv));brief()
+ pending=!weighing&&(!m||first&&m<4);reset(m?shape(seed):levels[data.lv-1]||shape(data.lv));brief()
 }
 const worlds=L(['Şeker Koyu','Buz Krallığı','Lav Vadisi','Derin Okyanus','Kozmos','Altın Tapınak'],['Candy Cove','Ice Kingdom','Lava Valley','Deep Ocean','Cosmos','Golden Temple'])
 const specials=L(['Dünya finali','Pizza','Sabit nokta','Elma','Dönen şekil','Dinozor','Hafıza','Hilal','%30 / %70','Halka'],['World finale','Pizza','Fixed point','Apple','Spinning shape','Dinosaur','Memory','Crescent','30% / 70%','Ring'])
@@ -332,6 +455,7 @@ function decorate(){
  }
 }
 function instruction(){
+ if(weighing)return tip(L('Hedef ','Target ')+food.target+' g',(mode===2?L('Oyuncu ','Player ')+(player+1)+' · ':'')+(food.small?L('Küçük parça tartılır','Smaller piece counts'):L('Büyük parça tartılır','Larger piece counts')))
  if(mode===1)return tip(L('Tam ortadan kes!','Cut it exactly in half!'),round<5?L('Büyük parça sende kalır · ','You keep the bigger piece · ')+(6-round)+L(' kesim kaldı',' cuts left'):L('Son kesim','Last cut'))
  if(mode===2)return tip(L('Oyuncu ','Player ')+(player+1)+L(' kesiyor',' cuts'),L('Aynı cihaz · 3 tur kazan','Same phone · win 3 rounds'))
  if(mode===3)return tip(L('Günün şekli','Shape of the day'),L('Tek deneme · hedef %50','One try · target 50%'))
@@ -386,6 +510,7 @@ function guided(a,b){
 }
 const sum=()=>scores.reduce((a,b)=>a+b,0)
 function updateBanner(){
+ if(weighing){$('#banner').textContent=food.name+' · '+food.mass+' g → '+food.target+' g'+(mode===6&&live&&!live.done?' · '+liveNote():'');return}
  let s=stats(),next=pathRewards.find(([n])=>n>s.stars)
  let extra=next?(next[0]-s.stars)+L(' ★ daha topla, ',' more ★ to get ')+itemName(next[1])+L(' kazan',''):L('Tüm yıldız ödülleri açık','All star rewards unlocked')
  let n=Math.ceil(data.lv/5)*5
@@ -419,7 +544,7 @@ function enter(p,keep){
 }
 function reset(p,keep){
 
- enter(p,keep);$('main').classList.remove('hush')
+ if(weighing){p=weighShape();entry=flip=null}else enter(p,keep);$('main').classList.remove('hush')
  rule=mode?{k:-1,shift:[0,0],goal:5000,limit:500}:stage(data.lv)
  gaze=[0,0];idleAt=Date.now();poly=mode?p:rule.p;drag=result=null;shownAt=performance.now()+(entry?.time||0);angle=0;showLine=0;scene();heading();instruction();draw()
 }
@@ -437,6 +562,7 @@ function switchMode(m){
  change(m)
 }
 function info(){
+ if(weighing)return sheet(scaleName,'<p>'+scaleRule+'</p>')
  if(cupTurn)return cupMenu()
  if(!mode)return levelList()
  if(mode<5&&(mode!==3||bank.today?.id!==dayID())){let [t,x,a]=intros[mode]();return sheet(t,'<div class="brief">'+how(a)+'<p>'+x+'</p></div>'+(mode===1?btn(L('Aynı şekille başla','Restart this shape'),'replayLegacy()'):''))}
@@ -448,6 +574,7 @@ function replayLegacy(){round=1;scores=[];modal.close();reset(shape(seed))}
 function heading(){
  $('#stars').classList.remove('pop')
  $('#level').innerHTML=mode===0?L('Bölüm ','Level ')+data.lv+icon('grid'):mode===1?L('Miras · ','Legacy · ')+round+' / 5':mode===3?L('Günün şekli','Shape of the day'):mode===4?L('Meydan okuma','Challenge'):mode===5?L('‹ Geri dön','‹ Back'):(mode===6?L('Canlı','Live'):L('Düello','Duel'))+' · '+L(round+'. tur','Round '+round)
+ if(weighing)$('#level').textContent=scaleName+' · '+L(round+'. tur','Round '+round)
  let stars=bank.ranks[data.lv]??rank(data.best[data.lv])
  $('#stars').innerHTML=mode===0?(stars===4?L('💎 Kusursuz','💎 Perfect'):[1,2,3].map(i=>icon('star',i<=stars?'#ffda42':'#fffdf5')).join('')):mode===1?[0,1,2,3,4].map(i=>'<i class="'+(i<scores.length?'done':i===scores.length?'now':'')+(i===scores.length-1?' last':'')+'">'+(scores[i]??'')+'</i>').join(''):mode===2||mode===6?(mode===2?L('Oyuncu 1 · ','Player 1 · '):L('Sen · ','You · '))+points.join(' — ')+(mode===2?L(' · Oyuncu 2',' · Player 2'):' · '+rivalName()):rule.goal===3000?per(30)+' / '+per(70):per(50)+' / '+per(50)
  updateBanner()
@@ -583,6 +710,7 @@ function drawSplit(ms,open){
 }
 function draw(){
  if(!poly||!S)return
+ if(weighing)return scaleDraw()
  let now=performance.now(),ms=result?now-stamp:0,duel=result&&isDuel(),open=result?openAt():0
  let u=entry?(now-entry.at)/entry.time:1,f=flip?1-ease((now-flip.at)/280):0
  if(u>=1)entry=null
@@ -648,7 +776,8 @@ function finish(r){
  if(mode===6&&!firstCut)return submitOnline(r)
  gaze=[0,0];idleAt=Date.now()
  drag=null
- if(mode===2&&!player){bank.cuts++;save();firstCut=r;player=1;draw();popup(L('Sıra 2. oyuncuda','Player 2’s turn'),'<p>'+L('Telefonu diğer oyuncuya ver.','Hand the phone to the other player.')+'<br>'+L('İlk kesim gizlendi.','The first cut is hidden.')+'</p>'+btn(L('Hazırım','I’m ready'),'modal.close();reset(poly)','primary'),true);return}
+ if(mode===2&&!player){if(weighing)swish();bank.cuts++;save();firstCut=r;player=1;draw();popup(L('Sıra 2. oyuncuda','Player 2’s turn'),'<p>'+L('Telefonu diğer oyuncuya ver.','Hand the phone to the other player.')+'<br>'+L('İlk kesim gizlendi.','The first cut is hidden.')+'</p>'+btn(L('Hazırım','I’m ready'),'modal.close();reset(poly)','primary'),true);return}
+ if(weighing)return scaleFinish(r)
  result=r;stamp=performance.now();let s=5000-Math.abs(r.score-rule.goal),grade=mode?rank(s):rankAt(s,data.lv)
  let title,actions
  if(!mode){
@@ -1466,7 +1595,7 @@ function shareIt(today=false){
 }
 function accept(){
  if(openPostcard())return
- let room=location.hash.match(/^#oda=([a-f0-9]{8})$/)?.[1]
+ let room=location.hash.match(/^#oda=(t?[a-f0-9]{8})$/)?.[1]
  if(room){
  history.replaceState(null,'',location.pathname+location.search);allowLive=true
  if(live?.code!==room)joinLive(room)
@@ -1495,7 +1624,7 @@ function recordMatch(won,label,score){
 const league=()=>L(['Bronz','Gümüş','Altın','Platin','Elmas','Usta'],['Bronze','Silver','Gold','Platinum','Diamond','Master'])[Math.min(5,Math.floor(bank.cups/100))]
 function arena(){
  let nick=allowLive?'<p>'+nickText(myNick())+' · '+league()+' · '+bank.cups+L(' kupa',' trophies')+'</p>':''
- sheet(L('Düello','Duel'),'<div class="brief">'+how(duelArt)+'<p><b>'+L('Aynı şekli kesin','Cut the same shape')+'</b>'+L('. Ortaya daha yakın kesen turu alır, 3 tur alan kazanır.','. The closer cut wins the round, first to 3 rounds wins.')+'</p></div>'+nick+'<div class="stack">'+onlineButtons()+btn(L('Turnuva','Tournament'),'cupMenu()')+btn(L('Aynı telefonda','On one phone'),'start(2)',allowLive?'':'primary')+'</div>'+(allowLive?'<div class="row">'+btn(L('🏆 Sıralama','🏆 Ranking'),'ranking()')+btn(L('Takma ad','Nickname'),'nickSheet(false)')+'</div><div class="row">'+btn(L('Arkadaşlar','Friends'),'board()')+btn(L('Geçmiş','History'),'matchLog()')+'</div>':btn(L('Maç geçmişi','Match history'),'matchLog()')))
+ sheet(L('Düello','Duel'),'<div class="brief">'+how(duelArt)+'<p><b>'+L('Klasik veya Hassas Tartı','Classic or Precision Scale')+'</b>'+L('. Klasikte ortayı, tartıda hedef gramı tuttur. 3 tur kazan, maçı al!','. Aim for half in Classic or match the target weight. First to three wins.')+'</p></div>'+nick+'<div class="stack">'+btn('⚖ '+scaleName,'scalesMenu()','primary')+onlineButtons()+btn(L('Turnuva','Tournament'),'cupMenu()')+btn(L('Aynı telefonda','On one phone'),'start(2)',allowLive?'':'primary')+'</div>'+(allowLive?'<div class="row">'+btn(L('🏆 Sıralama','🏆 Ranking'),'ranking()')+btn(L('Takma ad','Nickname'),'nickSheet(false)')+'</div><div class="row">'+btn(L('Arkadaşlar','Friends'),'board()')+btn(L('Geçmiş','History'),'matchLog()')+'</div>':btn(L('Maç geçmişi','Match history'),'matchLog()')))
 }
 function matchLog(){
  sheet(L('Son maçlar','Recent matches'),'<p>'+L('En uzun seri · ','Longest streak · ')+bank.bestStreak+'</p>'+bank.history.map(x=>'<div class="stat">'+x.date+' · '+L(x.label,{Galibiyet:'Win',Yenilgi:'Loss',Yerel:'Same phone','Meydan okuma':'Challenge','Rakip çekildi':'Rival quit','Çekildin':'You quit'}[x.label]||x.label)+'<b>'+x.score+'</b></div>').join('')+(bank.history.length?'':'<p>'+L('Henüz maç yok.','No matches yet.')+'</p>')+btn(L('Geri','Back'),'arena()'))
@@ -1632,13 +1761,13 @@ const uid=()=>crypto.randomUUID().replaceAll('-','').slice(0,16)
 const home=location.protocol.startsWith('http')?location.origin+location.pathname:'https://www.stampapp.online/gizlioyun'
 let lastRoom=null,hiddenAt=0,allowLive=!!window.native||new URLSearchParams(location.search||'').get('beta')==='1'
 function onlineButtons(){if(!allowLive)return '<small>'+L('Bir arkadaşına aynı şekli göndermek için Macera sonucunda Paylaş’a dokun.','To send a friend the same shape, tap Share after an Adventure cut.')+'</small>';return btn(L('Çevrimiçi oyna','Play online'),'joinLive()','primary')+btn(L('Arkadaşla oyna','Play with a friend'),'friendRoom()')}
-function friendRoom(){
- sheet(L('Arkadaşla oyna','Play with a friend'),'<p>'+L('Bir oda oluştur veya arkadaşının 8 haneli kodunu gir.','Create a room or enter your friend’s 8-character code.')+'</p><div class="stack">'+btn(L('Oda oluştur','Create a room'),'joinLive(uid().slice(0,8))','primary')+'<input id="roomCode" placeholder="'+L('Oda kodu','Room code')+'" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false">'+btn(L('Katıl','Join'),'joinLive(document.getElementById(&quot;roomCode&quot;).value.toLowerCase().replace(/[^a-z0-9]/g,&quot;&quot;))')+'</div><small id="warn"></small>')
+function friendRoom(scale=false){
+ sheet(scale?scaleName:L('Arkadaşla oyna','Play with a friend'),'<p>'+(scale?L('Oda aç veya arkadaşının T ile başlayan kodunu gir.','Create a room or enter your friend’s code starting with T.'):L('Bir oda oluştur veya arkadaşının 8 haneli kodunu gir.','Create a room or enter your friend’s 8-character code.'))+'</p><div class="stack">'+btn(L('Oda oluştur','Create a room'),scale?'joinLive(&quot;t&quot;+uid().slice(0,8))':'joinLive(uid().slice(0,8))','primary')+'<input id="roomCode" placeholder="'+L('Oda kodu','Room code')+'" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false">'+btn(L('Katıl','Join'),'joinLive(document.getElementById(&quot;roomCode&quot;).value.toLowerCase().replace(/[^a-z0-9]/g,&quot;&quot;))')+'</div><small id="warn"></small>')
 }
 function scriptFile(src){return new Promise((yes,no)=>{let el=document.createElement('script');el.onload=yes;el.onerror=no;el.src=src;document.head.appendChild(el)})}
 function joinLive(code=null){
  if(!allowLive)return
- if(code!==null&&!/^[a-f0-9]{8}$/.test(code)){$('#warn').textContent=L('Geçerli bir oda kodu gir.','Enter a valid room code.');return}
+ if(code!==null&&!/^t?[a-f0-9]{8}$/.test(code)){$('#warn').textContent=L('Geçerli bir oda kodu gir.','Enter a valid room code.');return}
  leaveRoom();if(mode===6)start()
  let now=Date.now()
  live={code,id:uid(),peer:null,started:false,last:now,created:now,mine:null,other:null,turn:1,seen:0,done:false}
@@ -1646,7 +1775,8 @@ function joinLive(code=null){
  bank.friendID??=uid().slice(0,6);save();runLive(live)
 }
 function lobby(q){
- popup(q.code?L('Arkadaşını davet et','Invite your friend'):L('Rakip aranıyor','Finding a rival'),(q.code?'<p>'+L('Linke dokunan arkadaşın doğrudan bu odaya girer.','A friend who taps the link lands right in this room.')+'</p><p>'+L('Oda kodu','Room code')+'<br><b style="font-size:27px;letter-spacing:3px;user-select:text;-webkit-user-select:text">'+q.code.toUpperCase()+'</b></p><div id="clock">10:00</div>'+btn(L('Kodu kopyala','Copy code'),'copyRoom()')+'<div class="row">'+btn(L('Davet et','Invite'),'invite(true)','primary')+btn(L('Linki kopyala','Copy link'),'invite()')+'</div>':'')+'<small>'+L('İkiniz de aynı şekli kesersiniz. Ortaya daha yakın kesen turu alır, 3 tur alan kazanır.','You both cut the same shape. The closer cut wins the round, first to 3 rounds wins.')+'</small>'+(q.code?'':'<small>'+L('10 saniyede kimse çıkmazsa Halfino ile oynarsın.','If nobody shows up in 10 seconds, you play Halfino.')+'</small>')+'<p id="status">'+L('Bağlanıyor…','Connecting…')+'</p>'+btn(L('İptal','Cancel'),q.code?'leaveRoom();friendRoom()':'leaveRoom();arena()'),true)
+ let scale=q.code?.startsWith('t')
+ popup(q.code?L('Arkadaşını davet et','Invite your friend'):L('Rakip aranıyor','Finding a rival'),(q.code?'<p>'+L('Linke dokunan arkadaşın doğrudan bu odaya girer.','A friend who taps the link lands right in this room.')+'</p><p>'+L('Oda kodu','Room code')+'<br><b style="font-size:27px;letter-spacing:3px;user-select:text;-webkit-user-select:text">'+q.code.toUpperCase()+'</b></p><div id="clock">10:00</div>'+btn(L('Kodu kopyala','Copy code'),'copyRoom()')+'<div class="row">'+btn(L('Davet et','Invite'),'invite(true)','primary')+btn(L('Linki kopyala','Copy link'),'invite()')+'</div>':'')+'<small>'+(scale?scaleRule:L('İkiniz de aynı şekli kesersiniz. Ortaya daha yakın kesen turu alır, 3 tur alan kazanır.','You both cut the same shape. The closer cut wins the round, first to 3 rounds wins.'))+'</small>'+(q.code?'':'<small>'+L('10 saniyede kimse çıkmazsa Halfino ile oynarsın.','If nobody shows up in 10 seconds, you play Halfino.')+'</small>')+'<p id="status">'+L('Bağlanıyor…','Connecting…')+'</p>'+btn(L('İptal','Cancel'),q.code?scale?'leaveRoom();friendRoom(true)':'leaveRoom();friendRoom()':'leaveRoom();arena()'),true)
 }
 async function invite(share=false){
  let url=home+'?beta=1#oda='+live.code
