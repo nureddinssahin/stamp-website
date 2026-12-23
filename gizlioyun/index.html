@@ -2094,7 +2094,7 @@ function friendStats(id){
 function ranksView(kind){
  let w=calendar(),value=kind?w.legacy:J.days[dayID()]?.daily
  let subtitle=kind?L('Haftanın Miras rekoru','Weekly Legacy record'):L('Günün şekli','Daily shape')
- sheet(subtitle,'<small>'+L('Puanlar Supabase’de cihazına özel rastgele anahtarın özetiyle tutulur. 30 günden eski günlük ve 5 haftadan eski haftalık kayıtlar ilk yeni puan gönderiminde silinir.','Scores are stored in Supabase with a hashed random device key. Cleanup removes daily scores older than 30 days and weekly scores older than 5 weeks.')+'</small><p>'+L('Katılırsan takma adın ve puanın bu dönem boyunca görünür. Kodla oynadığın arkadaşlarınla da karşılaştırabilirsin.','Joining lists your nickname and score for this period. Compare with friends from private rooms too.')+'</p><p>'+nickText(myNick())+' · '+(value==null?'—':kind?value+'/500':pct(value))+'</p>'+(value==null||kind&&!value?L('Önce oyna','Play first'):btn(L('Puanı gönder ve karşılaştır','Submit and compare'),'joinRanks('+kind+')','primary'))+'<div id="boardList"></div>')
+ sheet(subtitle,'<p>'+L('Katıldığında diğer oyuncular takma adını ve puanını görebilir.','When you join, other players can see your nickname and score.')+'</p><p>'+nickText(myNick())+' · '+(value==null?'—':kind?value+'/500':pct(value))+'</p>'+(value==null||kind&&!value?L('Önce oyna','Play first'):btn(L('Puanı gönder ve karşılaştır','Submit and compare'),'joinRanks('+kind+')','primary'))+'<div id="boardList"></div>')
 }
 async function joinRanks(kind){
  let el=$('#boardList'),id=kind?weekKey():dayID(),value=kind?calendar().legacy:J.days[id]?.daily
