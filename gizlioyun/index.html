@@ -120,7 +120,7 @@ input{display:block;width:100%;font-size:16px;background:white;color:var(--ink);
 .how{display:block;width:auto;height:min(170px,26dvh);margin:0 auto}
 .versus{display:flex;align-items:center;justify-content:center;gap:16px;margin:14px 0}.versus>div{flex:1;min-width:0}.versus img{display:block;margin:0 auto 4px;width:92px;height:auto}.versus strong{font-size:22px}
 .facts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}.facts div{background:#fff0be;border-radius:12px;padding:8px 2px}.facts b{font-size:18px}.facts small{font-size:11.5px;margin:0}
-.ranks{list-style:none;margin:0 0 12px;padding:0;text-align:left}.ranks li{display:flex;align-items:center;gap:8px;padding:5px 10px;border-radius:12px}.ranks li:nth-child(odd){background:#f6eedb}.ranks li.me{background:var(--mint)}.ranks i{font-style:normal;font-weight:800;width:26px;text-align:center}.ranks img{width:36px;height:auto}.ranks span{flex:1;min-width:0}
+.ranks{list-style:none;margin:0 0 12px;padding:0;text-align:left}.ranks li{display:flex;align-items:center;gap:8px;padding:5px 10px;border-radius:12px}.ranks li:nth-child(odd){background:#f6eedb}.ranks li.me{background:var(--mint)}.ranks i{font-style:normal;font-weight:800;width:26px;text-align:center}.ranks img{width:36px;height:auto}.ranks span{flex:1;min-width:0}.ranks .flag{padding:2px 9px;font-size:13px;opacity:.6;vertical-align:middle}
 .brief p{margin:10px 0 16px}.brief small{display:block;margin-top:6px}
 @media(max-height:500px){.brief p{margin:4px 0 8px}dialog.brief{max-height:96dvh}.brief h2:first-child{padding:10px}}
 main>*{transition:opacity .16s}
@@ -1178,6 +1178,7 @@ function land(html){
  setTimeout(()=>{heading();hud();if(result===shown&&mode<2)$('#stars').classList.add('pop')},wait)
 }
 function finish(r){
+ if(mode!==5)countDaily('m_'+(cupTurn?'turnuva':solo||weighing?'tarti':['macera','miras','ikili','gunluk','meydan',,'canli'][mode]))
  if(cupTurn)return cupCut(r)
  if(mode>=3&&mode<=5)return outcome(r)
  if(mode===6&&!firstCut)return submitOnline(r)
@@ -2098,7 +2099,7 @@ function classicMenu(){
  sheet(L('Klasik','Classic'),'<p>'+L('Aynı şekli kesin. Ortaya en yakın kesim turu alır. 3 tur kazanan maçı alır.','Cut the same shape. Closest to half wins the round. First to three wins.')+'</p><div class="stack">'+onlineButtons()+btn(L('Aynı telefonda','On one phone'),'start(2)',allowLive?'':'primary')+btn(L('‹ Düello','‹ Duel'),'arena()')+'</div>')
 }
 function socialHub(){
- sheet(L('Sosyal','Social'),'<div class="socialID">'+avatarArt(bank.equip[0])+'<div>'+nickText(myNick())+'<small>'+league()+' · '+bank.cups+L(' kupa',' trophies')+'</small></div></div><div class="socialGrid">'+btn(L('Lig yolum','League path'),'leagueView()','champ')+btn(L('Kupa odası','Trophy room'),'trophyRoom()')+(allowLive?btn(L('Sıralama','Rankings'),'ranking()'):'')+btn(L('Arkadaşlar','Friends'),'board()')+btn(L('Takma ad','Nickname'),'nickSheet(false)')+btn(L('Maç geçmişi','History'),'matchLog()')+'</div><div class="minirow">'+btn(L('Zafer ekranı','Victory screen'),'victorySettings()')+btn((bank.mutedReacts?'○ ':'✓ ')+L('Tepkiler','Reactions'),'bank.mutedReacts=!bank.mutedReacts;save();socialHub();reactTools()')+'</div>')
+ sheet(L('Sosyal','Social'),'<div class="socialID">'+avatarArt(bank.equip[0])+'<div>'+myName()+'<small>'+league()+' · '+bank.cups+L(' kupa',' trophies')+'</small></div></div><div class="socialGrid">'+btn(L('Lig yolum','League path'),'leagueView()','champ')+btn(L('Kupa odası','Trophy room'),'trophyRoom()')+(allowLive?btn(L('Sıralama','Rankings'),'ranking()'):'')+btn(L('Arkadaşlar','Friends'),'board()')+btn(L('Kullanıcı adı','Username'),'nickSheet()')+btn(L('Maç geçmişi','History'),'matchLog()')+'</div><div class="minirow">'+btn(L('Zafer ekranı','Victory screen'),'victorySettings()')+btn((bank.mutedReacts?'○ ':'✓ ')+L('Tepkiler','Reactions'),'bank.mutedReacts=!bank.mutedReacts;save();socialHub();reactTools()')+'</div>')
 }
 function victoryPanel(name,score,h=bank.equip[0]){
  return '<div class="podium v'+(bank.vStyle||0)+'"><span>✦　'+L('ZAFER','VICTORY')+'　✦</span>'+avatarArt(bank.equip[0])+'<b>'+name+'</b><strong>'+score+'</strong></div>'
@@ -2119,7 +2120,7 @@ function reactTools(){
  $('#reactBar')?.remove()
  if(solo||mode===6&&live?.bot||![2,6].includes(mode)||bank.mutedReacts||points.includes(3)||cupTurn)return
  let el=document.createElement('div');el.id='reactBar'
- el.innerHTML=btn('☺','this.parentElement.classList.toggle(&quot;open&quot;)')+'<div>'+moods.map((v,i)=>btn(v,'sayMood('+i+')')).join('')+'</div>'
+ el.innerHTML=btn('☺','this.parentElement.classList.toggle(&quot;open&quot;)')+'<div>'+moods.map((v,i)=>btn(v,'sayMood('+i+')')).join('')+(mode===6&&goodName(live?.who?.name)?btn('⚑',"askFlag('"+live.who.name+"')"):'')+'</div>'
  el.firstChild.setAttribute('aria-label',L('Tepkiler','Reactions'));$('#play').append(el)
 }
 function popMood(i,from){
@@ -2270,41 +2271,103 @@ function outcome(r){
  }else msg=L('Antrenman · ','Practice · ')+pct(r.score)
  land('<div id="tip">'+msg+'</div><div class="row">'+buttons+'</div>');cutSound();later=0;save();draw()
 }
-// Nicknames come from these lists, never typed. The order is stored on the server: add at the end only.
+// Ready-made nicknames, used until a player claims a username. The order is stored on the server: add at the end only.
 const nickA=L(['Uykulu','Cesur','Neşeli','Tatlı','Hızlı','Şaşkın','Minik','Parlak','Sakin','Gizli','Komik','Usta','Çılgın','Kibar','Rüzgârlı','Pamuk','Şekerli','Yıldızlı','Zıplayan','Dalgın','Güneşli','Meraklı','Tombul','Bulutlu'],['Sleepy','Brave','Cheerful','Sweet','Speedy','Puzzled','Tiny','Shiny','Calm','Secret','Funny','Master','Crazy','Polite','Windy','Cotton','Sugary','Starry','Bouncy','Dreamy','Sunny','Curious','Chubby','Cloudy'])
 const nickB=L(['Panda','Tilki','Penguen','Kedi','Tavşan','Kirpi','Baykuş','Koala','Sincap','Yunus','Kaplan','Kurbağa','Ayıcık','Ördek','Lama','Balina','Civciv','Kunduz','Rakun','Serçe','Zürafa','Fok','Kuzu','Ejderha'],['Panda','Fox','Penguin','Kitty','Bunny','Hedgehog','Owl','Koala','Squirrel','Dolphin','Tiger','Frog','Bear','Duck','Llama','Whale','Chick','Beaver','Raccoon','Sparrow','Giraffe','Seal','Lamb','Dragon'])
 const rollNick=()=>[Math.floor(Math.random()*24),Math.floor(Math.random()*24),1+Math.floor(Math.random()*99)]
 const goodNick=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isInteger)&&v[0]>=0&&v[0]<24&&v[1]>=0&&v[1]<24&&v[2]>0&&v[2]<100
 const nickText=v=>nickA[v[0]]+' '+nickB[v[1]]+' '+v[2]
 const myNick=()=>{if(!goodNick(bank.nick)){bank.nick=rollNick();save()}return bank.nick}
-const rivalName=()=>live?.bot?L('Halfino (bilgisayar)','Halfino (computer)'):live?.who?nickText(live.who.nick):L('Rakip','Rival')
-let draft
-function nickSheet(roll=true){
- draft=roll?rollNick():myNick()
- sheet(L('Takma adın','Your nickname'),'<p>'+L('Rakiplerin seni bu adla görür.','Rivals see you by this name.')+'</p><p><b style="font-size:22px">'+nickText(draft)+'</b></p><div class="row">'+btn(L('Başka isim','Another name'),'nickSheet()')+btn(L('Bunu kullan','Use this'),'bank.nick=draft;save();socialHub()','primary')+'</div>')
+// A username is claimed on the server, which checks the words and keeps it unique. A rival's name is shown only once the server knows it.
+const goodName=v=>typeof v==='string'&&/^[A-Za-zÇĞİÖŞÜçğıöşü][A-Za-z0-9ÇĞİÖŞÜçğıöşü]{2,11}$/.test(v)&&!bank.hid?.includes(v)
+const called=(name,nick)=>goodName(name)?name:nickText(nick)
+const myName=()=>called(bank.name,myNick())
+const secret=()=>{bank.secret??=uid()+uid();save();return bank.secret}
+const rivalName=()=>live?.bot?L('Halfino (bilgisayar)','Halfino (computer)'):live?.who?called(live.who.name,live.who.nick):L('Rakip','Rival')
+async function checkRival(q,name){
+ if(!goodName(name)||name===bank.name)return
+ try{
+ let {data:ok}=await (await cloud()).rpc('halfy_name_ok',{p_name:name})
+ if(ok!==true||!q.who)return
+ q.who.name=bank.lastRival=name;save()
+ if(live!==q)return
+ if($('#rivalName'))$('#rivalName').textContent=rivalName()
+ if(mode===6)heading()
+ }catch{}
+}
+function nickSheet(){
+ let rival=bank.lastRival
+ sheet(L('Kullanıcı adın','Your username'),'<p>'+L('Rakiplerin ve sıralamadakiler seni bu adla görür.','Rivals and ranked players see you by this name.')+'</p><p><b style="font-size:22px">'+myName()+'</b></p><input id="nameBox" aria-label="'+L('Yeni kullanıcı adı','New username')+'" placeholder="'+L('Yeni ad','New name')+'" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false"><p id="nameMsg" role="status">'+L('3–12 harf veya rakam. Soyadını ya da telefonunu yazma.','3–12 letters or numbers. Do not use your last name or phone number.')+'</p><div class="row">'+btn(L('Hazır ad ver','Pick one for me'),'readyName()')+btn(L('Bu adı al','Claim name'),'claimName()','primary')+'</div>'+(goodName(rival)?'<p><small>'+L('Son rakibin: ','Last rival: ')+rival+'</small></p>'+btn(L('⚑ Adını bildir','⚑ Report name'),"askFlag('"+rival+"')"):''))
+ $('#nameBox').onkeydown=e=>{if(e.key==='Enter')claimName()}
+}
+async function claimName(){
+ let box=$('#nameBox'),msg=$('#nameMsg'),name=box.value.trim()
+ if(box.disabled)return
+ const say={format:L('3–12 harf veya rakam olmalı, harfle başlamalı. En çok 4 rakam.','Use 3–12 letters or numbers, starting with a letter. At most 4 digits.'),bad:L('Bu ad uygun değil. Başka bir ad dene.','This name is not allowed. Try another.'),taken:L('Bu ad alınmış. Başka bir ad dene.','This name is taken. Try another.'),wait:L('Bugün çok değiştirdin. Yarın tekrar dene.','Too many changes today. Try again tomorrow.')}
+ if(!/^[A-Za-zÇĞİÖŞÜçğıöşü][A-Za-z0-9ÇĞİÖŞÜçğıöşü]{2,11}$/.test(name))return msg.textContent=say.format
+ box.disabled=true;msg.textContent=L('Bakılıyor…','Checking…')
+ let res;try{res=await (await cloud()).rpc('halfy_name',{p_secret:secret(),p_name:name})}catch{}
+ let got=res?.data
+ if(got?.name===name){bank.name=name;bank.hid=bank.hid?.filter(v=>v!==name);save();if(box.isConnected)nickSheet();return}
+ box.disabled=false;msg.textContent=say[got?.error]||L('Bağlantı kurulamadı. Biraz sonra tekrar dene.','No connection. Try again in a moment.')
+}
+async function readyName(){
+ let msg=$('#nameMsg')
+ if(bank.name){
+ let res;try{res=await (await cloud()).rpc('halfy_name',{p_secret:secret(),p_name:''})}catch{}
+ if(!res?.data)return msg.textContent=L('Bağlantı kurulamadı. Biraz sonra tekrar dene.','No connection. Try again in a moment.')
+ delete bank.name
+ }
+ bank.nick=rollNick();save();if(msg.isConnected)nickSheet()
+}
+function askFlag(name){
+ popup(L('Adı bildir','Report name'),'<p><b>'+name+'</b></p><p>'+L('Bu ad argo, hakaret ya da kişisel bilgi içeriyorsa bildir. Sen onu bir daha görmezsin, biz de inceleriz.','Report this name if it is offensive or contains personal information. You will not see it again, and we will review it.')+'</p><div class="row">'+btn(L('Vazgeç','Cancel'),'modal.close()')+btn(L('Bildir','Report'),"flagName('"+name+"')",'primary')+'</div>',true)
+}
+const flagButton=name=>goodName(name)?' '+btn('⚑',"askFlag('"+name+"')",'flag').replace('<button','<button aria-label="'+L('Adı bildir','Report name')+'"'):''
+async function flagName(name){
+ bank.hid=[...(bank.hid||[]).filter(v=>v!==name),name].slice(-200)
+ if(bank.lastRival===name)delete bank.lastRival
+ save();modal.close();reactTools();if(mode===6)heading()
+ try{await (await cloud()).rpc('halfy_flag',{p_secret:secret(),p_name:name})}catch{}
 }
 // A channel that is still closing would swallow a new one with the same name, so joining waits for it.
 let closing=Promise.resolve()
 function hangUp(){client?.realtime.disconnect();client=null}
 function shut(ch){let c=client;closing=Promise.all([closing,Promise.race([c?.removeChannel(ch),new Promise(ok=>setTimeout(ok,1500))]).catch(()=>{})])}
 // Halfino's own Supabase project, apart from GluBlu's. The publishable key is meant to be public.
+const cloudAt=['https://xpydmvvkwuqddzcqdxtb.supabase.co','sb_publishable_M-15n3X7DHyiKBkvg7k3yw_sIlZ_lOL']
 async function cloud(){
  if(!window.supabase)await scriptFile('/vendor/supabase.js')
- return client??=window.supabase.createClient('https://xpydmvvkwuqddzcqdxtb.supabase.co','sb_publishable_M-15n3X7DHyiKBkvg7k3yw_sIlZ_lOL',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'halfy-live-v1'}})
+ return client??=window.supabase.createClient(...cloudAt,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'halfy-live-v1'}})
 }
+// Anonymous totals: a day, an event name and how many. Nothing about who; test copies do not count.
+const countedFrom=window.native?'ac_ios':/(^|\.)stampapp\.online$|\.vercel\.app$/.test(location.hostname)?'ac_web':null
+function count(p_name){if(countedFrom)fetch(cloudAt[0]+'/rest/v1/rpc/halfy_stat',{method:'POST',keepalive:true,headers:{'content-type':'application/json',apikey:cloudAt[1]},body:JSON.stringify({p_name})}).catch(()=>{})}
+function countDaily(name){
+ if(!countedFrom)return
+ let day=dayID(),t=bank.tally??={first:data.max>1||bank.cuts?null:day,back:[]} // players from before the counters are not new
+ if(t.day!==day){
+ let fresh=t.first===day&&!t.day
+ t.day=day;t.sent=[];count(countedFrom);if(fresh)count('yeni')
+ if(t.first)for(let n of [1,7,30])if(day-t.first>=n&&!t.back.includes(n)){t.back.push(n);count('don_'+n)}
+ save()
+ }
+ if(name&&!t.sent.includes(name)){t.sent.push(name);save();count(name)}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)countDaily()})
 // Only random matches count. The server credits a win once both phones have told the same story.
 async function report(q,won){
  if(q.code||q.bot||!q.room||q.told)return
- q.told=true;bank.secret??=uid()+uid();save()
+ q.told=true
  let [p_a,p_b,p_n]=myNick()
- let send=async p_hero=>(await cloud()).rpc('halfy_report',{p_secret:bank.secret,p_match:q.room,p_won:won,p_a,p_b,p_n,p_hero})
+ let send=async p_hero=>(await cloud()).rpc('halfy_report',{p_secret:secret(),p_match:q.room,p_won:won,p_a,p_b,p_n,p_hero})
  for(let wait of [0,3000,15000]){
  await new Promise(ok=>setTimeout(ok,wait))
  try{let h=bank.equip[0],{data:ok,error}=await send(h);if(!error&&ok===false&&h>9)({error}=await send(0));if(!error)return}catch{}
  }
 }
 async function ranking(){
- let mine='<p>'+L('Sen · ','You · ')+'<b>'+nickText(myNick())+'</b></p>'
+ let mine='<p>'+L('Sen · ','You · ')+'<b>'+myName()+'</b></p>'
  sheet(L('Dünya sıralaması','World ranking'),mine+'<p id="ranks">'+L('Yükleniyor…','Loading…')+'</p>'+btn(L('Geri','Back'),'socialHub()'))
  let slot=$('#ranks'),res
  try{res=await (await cloud()).rpc('halfy_top',{p_secret:bank.secret||null})}catch{}
@@ -2312,7 +2375,7 @@ async function ranking(){
  if(!res?.data||res.error)return slot.innerHTML=L('Sıralama şu an açılamadı. Biraz sonra tekrar dene.','The ranking could not be loaded. Try again in a moment.')
  let {top,me}=res.data,num=v=>Math.max(0,Math.floor(Number(v)||0)),games=me?num(me.wins)+num(me.losses):0
  slot.outerHTML='<div class="routeTop"><b>'+L('Dünya sıran','World rank')+' · '+(me?.rank?'#'+num(me.rank):'—')+'</b><small>'+league()+' · '+bank.cups+' 🏆</small></div><div class="facts">'+[[L('Sıran','Rank'),me?.rank?L(num(me.rank)+'.','#'+num(me.rank)):'—'],[L('Galibiyet','Wins'),me?num(me.wins):0],[L('Kazanma','Win rate'),per(games?Math.round(100*num(me.wins)/games):0)],[L('En uzun seri','Best streak'),me?num(me.best):0]].map(([k,v])=>'<div><b>'+v+'</b><small>'+k+'</small></div>').join('')+'</div>'
- +(top.length?'<ol class="ranks">'+top.filter(x=>goodNick([x.a,x.b,x.n])).map((x,i)=>'<li'+(x.me===true?' class="me"':'')+'><i>'+(['🥇','🥈','🥉'][i]||i+1)+'</i>'+avatarArt(hero[x.hero]?x.hero:0)+'<span>'+nickText([x.a,x.b,x.n])+(x.me===true?L(' (sen)',' (you)'):'')+'</span><b>'+num(x.wins)+'</b></li>').join('')+'</ol>':'<p>'+L('Henüz kimse kazanmadı. İlk sen ol!','Nobody has won yet. Be the first!')+'</p>')
+ +(top.length?'<ol class="ranks">'+top.filter(x=>goodNick([x.a,x.b,x.n])).map((x,i)=>'<li'+(x.me===true?' class="me"':'')+'><i>'+(['🥇','🥈','🥉'][i]||i+1)+'</i>'+avatarArt(hero[x.hero]?x.hero:0)+'<span>'+called(x.name,[x.a,x.b,x.n])+(x.me===true?L(' (sen)',' (you)'):flagButton(x.name))+'</span><b>'+num(x.wins)+'</b></li>').join('')+'</ol>':'<p>'+L('Henüz kimse kazanmadı. İlk sen ol!','Nobody has won yet. Be the first!')+'</p>')
  +'<small>'+L('En çok çevrimiçi maç kazananlar. Aynı iki kişi arasında günde en çok 5 maç sayılır; arkadaş odaları ve Halfino’ya karşı maçlar sayılmaz.','Most online matches won. At most 5 matches a day count between the same two people; friend rooms and matches against Halfino do not count.')+'</small>'
 }
 // Nobody around: Halfino plays, and the screen says it is the computer.
@@ -2321,7 +2384,7 @@ function startBot(){
  let now=Date.now()
  closing=closing.then(hangUp)
  let q=live={bot:true,forms:true,code:null,id:uid(),peer:'bot',started:true,ready:true,last:now,created:now,mine:null,other:null,turn:1,seen:0,base:[0,0],done:false}
- start(6);seed=600+Math.floor(Math.random()*900000);reset(fresh(seed+1));versus()
+ count('mac_bilgisayar');start(6);seed=600+Math.floor(Math.random()*900000);reset(fresh(seed+1));versus()
  q.timer=setInterval(()=>askRival(q),300);connectLive(q)
 }
 // A computer match only listens to the lobby. It says nothing there, so nobody can be promised to it.
@@ -2356,7 +2419,7 @@ function botCut(p){
 }
 function versus(){
  let q=live,hers=q.bot?0:q.who?.hero||0
- popup(L('Rakip bulundu!','Rival found!'),'<div class="versus"><div>'+avatarArt(bank.equip[0])+'<b>'+L('Sen','You')+'</b><small>'+nickText(myNick())+'</small></div><strong>VS</strong><div>'+avatarArt(hers)+'<b>'+(q.bot?'Halfino':L('Rakip','Rival'))+'</b><small>'+(q.bot?L('Bilgisayar · kupa ve sıralama yok','Computer · no trophies or ranking'):rivalName())+'</small></div></div>',true)
+ popup(L('Rakip bulundu!','Rival found!'),'<div class="versus"><div>'+avatarArt(bank.equip[0])+'<b>'+L('Sen','You')+'</b><small>'+myName()+'</small></div><strong>VS</strong><div>'+avatarArt(hers)+'<b>'+(q.bot?'Halfino':L('Rakip','Rival'))+'</b><small id="rivalName">'+(q.bot?L('Bilgisayar · kupa ve sıralama yok','Computer · no trophies or ranking'):rivalName())+'</small></div></div>',true)
  modal.className='versus-box'
  setTimeout(()=>{if(modal.className==='versus-box')modal.close()},2200)
 }
@@ -2471,7 +2534,7 @@ function sendLive(exit=false){
  if(q?.bot)return botTurn(q)
  if(q&&!exit)remember(q)
  if(!q)return
- for(let ch of [q.ready&&q.channel,q.pool])if(ch)ch.send({type:'broadcast',event:'play',payload:{items:36,forms:1,who:{nick:myNick(),hero:bank.equip[0]},id:q.id,to:q.peer,turn:q.turn,line:q.mine,ack:q.seen,exit,on:q.started&&!q.done,friend:q.code?bank.friendID:null,board:q.code?J.board:null}}).catch(()=>{})
+ for(let ch of [q.ready&&q.channel,q.pool])if(ch)ch.send({type:'broadcast',event:'play',payload:{items:36,forms:1,who:{nick:myNick(),name:bank.name,hero:bank.equip[0]},id:q.id,to:q.peer,turn:q.turn,line:q.mine,ack:q.seen,exit,on:q.started&&!q.done,friend:q.code?bank.friendID:null,board:q.code?J.board:null}}).catch(()=>{})
 }
 function botTurn(q){
  if(!q.mine||q.other||q.thinking)return
@@ -2507,7 +2570,7 @@ function receiveLive(q,m,from){
  if(q.code&&typeof m.board==='string'&&/^[a-f0-9]{64}$/.test(m.board))q.board=m.board
  q.classicProducts=!!q.code?.startsWith('t')&&m.items!==36;q.forms=m.forms===1;q.started=true;q.began=Date.now();q.who=goodNick(m.who?.nick)?{nick:m.who.nick,hero:Number.isInteger(m.who.hero)&&hero[m.who.hero]?m.who.hero:0}:null;q.friend=typeof m.friend==='string'&&/^[a-f0-9]{6}$/.test(m.friend)?m.friend:null
  start(6);series=[];q.base=[0,0];seed=parseInt([q.id,q.peer].sort()[0].slice(0,7),16)%900000+600
- reset(fresh(seed+1));moveRoom(q);sendLive();versus()
+ reset(fresh(seed+1));moveRoom(q);sendLive();versus();if(q.id<m.id)count(q.code?'mac_oda':'mac_rakip');if(q.who)checkRival(q,m.who.name)
  }
  q.ack=m.ack
  if(m.turn===round&&m.line&&!q.other){
@@ -2953,7 +3016,7 @@ function roundStats(a,b,end){
  series.push(mode===6?[b,a]:[a,b])
  if(!end||mode!==6||!live?.friend||!live.code)return
  let id=live.friend,d=J.friends[id]??={wins:[0,0],perfect:[0,0],total:[0,0],rounds:0,best:[0,0],streak:[0,0]}
- d.nick=live.who?.nick;if(live.board)d.board=live.board
+ d.nick=live.who?.nick;d.name=live.who?.name;if(live.board)d.board=live.board
  if(d.week!==weekKey()){d.week=weekKey();d.weekWins=[0,0]}
  let w=points[0]>points[1]?0:1;d.wins[w]++;d.weekWins[w]++
  d.streak[1-w]=0;d.best[w]=Math.max(d.best[w],++d.streak[w])
@@ -2965,7 +3028,7 @@ function matchSummary(){
  let totals=[0,1].map(i=>series.reduce((v,a)=>v+a[i],0))
  sheet(L('Maç özeti','Match summary'),'<small>'+(mode===6?L('Sen / Rakip','You / Rival'):L('Oyuncu 1 / Oyuncu 2','Player 1 / Player 2'))+'</small>'+duelRows([L('Ortalama','Mean'),...series.map((_,i)=>L('Tur ','Round ')+(i+1))],[totals.map(v=>pct(Math.round(v/series.length))),...series.map(a=>a.map(pct))]))
 }
-const friendName=id=>goodNick(J.friends[id]?.nick)?nickText(J.friends[id].nick):id
+const friendName=id=>goodNick(J.friends[id]?.nick)?called(J.friends[id].name,J.friends[id].nick):id
 function friendsHtml(){
  let ids=Object.keys(J.friends),a=[[L('Sen','You'),0]]
  for(let id of ids){let f=J.friends[id];if(f.week===weekKey()){a[0][1]+=f.weekWins[0];a.push([friendName(id),f.weekWins[1]])}}
@@ -2980,7 +3043,7 @@ function friendStats(id){
 function ranksView(kind){
  let w=calendar(),value=kind?w.legacy:J.days[dayID()]?.daily
  let subtitle=kind?L('Haftanın Miras rekoru','Weekly Legacy record'):L('Günün şekli','Daily shape')
- sheet(subtitle,'<p>'+L('Katıldığında diğer oyuncular takma adını ve puanını görebilir.','When you join, other players can see your nickname and score.')+'</p><p>'+nickText(myNick())+' · '+(value==null?'—':kind?value+'/500':pct(value))+'</p>'+(value==null||kind&&!value?L('Önce oyna','Play first'):btn(L('Puanı gönder ve karşılaştır','Submit and compare'),'joinRanks('+kind+')','primary'))+'<div id="boardList"></div>')
+ sheet(subtitle,'<p>'+L('Katıldığında diğer oyuncular adını ve puanını görebilir.','When you join, other players can see your name and score.')+'</p><p>'+myName()+' · '+(value==null?'—':kind?value+'/500':pct(value))+'</p>'+(value==null||kind&&!value?L('Önce oyna','Play first'):btn(L('Puanı gönder ve karşılaştır','Submit and compare'),'joinRanks('+kind+')','primary'))+'<div id="boardList"></div>')
 }
 async function joinRanks(kind){
  let el=$('#boardList'),id=kind?weekKey():dayID(),value=kind?calendar().legacy:J.days[id]?.daily
@@ -2989,11 +3052,11 @@ async function joinRanks(kind){
  try{
  J.token??=crypto.randomUUID();save()
  let friends=Object.values(J.friends).map(d=>d.board).filter(Boolean).slice(-100)
- let {data:res,error}=await (await cloud()).rpc('halfino_scores_v1',{p_token:J.token,p_kind:kind,p_period:id,p_score:value,p_nick:myNick(),p_friends:friends})
+ let {data:res,error}=await (await cloud()).rpc('halfino_scores_v2',{p_token:J.token,p_secret:bank.name?secret():null,p_kind:kind,p_period:id,p_score:value,p_nick:myNick(),p_friends:friends})
  if(error||!res)throw Error()
  J.board=res.id;save()
  if(!el.isConnected)return
- let list=rows=>'<ol class="ranks">'+rows.filter(x=>goodNick([x.a,x.b,x.n])).map(x=>'<li class="'+(x.mine?'me':'')+'"><i>'+(+x.local_pos||+x.pos)+'</i><span>'+nickText([x.a,x.b,x.n])+'</span><b>'+(kind?+x.score:pct(+x.score))+'</b></li>').join('')+'</ol>'
+ let list=rows=>'<ol class="ranks">'+rows.filter(x=>goodNick([x.a,x.b,x.n])).map(x=>'<li class="'+(x.mine?'me':'')+'"><i>'+(+x.local_pos||+x.pos)+'</i><span>'+called(x.name,[x.a,x.b,x.n])+(x.mine?'':flagButton(x.name))+'</span><b>'+(kind?+x.score:pct(+x.score))+'</b></li>').join('')+'</ol>'
  let total=+res.total,pos=+res.rank
  el.innerHTML='<div class="stat">'+L('Dünya','World')+'<b>'+pos+' / '+total+(total>=10?' · '+L('İlk ','Top ')+per(Math.ceil(100*pos/total)):'')+'</b></div><h3>'+L('Arkadaşlar','Friends')+'</h3>'+list(res.friends)+(res.friends.length===1?'<small>'+L('Sıralamaya katıldıktan sonra kodla maç yapın. İkiniz de bu dönemin skorunu gönderin.','Play a room match after joining. Both players need to submit this period.')+'</small>':'')+'<h3>'+L('Dünya sıralaması','World ranking')+'</h3>'+list(res.top)
  }catch{el.textContent=L('Sıralama yüklenemedi. Yeniden dene.','Could not load scores. Try again.')}
@@ -3029,5 +3092,5 @@ function cupCut(r){
 
 initBank()
 new ResizeObserver(resize).observe(c)
-start();resize();accept();resumeLive();window.addEventListener("hashchange",accept);document.addEventListener("pointerdown",music,{once:true})
+start();resize();accept();resumeLive();countDaily();window.addEventListener("hashchange",accept);document.addEventListener("pointerdown",music,{once:true})
 </script></html>

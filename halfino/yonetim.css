@@ -1,0 +1,12 @@
+/* Ortak görünüm ../yonetim.css dosyasından gelir, burada yalnız Halfino'ya özel olanlar var */
+:root { --one: #7c62ea; }
+@media (prefers-color-scheme: dark) { :root { --one: #9c87f5; } }
+button { min-height: 2.75rem; padding: .375rem .875rem; border: 1px solid var(--line); border-radius: .75rem; background: transparent; color: inherit; font: inherit; font-size: .875rem; cursor: pointer; }
+button.ana { border-color: var(--one); background: var(--one); color: #fff; }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 3px solid var(--one); outline-offset: 2px; }
+.adlar { margin-top: .75rem; padding: 0; list-style: none; }
+.adlar li { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .5rem 0; border-top: 1px solid var(--line); }
+.adlar span { flex: 1; min-width: 8rem; }
+.adlar small { display: block; color: var(--quiet); }
+.kod { margin: .75rem 0; padding: .875rem; border-radius: .75rem; background: var(--page); font: .8125rem/1.5 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; user-select: all; }
