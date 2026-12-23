@@ -204,12 +204,68 @@ dialog.lab{max-height:94dvh;padding-bottom:15px}
 .labActions{gap:9px;margin-top:10px}
 .labActions button{padding:10px;flex:1;font-size:14px}
 @media(max-height:670px){.lab h2:first-child{padding-block:10px;font-size:18px}.labStage{margin:6px 0;height:30dvh}#labRail img,#labRail span{height:38px}#labRail{padding:7px 3px}.lab #trialGoal button{font-size:11px;padding:8px 5px}.lab .close{top:3px}}
+footer button{font-size:clamp(11px,3.2vw,14px);white-space:nowrap;letter-spacing:-.3px}
+.matchList{display:grid;gap:12px;margin:4px 0}
+.pickMatch{justify-content:start;text-align:left;padding:12px;gap:12px;font-size:18px;background:#a4f0d2}
+.pickMatch:nth-child(2){background:#ffda96}.pickMatch:nth-child(3){background:#d5c8ff}
+.pickMatch i{font-size:20px;background:var(--cream);border:2px solid;border-radius:50%;width:45px;line-height:41px;text-align:center;transform:rotate(-10deg)}
+.pickMatch span{flex:1}.pickMatch small,.socialID small,.milestone small{margin:1px 0;color:#473f57;font-size:12px;display:block}
+.socialGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 8px;margin-bottom:16px}
+.socialGrid button{font-size:14px;padding:13px 3px;background:#fffef8}
+.socialID{border-radius:18px;background:#b9f3dc;padding:10px;display:flex;align-items:center;gap:12px;margin-bottom:12px;text-align:left;font-weight:900}
+.winLayer{position:absolute;inset:0;margin:auto;z-index:2;border:0;padding:0;width:85%;height:fit-content;background:none;box-shadow:none;max-width:335px}
+.podium,.routeTop{position:relative;overflow:hidden;border-radius:23px;border:2px solid #28243f;padding:15px;width:100%;color:white;background:linear-gradient(135deg,#863366,#e67137);margin-bottom:12px;text-align:center}
+.podium{display:grid;justify-items:center;gap:3px;font-size:18px;background:repeating-conic-gradient(from 10deg,#ffffff13 0deg 12deg,transparent 12deg 24deg),linear-gradient(#ac3558,#e9753c)}
+.v1{background:radial-gradient(ellipse at bottom,#61f6be,transparent 74%),linear-gradient(110deg,#1c2c65,#008378)}
+.v2{background:radial-gradient(#fff6 1px,transparent 1.6px) 0 0/21px 21px,linear-gradient(130deg,#36245f,#7650ca)}
+.podium span{font-size:13px;font-weight:900;letter-spacing:3px}.podium strong{font-size:22px;background:#29243f;border-radius:20px;padding:2px 18px}
+#reactBar{position:absolute;right:10px;top:4px;display:flex;flex-direction:row-reverse;gap:4px;z-index:3}
+#reactBar div{display:none}#reactBar.open div{display:flex;background:#fff9eb;box-shadow:0 3px #28243f;border-radius:20px;border:2px solid var(--ink)}
+#reactBar button{padding:0;font-size:22px;width:36px;height:36px;border-radius:50%;box-shadow:0 2px #28243f}
+#reactBar div button{border:0;box-shadow:none;background:none}
+.reactionPop{position:absolute;left:12px;top:20%;background:var(--cream);border:2px solid var(--ink);padding:7px 12px;font-weight:900;border-radius:20px;pointer-events:none;z-index:4}
+.windowArt{width:100%;position:relative;overflow:hidden;background:radial-gradient(circle at 78% 45%,#fff6 0 19%,transparent 19.5% 24%,#fff3 24.5% 25%,transparent 25.5%),linear-gradient(115deg,#211b41,var(--b) 62%,var(--a));justify-content:space-between;padding:15px;color:white;text-align:left;border-radius:22px}
+.windowArt img{width:36%;height:auto;filter:drop-shadow(0 7px 5px #24172877)}
+.windowArt small{margin:0 0 4px;color:var(--a);letter-spacing:2px;font-weight:900;font-size:10px}
+.windowArt b{display:block;line-height:1.08;font-size:clamp(19px,5.6vw,25px);letter-spacing:-.6px}
+.windowArt em{display:inline-block;font-size:12px;font-style:normal;color:var(--ink);background:var(--a);padding:5px 11px;margin-top:10px;border-radius:12px}
+.dots{display:flex;justify-content:center}.dots button{padding:0;width:34px;height:31px;border:0;background:none;box-shadow:none}
+.dots button:before{content:'';border-radius:8px;width:9px;height:7px;background:#cbc3ba}
+.dots button[aria-pressed=true]:before{width:25px;background:var(--ink)}
+.setTile{flex-direction:column}.setTile small{margin:0}.setTile img{max-width:94%;object-fit:contain}.setTile .swatch{width:89%;border-radius:11px}.colorChip{display:grid;place-items:center;width:64px;height:60px;border-radius:20px;font-size:32px}
+.routeTop{background:linear-gradient(120deg,#30234e,#523f86);border-color:var(--ac);padding:13px 8px}.routeTop small{color:white;margin:2px}
+.routeTop>div:last-child{display:flex;justify-content:space-around;gap:3px;margin-top:9px}
+.prizePic{width:clamp(43px,13vw,60px);aspect-ratio:1;border-radius:15px;display:grid;place-items:center;background:#28243f;color:var(--ac);position:relative;font-weight:900;flex:none;font-size:12px}
+.prizePic img{width:92%;height:auto}.prizePic i{font-style:normal}.p0 i{position:absolute;bottom:1px;font-size:18px}.p2{border:3px solid var(--ac)}.p3{font-size:21px}.p4{background:linear-gradient(135deg,var(--ac),#403776);color:white}
+.milestone{display:flex;gap:9px;align-items:center;background:#fffef8;border:2px solid #e2dacd;padding:10px 7px;border-radius:17px;margin:9px 0;font-size:13px;text-align:left}
+.milestone.nextPrize{border-color:var(--ink);box-shadow:0 3px var(--ink)}.milestone.got{background:#d5f9e9}.milestone div{flex:1}
+.steps{display:flex;gap:3px;margin-top:6px}.steps span{flex:1;text-align:center;font-weight:800;font-size:10px;background:#ede8df;border-radius:7px;padding:5px 0}.steps span:last-child{background:#ffe398}.steps span.lit{background:var(--mint)}
+.fullPerfect{inset:0;position:fixed;pointer-events:auto;z-index:12;background:radial-gradient(ellipse,#603792e8,#191535ed);display:grid;place-items:center;color:#ffe583;text-align:center;font-weight:1000}
+.fullPerfect canvas{height:auto;width:min(56vw,31dvh,265px);margin:auto}.fullPerfect strong{font-size:clamp(34px,10vw,62px);letter-spacing:-2px;text-shadow:0 5px #2b2046}.fullPerfect b{font-size:23px;letter-spacing:4px}
+.fullPerfect i{position:absolute;width:9px;height:15px;border-radius:4px;z-index:-1}
+@keyframes hoverHero{50%{transform:translateY(-5px) rotate(5deg) scale(1.04)}}
+@keyframes flyPiece{to{transform:translate(var(--x),var(--y)) rotate(500deg);opacity:.1}}
+@keyframes popIn{from{opacity:.1;transform:translateY(12px) scale(.94)}}
+@keyframes cheer{0%,100%{opacity:0}16%,80%{opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+.windowArt img,.podium img,.tiles .tile img:not(.swatch){animation:hoverHero 3s ease-in-out infinite}
+.tiles article:nth-child(even) img{animation-delay:-1.5s}
+.tiles article,.winLayer,.reactionPop{animation:popIn .27s ease-out}
+.fullPerfect{animation:cheer 1.18s both}.fullPerfect canvas{animation:hoverHero .45s 2}.fullPerfect i{animation:flyPiece 1.15s ease-out both}
+}
+@media(max-height:625px){.pickMatch{padding:8px}.podium{gap:0;padding:6px}.podium img{height:41px;width:auto}.windowArt{padding:9px 13px}}
+.previewReward{border-radius:20px;min-height:158px;display:grid;place-items:center;align-content:center;color:white;gap:10px}
+.previewReward canvas{height:auto;width:100%}.previewReward .prizePic{width:106px;border-radius:26px}
+.previewReward b{color:var(--ac);font-size:18px}
+.routeTop>div button{padding:0;background:none;border:0;box-shadow:none;font-size:12px;color:white}
+.p0 i{background:var(--ac);width:24px;height:9px;bottom:12%;clip-path:polygon(0 0,50% 35%,100% 0,100% 100%,50% 65%,0 100%);color:transparent}
+@media(prefers-reduced-motion:no-preference){.tiles .tile .swatch{animation:hoverHero 3.8s ease-in-out infinite}.tiles .tile span{animation:hoverHero 4.2s ease-in-out infinite}}
 </style>
 <main><header><div id="logo"><img src="/gizlioyun/logo.png" alt="">halfino</div><button id="avatar" onclick="profile()"></button><button id="wallet" onclick="shop()"></button><div class="row"><button class="icon" id="sound" aria-label="Ses"></button><button class="icon" id="settings" aria-label="Ayarlar"></button></div></header>
 <div id="heading"><button id="level"></button><div id="stars"></div><div id="banner"></div></div>
 <div id="play"><canvas id="c" aria-label="Şekli iki eşit alana bölmek için sürükle"></canvas></div>
 <div id="feedback"></div>
-<nav></nav><footer><button onclick="rewards()">🏆 Ödüller</button><button onclick="shop()">🛍️ Mağaza</button><button onclick="profile()">👤 Profil</button></footer></main><dialog id="modal"></dialog>
+<nav></nav><footer><button onclick="rewards()">🏆 Ödüller</button><button onclick="shop()">🛍️ Mağaza</button><button onclick="socialHub()">💬 Sosyal</button><button onclick="profile()">👤 Profil</button></footer></main><dialog id="modal"></dialog>
 <script>
 'use strict'
 const $=s=>document.querySelector(s),c=$('canvas');let ctx=c.getContext('2d'),modal=$('dialog'),pi=Math.PI
@@ -226,7 +282,7 @@ const per=v=>L('%'+String(v).replace('.',','),v+'%')
 document.documentElement.lang=lang;document.title=L('Halfino • Tam ortadan kes','Halfino • Cut it exactly in half')
 if(lang==='en'){
  $('#sound').ariaLabel='Sound';$('#settings').ariaLabel='Settings';$('#c').ariaLabel='Drag to split the shape into two equal areas'
- document.querySelectorAll('footer button').forEach((b,i)=>b.textContent=['🏆 Rewards','🛍️ Shop','👤 Profile'][i])
+ document.querySelectorAll('footer button').forEach((b,i)=>b.textContent=['🏆 Rewards','🛍️ Shop','💬 Social','👤 Profile'][i])
 }
 function setLang(){data.lang=lang==='en'?'tr':'en';save();location.reload()}
 function save(){try{let json=JSON.stringify(data);localStorage.halfyV1=json;window.native?.save(json)}catch{}} // native: only inside the iPhone app
@@ -266,9 +322,12 @@ function cut(p,a,b){
  let first=Math.round(10000*areas[0]/sum)
  return {halves,normal:[-dy/L,dx/L],values:[first,10000-first],score:Math.min(first,10000-first),a,b}
 }
-function normalize(p){
+function normalize(p,legacy=false){
  let axes=[0,1].map(i=>p.map(q=>q[i])),bounds=axes.map(z=>[Math.min(...z),Math.max(...z)]),size=Math.max(...bounds.map(([l,h])=>h-l))
- return p.map(q=>q.map((v,i)=>(v-(bounds[i][0]+bounds[i][1])/2)/size))
+ let span=bounds.map(([a,b])=>b-a)
+ // Rescale exceptionally narrow leftovers about their centre, preserving area ratios.
+ let scale=span.map(d=>legacy?Math.min(size,Math.max(1e-8,d/.45)):size)
+ return p.map(q=>q.map((v,i)=>(v-(bounds[i][0]+bounds[i][1])/2)/scale[i]))
 }
 function random(seed){return ()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)}
 const ring=(n,fn)=>Array.from({length:n},(_,i)=>fn(i*2*pi/n,i))
@@ -397,6 +456,7 @@ function scaleFinish(r){
  }
  earn(merit(match?a:Math.min(a,b)));save()
  let who=match?(winner?L('Rakip','Rival'):L('Sen','You')):L('Oyuncu ','Player ')+(winner+1)
+ if(end){reactTools();showWin(who)}
  let title=winner<0?L('Berabere','Draw'):who+' · '+(end?L('Maç galibi','Match winner'):L('Tur galibi','Round winner'))
  let actions=end?btn(L('Rövanş','Rematch'),match?'joinLive(lastRoom)':'start(2,true)','primary')+btn(L('Menü','Menu'),'start();arena()'):match?'<small>'+L('Yeni tur birazdan','Next round shortly')+'</small>':btn(L('Sonraki tur','Next round'),'advance()','primary')
  tip(L('Tartılıyor…','Weighing…'),food.name+' · '+food.target+' g')
@@ -529,7 +589,7 @@ const spring=s=>calm?1:s<=0?0:1-Math.exp(-9*s)*Math.cos(11*s)
 const sway=s=>calm||s<=0?0:Math.exp(-5*s)*Math.sin(10*s)
 const isDuel=()=>mode===2||mode===4||mode===6
 const flawless=()=>result.score===rule.goal&&!isDuel()
-const openAt=()=>calm||isDuel()?0:flawless()?560:200 // ms from release until the halves part
+const openAt=()=>calm||isDuel()?0:flawless()?640:200 // ms from release until the halves part
 let entry=null,flip=null,moving=false
 function enter(p,keep){
  if(calm||!poly)return
@@ -543,6 +603,8 @@ function enter(p,keep){
  entry={kind:'slide',at,time:460,ghost}
 }
 function reset(p,keep){
+ document.querySelectorAll('.winLayer,.fullPerfect,.reactionPop').forEach(el=>el.remove())
+ reactTools()
 
  if(weighing){p=weighShape();entry=flip=null}else enter(p,keep);$('main').classList.remove('hush')
  rule=mode?{k:-1,shift:[0,0],goal:5000,limit:500}:stage(data.lv)
@@ -679,7 +741,7 @@ function blade(r,ms,open){
  ctx.beginPath();ctx.moveTo(tail,0);ctx.quadraticCurveTo(head-8,-6,head+9,0);ctx.quadraticCurveTo(head-8,6,tail,0);let hue=neon[trailIndex(bank.equip[1])];if(hue){ctx.shadowColor=hue;ctx.shadowBlur=14}ctx.fillStyle='white';ctx.fill();stroke(hue||ink,hue?1.6:1.4);ctx.restore()
 }
 function drawSplit(ms,open){
- let sec=(ms-open)/1000,k=spring(sec),q=calm?1:(ms-open)/700,r=result,[x,y]=r.normal
+ let sec=(ms-open)/1000,k=spring(flawless()?sec*(.32+.68*ease(sec/.85)):sec),q=calm?1:(ms-open)/700,r=result,[x,y]=r.normal
  if(ms<open){
  let press=ease(ms/Math.min(open,220)),turn=Math.atan2(y,x),mid=x*r.a[0]*S+y*r.a[1]*S
  ctx.save();ctx.translate(x*mid,y*mid);ctx.rotate(turn);ctx.scale(1-.075*press,1+.03*press);ctx.rotate(-turn);ctx.translate(-x*mid,-y*mid)
@@ -703,7 +765,13 @@ function drawSplit(ms,open){
  let show=calm?1:ease((ms-open-90)/420)
  r.values.forEach((v,i)=>{
  let [u,w,room]=spots[i],thin=room<.13,d=(i?-1:1)*S*(.104*k*reach(v/1e4)+(thin?room+.1:0)),text=pct(Math.round(show*v))
- ctx.save();ctx.globalAlpha=Math.min(1,show*3);ctx.translate(x*d+u*S,y*d+w*S);ctx.scale(.8+.2*show,.8+.2*show)
+ let textX=x*d+u*S,textY=y*d+w*S
+ if(mode===1){
+ let pad=Math.min(48,S*.21)
+ textX=Math.max(-W/2+pad,Math.min(W/2-pad,textX))
+ textY=Math.max(-H/2+16,Math.min(H/2-16,textY))
+ }
+ ctx.save();ctx.globalAlpha=Math.min(1,show*3);ctx.translate(textX,textY);ctx.scale(.8+.2*show,.8+.2*show)
  ctx.font='bold '+Math.min(23,S*.082)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=ink;ctx.lineWidth=4;ctx.strokeStyle='#fffdf6';ctx.strokeText(text,0,0);ctx.fillText(text,0,0);ctx.restore()
  })
  materialBurst(r,q);scatter(r,q)
@@ -739,10 +807,11 @@ function draw(){
  ctx.translate(W*.5*(1-settle(v)),0);ctx.rotate(.09*(1-settle(v))-.05*Math.sin(pi*v)*v)
  }else if(entry?.kind==='rise'){let v=settle(u)+.05*Math.sin(pi*u);twinkles(ease(u));alpha=ease(u*2);ctx.scale(.82+.18*v,.82+.18*v)}
  else if(entry?.kind==='grow'){
- let h=entry.cut.halves[entry.keep],lo=[0,1].map(i=>Math.min(...h.map(q=>q[i]))),hi=[0,1].map(i=>Math.max(...h.map(q=>q[i]))),size=Math.max(hi[0]-lo[0],hi[1]-lo[1])
- let e=ease(u),d=(entry.keep?-1:1)*.104*reach(entry.cut.values[entry.keep]/1e4),z=size+(1-size)*e
- if(u<.6)halves(entry.p,entry.cut,1,{only:1-entry.keep,drop:{i:1-entry.keep,p:ease(u/.6)}}) // the smaller half falls away
- twinkles(e);ctx.translate(((lo[0]+hi[0])/2+entry.cut.normal[0]*d)*S*(1-e),((lo[1]+hi[1])/2+entry.cut.normal[1]*d)*S*(1-e));ctx.scale(z,z)
+ let h=entry.cut.halves[entry.keep],fit=entry.fit??=legacyFit(h)
+ let e=ease(u),d=(entry.keep?-1:1)*.104*reach(entry.cut.values[entry.keep]/1e4)
+ if(u<.6)halves(entry.p,entry.cut,1,{only:1-entry.keep,drop:{i:1-entry.keep,p:ease(u/.6)}})
+ twinkles(e);ctx.translate(...fit.center.map((v,i)=>(v+entry.cut.normal[i]*d)*S*(1-e)))
+ ctx.rotate(fit.angle*(1-e));ctx.scale(...fit.axis.map(v=>v+(1-v)*e))
  }else twinkles(1)
  let elapsed=pending?0:Math.max(0,now-shownAt)
  if(rule.spin){angle=elapsed*.00065;poly=rotated(rule.p,angle)}
@@ -756,12 +825,13 @@ function draw(){
  ctx.restore()
  cancelAnimationFrame(animation)
  let burst=result&&flawless()&&!calm?(ms-open)/1100:1
- if(burst>0&&burst<1){ctx.save();ctx.translate(W/2,H/2);animatePerfect(burst);perfectMark(burst);ctx.restore()}
+ if(burst>0&&burst<1){ctx.save();ctx.translate(W/2,H/2);animatePerfect(burst);ctx.restore()}
  moving=!!(entry||flip||(result?!calm&&ms<open+(duel?900:1300):drag||rule.spin&&!pending||rule.memory&&!pending&&now-shownAt<2350))
  if(moving)animation=requestAnimationFrame(draw)
 }
 // Text, stars and coins wait for the halves; the score must not be readable before the cut lands.
 function land(html){
+ if(flawless())bigPerfect()
  let open=openAt(),wait=calm?0:isDuel()?780:open+150,shown=result
  $('#feedback').style.setProperty('--d',wait+'ms');$('#feedback').innerHTML=html
  $('main').classList.toggle('hush',open>300);quiet=performance.now()+open
@@ -799,7 +869,7 @@ function finish(r){
  title=(w<0?L('Berabere','Draw'):L((w+1)+'. oyuncu ','Player '+(w+1)+' ')+(end?L('maçı kazandı!','wins the match!'):L('turu aldı','wins the round')))+'<small>🔵 '+pct(firstCut.score)+' &nbsp; 🟡 '+pct(s)+'</small>'
  if(mode===6){title=(w<0?L('Berabere','Draw'):w===1?(end?L('Maçı kazandın!','You won the match!'):L('Turu aldın!','You won the round!')):end?L('Maçı rakip kazandı','Rival won the match'):L('Turu rakip aldı','Rival won the round'))+'<small>'+L('🔵 Rakip ','🔵 Rival ')+pct(firstCut.score)+L(' · 🟡 Sen ',' · 🟡 You ')+pct(s)+'</small>'}
  roundStats(firstCut.score,s,end)
- if(end){if(mode===6)endOnline(points[0]>points[1]);else recordMatch(null,'Yerel',points.join(' – '))}
+ if(end){reactTools();showWin(mode===6?(points[0]===3?L('Sen','You'):rivalName()):L('Oyuncu ','Player ')+(w+1));if(mode===6)endOnline(points[0]>points[1]);else recordMatch(null,'Yerel',points.join(' – '))}
  if(mode===6&&!end){let q=live,n=round;setTimeout(()=>{if(live!==q||mode!==6||round!==n||!result)return;if($('#compare'))modal.close();nextOnline()},5000)}
  actions=btn(L('Çizgiler','Lines'),'inspectCuts()')+(mode===2||end&&!live?.code?btn(L('Dene','Try'),'practice()'):'')+(mode===6&&end?live?.code?btn(L('Rövanş','Rematch'),'joinLive(lastRoom)'):btn(L('Yeni rakip','New rival'),'joinLive()'):'')+(mode===6?btn(end?L('Menü','Menu'):L('Devam','Continue'),end?'leaveRoom();start();arena()':'nextOnline()','primary'):end?btn(L('Rövanş','Rematch'),'start(2)','primary'):btn(L('Devam','Continue'),'advance()','primary'))
  }
@@ -809,11 +879,11 @@ function finish(r){
 }
 function advance(){
  round++
- if(mode===1){let keep=result.values[0]>=5000?0:1;reset(normalize(result.halves[keep]),keep)}
+ if(mode===1){let keep=result.values[0]>=5000?0:1;let fit=legacyFit(result.halves[keep]);reset(fit.p,keep)}
  else{player=0;firstCut=null;reset(shape(seed+round))}
 }
 function coord(e){let b=c.getBoundingClientRect();return [(e.clientX-b.left-W/2)/S-rule.shift[0],(e.clientY-b.top-H/2)/S-rule.shift[1]]}
-c.onpointerdown=e=>{if(result&&flawless()&&!calm&&performance.now()-stamp<1700){stamp-=2000;quiet=0;$("#feedback").style.setProperty("--d","0ms");$("main").classList.remove("hush");draw();return}if(waiting||result||drag||!e.isPrimary||e.button!==0)return;if(rule.memory&&performance.now()-shownAt<2300)return
+c.onpointerdown=e=>{if(result&&flawless()&&!calm&&performance.now()-stamp<1800){$('.fullPerfect')?.remove();stamp-=2000;quiet=0;$("#feedback").style.setProperty("--d","0ms");$("main").classList.remove("hush");draw();return}if(waiting||result||drag||!e.isPrimary||e.button!==0)return;if(rule.memory&&performance.now()-shownAt<2300)return
  entry=flip=null
  c.setPointerCapture(e.pointerId);let a=coord(e);drag={id:e.pointerId,a,b:a};tone(330,.04)}
 c.onpointermove=e=>{if(result)return;idleAt=Date.now();let p=coord(e);gaze=p.map(v=>Math.max(-5,Math.min(5,v*13)));if(drag&&drag.id===e.pointerId)drag.b=p;draw()}
@@ -951,7 +1021,8 @@ function shop(t=shopTab){
  return '<article class="rarity r'+rarity(t,i)+'"><small>'+rarityText[rarity(t,i)]+'</small><button class="tile '+state+'" '+(active||!has&&!cost?'disabled':'onclick="selectItem('+t+','+i+')"')+'>'+(t===0?avatarArt(i):t===1?swatch(i):t===3?textureArt(i):'<span>'+icons[i]+'</span>')+name+'<small>'+action+'</small></button>'+'<div class="minirow">'+btn(L('Dene','Try'),'tryOn('+t+','+i+')')+(!has?goalButton(t,i):t===0?btn(L('Ustalık','Mastery'),'mastery('+i+')'):'')+'</div></article>'
  })
  html=html.join('')
- sheet(L('Mağaza · 🪙 ','Shop · 🪙 ')+bank.coins,collectionBar()+tabs(shelves.map(s=>s[0]),t,'shop')+'<section class="tiles">'+html+'</section><small>'+L('Altınla alabileceğin ürünler yeşil fiyatla gösterilir. Kilitli ürünler hedefi tamamlayınca açılır.','Items you can afford have a green price. Locked items open when you reach their goal.')+'</small>')
+ sheet(L('Mağaza · 🪙 ','Shop · 🪙 ')+bank.coins,'<div id="feature"></div>'+collectionBar()+tabs(shelves.map(s=>s[0]),t,'shop')+'<section class="tiles">'+html+'</section><small>'+L('Altınla alabileceğin ürünler yeşil fiyatla gösterilir. Kilitli ürünler hedefi tamamlayınca açılır.','Items you can afford have a green price. Locked items open when you reach their goal.')+'</small>')
+ feature()
 }
 function selectItem(t,i,buy=false){
  if(!shelves[t]?.[1][i])return
@@ -988,7 +1059,12 @@ function profile(){
  modal.className='player'
 }
 let gaze=[0,0],idleAt=Date.now()
-function face(x,y,size=1,emotion){studio.portrait(styleID(),x*S,y*S,.26*size*S,true);ctx.save();ctx.translate(x*S,y*S);reaction(size,emotion);ctx.restore()}
+function face(x,y,size=1,emotion){
+ let t=calm?1:Math.min(1,(performance.now()-stamp-openAt())/800)
+ ctx.save();ctx.translate(x*S,y*S)
+ if(emotion==='miss'){ctx.rotate(.13*Math.sin(6*pi*t)*(1-t));ctx.font='900 '+Math.max(14,S*.074)+'px system-ui';ctx.fillStyle='#ff594d';ctx.fillText('!',size*S*.14,-size*S*.12)}
+ else if(!calm)ctx.rotate(.14*Math.sin(4*pi*t)*(1-t))
+ studio.portrait(styleID(),0,0,.26*size*S,true);reaction(size,emotion);ctx.restore()}
 const textures={}
 function texture(i){
  if(!i)return
@@ -1138,19 +1214,22 @@ function shell(p,i){
 }
 function expression(i,t,mini=false){
  let y=[5,7,18][i],rx=mini?0:look[0]*4,ry=mini?0:look[1]*4
- let blink=mini?1:Math.min(1,Math.abs((t+350)%3560-1780)/83),happy=result&&result.score>=4800&&!mini
+ let blink=mini?1:Math.min(1,Math.abs((t+350)%3560-1780)/83),happy=result&&result.score===rule.goal&&!mini,surprise=result&&!mini&&Math.abs(result.score-rule.goal)>rule.limit
  g.save();g.translate(rx*.5,y+ry*.4)
  for(let d of [-1,1]){
  let x=d*(i===1?34:42)
  cheek(x*1.37,17)
  if(!mini&&bank.equip[0]===9&&!drag&&!result&&performance.now()-idleAt>3500){g.beginPath();g.arc(x,-4,9,0,pi);stroke(ink,4);continue}
+ if(surprise){ellipse(x,0,17,21,'white');ellipse(x,0,10,13,ink);ellipse(x-3,-5,4,4,'white');continue}
  if(happy){g.beginPath();g.arc(x,2,10,pi+.2,2*pi-.2);stroke(ink,5);continue}
  g.save();g.translate(x,0);g.scale(1,Math.max(.1,blink))
  ellipse(0,0,11,15,ink);ellipse(0,6,8,6,['#a6574a','#277069','#6b519b'][i])
  ellipse(-3.4+rx,ry-5,4.2,4.8,'white');ellipse(4+rx*.3,ry*.3+6,1.8,1.9,'#fffbeb')
  g.restore()
  }
- if(drag&&!mini){ellipse(0,16,7,10,ink);ellipse(0,21,4,3,'#ff92ab')}
+ if(surprise){ellipse(0,16,10,14,ink);ellipse(0,23,6,5,'#ff7894')}
+ else if(happy){shape('M-16 8 Q0 15 16 8 Q12 34 0 34 Q-13 34 -16 8',ink);ellipse(0,26,8,5,'#ff718f')}
+ else if(drag&&!mini){ellipse(0,16,7,10,ink);ellipse(0,21,4,3,'#ff92ab')}
  else if(i===0){
  shape('M-8 5 Q0 2 8 5 Q4 14 0 13 Q-5 12 -8 5',ink)
  g.beginPath();g.moveTo(-16,16);g.quadraticCurveTo(-7,24,0,12);g.quadraticCurveTo(7,24,16,16);stroke(ink,3.5)
@@ -1225,7 +1304,7 @@ function critter(i,mini){
  if(i===9){shape('M-18 -76L0 -114L18 -76Z','#73e9da',c,4);star(101,5,11,'#ffe38a')}
  let mood=[0,1,1,1,2,0,2][i-3]
  expression(mood,performance.now(),mini)
- if(!drag||mini){
+ if(!drag&&!result||mini){
  if(i===4)shape('M-16 18 Q0 9 16 18 Q0 46 -16 18','#ffb534','#b9652c',3)
  if(i===7){disk(0,22,15,20,'#483660');ellipse(-4,15,5,6,'#fff9')}
  }
@@ -1465,7 +1544,7 @@ function pickForm(i){
 }
 function sample(play=false){
  let el=$('#labCanvas'),g=el.getContext('2d'),p=stage([1,5,35,45][trialShape]).p,hint=$('#labHint')
- let w=el.width=el.clientWidth*2,h=el.height=el.clientHeight*2,cy=(h-66)/2,size=Math.min(w*.72,h-92),pointer=null,a,b,token={},raf
+ let w=el.width=el.clientWidth*2,h=el.height=el.clientHeight*2,cy=(h-82)/2,size=Math.min((w-16)/1.48,(h-101)/1.48),pointer=null,a,b,token={},raf
  el.lab=token
  let prompt=L('Kaydırarak kes','Swipe to slice')
  function drawLab(r,ms=0){
@@ -1622,16 +1701,154 @@ function recordMatch(won,label,score){
  save()
 }
 const league=()=>L(['Bronz','Gümüş','Altın','Platin','Elmas','Usta'],['Bronze','Silver','Gold','Platinum','Diamond','Master'])[Math.min(5,Math.floor(bank.cups/100))]
+const eventPalettes=[['#fff5ed','#ffafca','#f04d8d','#946de3'],['#493284','#131133','#c8b7ff','#7eefeb'],['#efffff','#94daff','#418eff','#fff'],['#fff5d8','#ffbfb3','#ff5a7b','#ad5575']]
+const moods=['👏','😮','😂','🔥','🤝','🎯'],vStyles=L(['Gün doğumu','Kutup ışığı','Kozmos'],['Sunrise','Aurora','Cosmos'])
 function arena(){
- let nick=allowLive?'<p>'+nickText(myNick())+' · '+league()+' · '+bank.cups+L(' kupa',' trophies')+'</p>':''
- sheet(L('Düello','Duel'),'<div class="brief">'+how(duelArt)+'<p><b>'+L('Klasik veya Hassas Tartı','Classic or Precision Scale')+'</b>'+L('. Klasikte ortayı, tartıda hedef gramı tuttur. 3 tur kazan, maçı al!','. Aim for half in Classic or match the target weight. First to three wins.')+'</p></div>'+nick+'<div class="stack">'+btn('⚖ '+scaleName,'scalesMenu()','primary')+onlineButtons()+btn(L('Turnuva','Tournament'),'cupMenu()')+btn(L('Aynı telefonda','On one phone'),'start(2)',allowLive?'':'primary')+'</div>'+(allowLive?'<div class="row">'+btn(L('🏆 Sıralama','🏆 Ranking'),'ranking()')+btn(L('Takma ad','Nickname'),'nickSheet(false)')+'</div><div class="row">'+btn(L('Arkadaşlar','Friends'),'board()')+btn(L('Geçmiş','History'),'matchLog()')+'</div>':btn(L('Maç geçmişi','Match history'),'matchLog()')))
+ let choice=(i,title,copy,fn)=>btn('<i>'+['50','g','★'][i]+'</i><span>'+title+'<small>'+copy+'</small></span>›',fn,'pickMatch')
+ sheet(L('Düello','Duel'),'<div class="matchList">'+choice(0,L('Klasik','Classic'),L('Ortaya en yakın kesim','Closest to half'),'classicMenu()')+choice(1,scaleName,L('Hedef gramı tuttur','Match the target weight'),'scalesMenu()')+choice(2,L('Turnuva','Tournament'),L('Eleme usulü','Knockout with friends'),'cupMenu()')+'</div>')
+}
+function classicMenu(){
+ sheet(L('Klasik','Classic'),'<p>'+L('Aynı şekli kesin. Ortaya en yakın kesim turu alır. 3 tur kazanan maçı alır.','Cut the same shape. Closest to half wins the round. First to three wins.')+'</p><div class="stack">'+onlineButtons()+btn(L('Aynı telefonda','On one phone'),'start(2)',allowLive?'':'primary')+btn(L('‹ Düello','‹ Duel'),'arena()')+'</div>')
+}
+function socialHub(){
+ sheet(L('Sosyal','Social'),'<div class="socialID">'+avatarArt(bank.equip[0])+'<div>'+nickText(myNick())+'<small>'+league()+' · '+bank.cups+L(' kupa',' trophies')+'</small></div></div><div class="socialGrid">'+(allowLive?btn(L('Sıralama','Rankings'),'ranking()'):'')+btn(L('Arkadaşlar','Friends'),'board()')+btn(L('Takma ad','Nickname'),'nickSheet(false)')+btn(L('Maç geçmişi','History'),'matchLog()')+'</div><div class="minirow">'+btn(L('Zafer ekranı','Victory screen'),'victorySettings()')+btn((bank.mutedReacts?'○ ':'✓ ')+L('Tepkiler','Reactions'),'bank.mutedReacts=!bank.mutedReacts;save();socialHub();reactTools()')+'</div>')
+}
+function victoryPanel(name,score,h=bank.equip[0]){
+ return '<div class="podium v'+(bank.vStyle||0)+'"><span>✦　'+L('ZAFER','VICTORY')+'　✦</span>'+avatarArt(bank.equip[0])+'<b>'+name+'</b><strong>'+score+'</strong></div>'
+}
+function victorySettings(){
+ sheet(L('Zafer ekranı','Victory screen'),victoryPanel(hero[bank.equip[0]],'3 – 1')+tabs(vStyles,bank.vStyle||0,'chooseVictory')+btn(L('‹ Sosyal','‹ Social'),'socialHub()'))
+}
+function chooseVictory(i){bank.vStyle=i;save();victorySettings()}
+function showWin(who){
+ let shown=result,h=mode===6&&points[1]===3?live?.who?.hero??0:bank.equip[0]
+ setTimeout(()=>{
+ if(result!==shown||!points.includes(3)||!isDuel()||modal.open)return
+ let el=document.createElement('button');el.className='winLayer';el.innerHTML=victoryPanel(who,points.join(' – '),h);el.onclick=()=>el.remove()
+ $('#play').append(el);setTimeout(()=>el.remove(),2700)
+ },weighing?2450:1150)
+}
+function reactTools(){
+ $('#reactBar')?.remove()
+ if(mode===6&&live?.bot||![2,6].includes(mode)||bank.mutedReacts||points.includes(3)||cupTurn)return
+ let el=document.createElement('div');el.id='reactBar'
+ el.innerHTML=btn('☺','this.parentElement.classList.toggle(&quot;open&quot;)')+'<div>'+moods.map((v,i)=>btn(v,'sayMood('+i+')')).join('')+'</div>'
+ el.firstChild.setAttribute('aria-label',L('Tepkiler','Reactions'));$('#play').append(el)
+}
+function popMood(i,from){
+ let el=document.createElement('div');el.className='reactionPop';el.textContent=from+' '+moods[i]
+ $('#play').append(el);setTimeout(()=>el.remove(),1450)
+}
+let lastMood=0
+function sayMood(i){
+ $('#reactBar')?.classList.remove('open')
+ if(bank.mutedReacts||Date.now()-lastMood<1600||!moods[i])return
+ lastMood=Date.now()
+ popMood(i,mode===6?L('Sen','You'):L('Oyuncu ','Player ')+(player+1))
+ if(mode===6&&live?.ready&&!live.bot&&!live.done)live.channel.send({type:'broadcast',event:'play',payload:{id:live.id,to:live.peer,emoji:i,turn:round}}).catch(()=>{})
+}
+function receiveMood(q,m){
+ if(!q.started||q.bot||q.peer!==m.id||m.to!==q.id||m.turn!==round||bank.mutedReacts||Date.now()-(q.moodAt||0)<1450||!Number.isInteger(m.emoji)||!moods[m.emoji])return
+ q.moodAt=Date.now();popMood(m.emoji,L('Rakip','Rival'))
+}
+function bigPerfect(){
+ let shown=result,el=document.createElement('div')
+ el.className='fullPerfect';el.innerHTML='<div><b>✦ '+(rule.goal===3000?'30 / 70':'50 / 50')+' ✦</b><canvas width="380" height="340"></canvas><strong>'+L('Kusursuz!','Perfect!')+'</strong></div>'
+ let g=el.querySelector('canvas').getContext('2d')
+ withCanvas(g,340,190,184,bank.equip,()=>studio.portrait(styleID(),0,0,190,true))
+ let rand=random(380)
+ if(!calm)for(let i=0;i<44;i++){
+ let piece=document.createElement('i'),angle=i*2.4,d=25+rand()*50
+ piece.style.cssText='--x:'+Math.cos(angle)*d+'vmax;--y:'+Math.sin(angle)*d+'vmax;background:'+['#ffcb54','#91ffd5','#ff89ab','#aa93ff'][i%4]
+ el.append(piece)
+ }
+ let open=openAt()
+ ;[659,988,1318,1568].forEach((v,i)=>tone(v,.43,.09*i+open/1000,.04))
+ setTimeout(()=>{
+ if(result!==shown||modal.open||performance.now()-stamp>open+440)return
+ el.onclick=()=>el.remove();document.body.append(el);setTimeout(()=>el.remove(),calm?620:1180)
+ },open)
+}
+const edits=[
+ [L('Sakura bahçesi','Sakura garden'),3,10,4,1,'#fba5be','#7e3569'],
+ [L('Kutup gecesi','Polar night'),2,11,1,2,'#8de6f5','#254890'],
+ [L('Güneş kulübü','Sun club'),4,17,5,7,'#ffe283','#c55337'],
+ [L('Yıldız tozu','Stardust'),9,6,2,5,'#c1acff','#543296']
+]
+let editIndex=0
+function feature(n=editIndex){
+ editIndex=(n+edits.length)%edits.length
+ let [title,h,i,w,d,a,b]=edits[editIndex]
+ $('#feature').innerHTML='<button class="windowArt" onclick="collectionView()" style="--a:'+a+';--b:'+b+'"><span><small>HALFINO　/　0'+(editIndex+1)+'</small><b>'+title+'</b><em>'+L('Keşfet','Discover')+' →</em></span>'+avatarArt(h)+'</button><div class="dots">'+edits.map(([name],j)=>'<button aria-label="'+name+'" aria-pressed="'+(editIndex===j)+'" onclick="feature('+j+')"></button>').join('')+'</div>'
+}
+function artOf(t,i){
+ return t===0?avatarArt(i):t===1?swatch(i):t===3?textureArt(i):'<span class="colorChip" style="background:'+wallpapers[i][1]+'">'+shelves[t][2][i]+'</span>'
+}
+function collectionView(){
+ let [title,...set]=edits[editIndex]
+ sheet(title,'<section class="socialGrid">'+set.slice(0,4).map((i,t)=>btn(artOf(t,i)+'<b>'+shelves[t][1][i]+'</b><small>'+L('Dene','Try')+' →</small>','shopTab='+t+';tryOn('+t+','+i+')','setTile')).join('')+'</section>'+btn(L('Birlikte dene','Try together'),'trial=edits[editIndex].slice(1,5);trialShape=0;trialScreen(1)','primary')+' '+btn(L('‹ Mağaza','‹ Shop'),'shop()'))
+}
+function prizeArt(k){
+ if(k==null)return '<b>50 XP</b>'
+ let f=Math.floor(k/5),t=k%5,col=festColors[f]
+ return '<span class="prizePic p'+t+'" style="--ac:'+col+'">'+[avatarArt(bank.equip[0])+'<i>✦</i>','<i>✦ ━ ✦</i>',avatarArt(bank.equip[0]),'<i>Aa</i>','<i>✧　✦</i>'][t]+'</span>'
+}
+function routeKeys(){
+ let z=J.season,seen=J.prizes.slice()
+ return cosmetics.map((_,j)=>{
+ let k=z.id%4*5+j
+ if(j<Math.floor(z.step/5))return z.gifts?.[j]===-1?null:z.gifts?.[j]??k
+ if(seen.includes(k))k=Array.from({length:20},(_,i)=>i).find(i=>!seen.includes(i))
+ if(k!=null)seen.push(k)
+ return k
+ })
+}
+function seasonView(){
+ calendar();let z=J.season,f=z.id%4,keys=routeKeys(),days=Math.floor(Date.UTC(2026,11,23)/86400000)+(z.id+1)*30-dayID()
+ let road=keys.map((k,j)=>{
+ let target=(j+1)*200,done=z.step>=5*j+5
+ return '<div class="milestone '+(done?'got':z.step>=5*j?'nextPrize':'')+'">'+prizeArt(k)+'<div><b>'+(k==null?'50 XP':cosmetics[k%5])+'</b> · '+target+' ✦<small>'+(done?L('✓ Alındı','✓ Collected'):L('Kalan ','Remaining ')+(target-z.xp)+' ✦')+'</small><div class="steps">'+Array.from({length:5},(_,n)=>'<span class="'+(z.step>=5*j+n+1?'lit':'')+'">'+(n===4?'★':'10 XP')+'</span>').join('')+'</div></div></div>'
+ }).join('')
+ sheet(festival[f],'<div class="routeTop" style="--ac:'+festColors[f]+'"><b>'+L('Sezon ','Season ')+(z.id+1)+' · '+days+L(' gün kaldı',' days left')+'</b><small>'+Math.min(z.xp,1000)+' / 1000 ✦</small>'+meter(z.xp,1000)+'<div>'+keys.map((k,j)=>k==null?prizeArt(k):'<button aria-label="'+cosmetics[k%5]+'" onclick="prizePreview('+j+')">'+prizeArt(k)+'</button>').join('')+'</div></div><div class="minirow">'+btn(L('Dolabım','Wardrobe'),'closet()')+btn(L('Haftalık görevler','Weekly tasks'),'weekView()')+'</div><small>'+L('İlk günlük kesim +15 · Başarı +1–3 · Haftalık görev +30 ✦. Her 40 puanda bir ödül.','First daily cut +15 · Success +1–3 · Weekly task +30 ✦. Reward every 40 points.')+'</small>'+road)
+}
+
+function prizePreview(j){
+ let k=routeKeys()[j],t=k%5,f=Math.floor(k/5),owned=J.prizes.includes(k)
+ if(k==null)return
+ let [a,b]=eventPalettes[f],col=festColors[f],tip=t===1?L('Efektli kesimlerin üzerinde parıldar.','Sparkles on animated cuts.'):''
+ sheet(cosmetics[t],'<div class="previewReward" style="--ac:'+col+';background:'+(t===4?'radial-gradient('+a+','+b+')':'#272341')+'">'+(t===3?avatarArt(bank.equip[0])+'<b>'+awardName(k)+'</b>':t===2?prizeArt(k):'<canvas id="rewardArt" width="540" height="300"></canvas>')+'</div><p>'+festival[f]+' · '+(j+1)*200+' ✦</p><small>'+tip+'</small><div class="row">'+btn(L('‹ Sezon','‹ Season'),'seasonView()')+(owned?btn(J.wear[t]===k?L('Çıkar','Remove'):L('Kullan','Use'),'wear('+k+')','primary'):'')+'</div>')
+ let el=$('#rewardArt')
+ if(!el)return
+ let wear=J.wear,style=J.style
+ try{
+ J.wear={[t]:k};J.style={}
+ withCanvas(el.getContext('2d'),228,270,150,bank.equip,()=>{
+ if(t===1){let a=[-.86,.21],b=[.86,-.21];line(a,b,'#ffffef');signature(a,b)}
+ else if(t===4){let p=stage(1).p;paint(p,skin(palette[0]));dress(p)}
+ else companion(styleID(),0,0,147,true,true)
+ })
+ }finally{J.wear=wear;J.style=style}
+}
+function legacyFit(p){
+ // Choose the narrowest of 36 directions. Stretch only when the remnant has become a sliver.
+ let angle=0,min=Infinity,span=0
+ for(let j=-18;j<18;j++){
+ let a=j*pi/36,u=Math.cos(a),v=Math.sin(a),xs=p.map(([x,y])=>x*u+y*v),ys=p.map(([x,y])=>y*u-x*v)
+ let w=Math.max(...xs)-Math.min(...xs),h=Math.max(...ys)-Math.min(...ys)
+ if(h<min){angle=a;min=h;span=w}
+ }
+ if(min>=span*.45)angle=0
+ if(Math.abs(angle)>pi/4)angle-=Math.sign(angle)*pi/2
+ let q=rotated(p,-angle),limits=[0,1].map(i=>{let z=q.map(v=>v[i]);return [Math.min(...z),Math.max(...z)]})
+ let center=rotated([limits.map(([a,b])=>(a+b)/2)],angle)[0],dims=limits.map(([a,b])=>b-a)
+ return {angle,center,axis:dims.map(x=>Math.min(Math.max(...dims),x/.45)),p:normalize(q,true)}
 }
 function matchLog(){
- sheet(L('Son maçlar','Recent matches'),'<p>'+L('En uzun seri · ','Longest streak · ')+bank.bestStreak+'</p>'+bank.history.map(x=>'<div class="stat">'+x.date+' · '+L(x.label,{Galibiyet:'Win',Yenilgi:'Loss',Yerel:'Same phone','Meydan okuma':'Challenge','Rakip çekildi':'Rival quit','Çekildin':'You quit'}[x.label]||x.label)+'<b>'+x.score+'</b></div>').join('')+(bank.history.length?'':'<p>'+L('Henüz maç yok.','No matches yet.')+'</p>')+btn(L('Geri','Back'),'arena()'))
+ sheet(L('Son maçlar','Recent matches'),'<p>'+L('En uzun seri · ','Longest streak · ')+bank.bestStreak+'</p>'+bank.history.map(x=>'<div class="stat">'+x.date+' · '+L(x.label,{Galibiyet:'Win',Yenilgi:'Loss',Yerel:'Same phone','Meydan okuma':'Challenge','Rakip çekildi':'Rival quit','Çekildin':'You quit'}[x.label]||x.label)+'<b>'+x.score+'</b></div>').join('')+(bank.history.length?'':'<p>'+L('Henüz maç yok.','No matches yet.')+'</p>')+btn(L('Geri','Back'),'socialHub()'))
 }
 function board(){
  let a=Object.entries(bank.board).sort((a,b)=>b[1]-a[1])
- sheet(L('Arkadaş sıralaması','Friends ranking'),friendsHtml()+'<small>'+L('Bu cihazda tamamlanan kodlu maçlar · galibiyet','Matches with a room code on this phone · wins')+'</small>'+a.map(([id,v],i)=>'<div class="stat">'+(i+1)+'. '+(id==='me'?L('Sen','You'):L('Oyuncu ','Player ')+id)+'<b>'+v+'</b></div>').join('')+(a.length?'':'<p>'+L('İlk arkadaş düellonu tamamla.','Finish your first duel with a friend.')+'</p>')+btn(L('Geri','Back'),'arena()'))
+ sheet(L('Arkadaş sıralaması','Friends ranking'),friendsHtml()+'<small>'+L('Bu cihazda tamamlanan kodlu maçlar · galibiyet','Matches with a room code on this phone · wins')+'</small>'+a.map(([id,v],i)=>'<div class="stat">'+(i+1)+'. '+(id==='me'?L('Sen','You'):L('Oyuncu ','Player ')+id)+'<b>'+v+'</b></div>').join('')+(a.length?'':'<p>'+L('İlk arkadaş düellonu tamamla.','Finish your first duel with a friend.')+'</p>')+btn(L('Geri','Back'),'socialHub()'))
 }
 function inspectCuts(){
  sheet(L('Kesimleri karşılaştır','Compare cuts'),'<canvas id="compare" width="600" height="440" style="width:100%;height:auto"></canvas>'+tabs(L(['Mavi','İkisi','Sarı'],['Blue','Both','Yellow']),1,'compare')+'<p>🔵 '+pct(firstCut.score)+' · 🟡 '+pct(result.score)+'</p>')
@@ -1676,7 +1893,7 @@ const rivalName=()=>live?.bot?L('Halfino (bilgisayar)','Halfino (computer)'):liv
 let draft
 function nickSheet(roll=true){
  draft=roll?rollNick():myNick()
- sheet(L('Takma adın','Your nickname'),'<p>'+L('Rakiplerin seni bu adla görür.','Rivals see you by this name.')+'</p><p><b style="font-size:22px">'+nickText(draft)+'</b></p><div class="row">'+btn(L('Başka isim','Another name'),'nickSheet()')+btn(L('Bunu kullan','Use this'),'bank.nick=draft;save();arena()','primary')+'</div>')
+ sheet(L('Takma adın','Your nickname'),'<p>'+L('Rakiplerin seni bu adla görür.','Rivals see you by this name.')+'</p><p><b style="font-size:22px">'+nickText(draft)+'</b></p><div class="row">'+btn(L('Başka isim','Another name'),'nickSheet()')+btn(L('Bunu kullan','Use this'),'bank.nick=draft;save();socialHub()','primary')+'</div>')
 }
 // A channel that is still closing would swallow a new one with the same name, so joining waits for it.
 let closing=Promise.resolve()
@@ -1699,7 +1916,7 @@ async function report(q,won){
 }
 async function ranking(){
  let mine='<p>'+L('Sen: ','You: ')+'<b>'+nickText(myNick())+'</b></p>'
- sheet(L('Dünya sıralaması','World ranking'),mine+'<p id="ranks">'+L('Yükleniyor…','Loading…')+'</p>'+btn(L('Geri','Back'),'arena()'))
+ sheet(L('Dünya sıralaması','World ranking'),mine+'<p id="ranks">'+L('Yükleniyor…','Loading…')+'</p>'+btn(L('Geri','Back'),'socialHub()'))
  let slot=$('#ranks'),res
  try{res=await (await cloud()).rpc('halfy_top',{p_secret:bank.secret||null})}catch{}
  if(!slot.isConnected)return
@@ -1879,6 +2096,7 @@ function moveRoom(q){
 }
 function receiveLive(q,m,from){
  if(live!==q||q.done||!m||typeof m.id!=='string'||!/^[a-f0-9]{16}$/.test(m.id)||m.id===q.id)return
+ if(m.emoji!==undefined)return receiveMood(q,m)
  if(q.bot)return overhear(q,m)
  if(q.code&&!q.started&&m.on&&m.to!==q.id)return failLive(L('Bu odada şu an maç var.','A match is already on in this room.'))
  if(!q.started){
@@ -2020,6 +2238,7 @@ function progressCut(s,grade){
  if(z.step%5===0){
  let key=z.id%4*5+z.step/5-1
  if(J.prizes.includes(key))key=Array.from({length:20},(_,i)=>i).find(i=>!J.prizes.includes(i))
+ ;(z.gifts??=[])[z.step/5-1]=key??-1
  if(key!=null){J.prizes.push(key);notes.push(awardName(key))}
  else credit(0,50)
  }else credit(0,10)
@@ -2031,10 +2250,6 @@ function profileLinks(){return linkRow([[L('İstatistik','Stats'),'chart()'],[L(
 function weekView(){
  let w=calendar()
  sheet(L('Bu hafta','This week'),'<small>'+L('Pazartesi yenilenir · Günler peş peşe olmak zorunda değil.','Resets Monday · Days need not be consecutive.')+'</small>'+weekJobs().map(([a,v,n])=>card(a,'+35 XP · +30 '+L('sezon puanı','season points'),v,n)).join('')+linkRow([[L('Miras sıralaması','Legacy ranking'),'ranksView(1)'],[L('Sezon','Season'),'seasonView()']]))
-}
-function seasonView(){
- calendar();let z=J.season,f=z.id%4
- sheet(festival[f],'<div class="festival" style="--accent:'+festColors[f]+'"><img src="/gizlioyun/logo.png" alt=""><b>'+L('Sezon ','Season ')+(z.id+1)+' · '+z.step+'/25</b><small>'+L('Kalan gün ','Days left ')+(Math.floor(Date.UTC(2026,11,23)/86400000)+(z.id+1)*30-dayID())+'</small>'+meter(z.xp,1000)+Math.min(1000,z.xp)+' / 1000</div><small>'+L('Günün ilk kesimi +15 · Başarılı kesim +1–3 · Her hafta görev başına +30. Eski koleksiyonlar dönüşümlü gelir.','First cut of the day +15 · Successful cut +1–3 · Weekly task +30. Past collections rotate back.')+'</small>'+btn(L('Dolabım','Wardrobe'),'closet()')+Array.from({length:25},(_,j)=>{let i=j+1;return card(i+' · '+(i%5?'10 XP':cosmetics[i/5-1]),'✦ '+40*i,z.xp,40*i)}).join(''))
 }
 function closet(){
  sheet(L('Sezon dolabı','Wardrobe'),J.prizes.map(k=>btn((J.wear[k%5]===k?'✓ ':'')+awardName(k),'wear('+k+')')).join(' ')||'<p>'+L('İlk kostüm 5. kademede.','First costume at tier 5.')+'</p>')
@@ -2069,7 +2284,7 @@ function scene(){
  let f=J.wear[4]
  if(!bank.equip[2]||f!=null){
  if(f!=null)biome=[0,4,1,5][Math.floor(f/5)]
- let [a,b]=scenes[biome]
+ let [a,b]=f!=null?eventPalettes[Math.floor(f/5)]:scenes[biome]
  document.body.style.backgroundImage='radial-gradient(ellipse at 48% 35%,'+a+','+b+')'
  document.body.style.backgroundSize='cover'
  let dark=biome>=2&&biome<=4
@@ -2080,7 +2295,7 @@ function scene(){
 }
 function atmosphere(now){
  if(bank.equip[2]&&J.wear[4]==null)return
- let t=calm?0:now*.00007,r=random(453),colors=scenes[biome]
+ let t=calm?0:now*.00007,r=random(453),colors=J.wear[4]!=null?eventPalettes[Math.floor(J.wear[4]/5)]:scenes[biome]
  ctx.save()
  for(let i=0;i<23;i++){
  let x=r()*W,y=((r()+t*(biome===1?1:-1)+100)%1)*H,z=2+r()*4
@@ -2094,16 +2309,6 @@ function atmosphere(now){
  }
  if(biome===4&&!calm){let x=(t*2%1)*W*2;ctx.beginPath();ctx.moveTo(W-x,x*.43);ctx.lineTo(W-x+35,x*.43-15);ctx.globalAlpha=.45;stroke('#fff',2)}
  ctx.restore()
-}
-function perfectMark(t){
- let k=settle(t*4)*(1-ease((t-.72)*4))
- ctx.save();ctx.globalAlpha=.48*k;ctx.fillStyle='#171432';ctx.fillRect(-W,-H,2*W,2*H)
- ctx.globalAlpha=k;ctx.scale(k,k);ctx.translate(0,-14)
- const pts=[[-39,-9],[-21,-28],[21,-28],[39,-9],[0,32]]
- function facet(indices,fill){ctx.beginPath();for(let i of indices)ctx.lineTo(...pts[i]);ctx.closePath();ctx.fillStyle=fill;ctx.fill();stroke('#fff',2)}
- facet([0,1,2,3],'#a4fdff');facet([0,1,4],'#5a99ff');facet([1,2,4],'#47dffc');facet([2,3,4],'#3588fa')
- studio.spark(28,-25,13,'#fff9ae',t);ctx.font='italic 950 '+Math.min(28,W*.075)+'px system-ui';ctx.textAlign='center';ctx.fillStyle='#ffed81'
- ctx.fillText(rule.goal===3000?'PERFECT 30/70':'PERFECT 50/50',0,65);ctx.restore()
 }
 function materialBurst(r,q){
  if(q<0||q>=1||calm)return
@@ -2121,6 +2326,10 @@ function materialBurst(r,q){
 function companion(id,x,y,r,small,main){
  let h=bank.equip[0],bits=main?J.style[h]||0:0,ts=calm?0:performance.now()/600
  ctx.save();ctx.translate(x,y)
+ if(main&&!calm&&!drag&&!result){
+ let beat=Math.max(0,Math.sin(ts*(1.28+h*.08)+h))**8
+ ctx.translate(0,-r*(.04+.01*(h%4))*beat);ctx.rotate((h%2?1:-1)*.085*beat);ctx.scale(1-.025*beat,1+.052*beat)
+ }
  if(main&&!calm){ctx.rotate(.04*Math.sin(ts+h));if(h===9&&!drag&&performance.now()-idleAt>3500)ctx.scale(1,1+.04*Math.sin(ts))}
  if(bits&52){let color=bits&32?'#7dffff':bits&16?'#ffcd29':'#fa96de'
  ctx.shadowBlur=13;ctx.shadowColor=color;ctx.filter=bits&32?'hue-rotate(175deg) brightness(1.12)':bits&16?'sepia(1) saturate(4)':'hue-rotate(95deg)'}
@@ -2327,7 +2536,7 @@ function cupPlay(){
  let cp=J.cup
  if(!cp||cp.queue.length<2)return
  if(mode===6)return
- start(2);modal.close();pending=false;cupTurn={};seed=cp.seed;reset(shape(seed));cupLabel(0)
+ start(2);modal.close();pending=false;cupTurn={};reactTools();seed=cp.seed;reset(shape(seed));cupLabel(0)
 }
 function cupLabel(i){$('#level').textContent=L('Turnuva','Tournament');$('#stars').textContent=playerName(J.cup.queue[i]);$('#banner').textContent='50 / 50';tip(L('Sıra sende','Your turn'),playerName(J.cup.queue[i]))}
 function cupCut(r){
