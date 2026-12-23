@@ -1178,6 +1178,7 @@ function land(html){
  setTimeout(()=>{heading();hud();if(result===shown&&mode<2)$('#stars').classList.add('pop')},wait)
 }
 function finish(r){
+ if(mode!==5)countDaily('m_'+(cupTurn?'turnuva':solo||weighing?'tarti':['macera','miras','ikili','gunluk','meydan',,'canli'][mode]))
  if(cupTurn)return cupCut(r)
  if(mode>=3&&mode<=5)return outcome(r)
  if(mode===6&&!firstCut)return submitOnline(r)
@@ -2333,10 +2334,26 @@ let closing=Promise.resolve()
 function hangUp(){client?.realtime.disconnect();client=null}
 function shut(ch){let c=client;closing=Promise.all([closing,Promise.race([c?.removeChannel(ch),new Promise(ok=>setTimeout(ok,1500))]).catch(()=>{})])}
 // Halfino's own Supabase project, apart from GluBlu's. The publishable key is meant to be public.
+const cloudAt=['https://xpydmvvkwuqddzcqdxtb.supabase.co','sb_publishable_M-15n3X7DHyiKBkvg7k3yw_sIlZ_lOL']
 async function cloud(){
  if(!window.supabase)await scriptFile('/vendor/supabase.js')
- return client??=window.supabase.createClient('https://xpydmvvkwuqddzcqdxtb.supabase.co','sb_publishable_M-15n3X7DHyiKBkvg7k3yw_sIlZ_lOL',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'halfy-live-v1'}})
+ return client??=window.supabase.createClient(...cloudAt,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'halfy-live-v1'}})
 }
+// Anonymous totals: a day, an event name and how many. Nothing about who; test copies do not count.
+const countedFrom=window.native?'ac_ios':/(^|\.)stampapp\.online$|\.vercel\.app$/.test(location.hostname)?'ac_web':null
+function count(p_name){if(countedFrom)fetch(cloudAt[0]+'/rest/v1/rpc/halfy_stat',{method:'POST',keepalive:true,headers:{'content-type':'application/json',apikey:cloudAt[1]},body:JSON.stringify({p_name})}).catch(()=>{})}
+function countDaily(name){
+ if(!countedFrom)return
+ let day=dayID(),t=bank.tally??={first:data.max>1||bank.cuts?null:day,back:[]} // players from before the counters are not new
+ if(t.day!==day){
+ let fresh=t.first===day&&!t.day
+ t.day=day;t.sent=[];count(countedFrom);if(fresh)count('yeni')
+ if(t.first)for(let n of [1,7,30])if(day-t.first>=n&&!t.back.includes(n)){t.back.push(n);count('don_'+n)}
+ save()
+ }
+ if(name&&!t.sent.includes(name)){t.sent.push(name);save();count(name)}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)countDaily()})
 // Only random matches count. The server credits a win once both phones have told the same story.
 async function report(q,won){
  if(q.code||q.bot||!q.room||q.told)return
@@ -2366,7 +2383,7 @@ function startBot(){
  let now=Date.now()
  closing=closing.then(hangUp)
  let q=live={bot:true,forms:true,code:null,id:uid(),peer:'bot',started:true,ready:true,last:now,created:now,mine:null,other:null,turn:1,seen:0,base:[0,0],done:false}
- start(6);seed=600+Math.floor(Math.random()*900000);reset(fresh(seed+1));versus()
+ count('mac_bilgisayar');start(6);seed=600+Math.floor(Math.random()*900000);reset(fresh(seed+1));versus()
  q.timer=setInterval(()=>askRival(q),300);connectLive(q)
 }
 // A computer match only listens to the lobby. It says nothing there, so nobody can be promised to it.
@@ -2552,7 +2569,7 @@ function receiveLive(q,m,from){
  if(q.code&&typeof m.board==='string'&&/^[a-f0-9]{64}$/.test(m.board))q.board=m.board
  q.classicProducts=!!q.code?.startsWith('t')&&m.items!==36;q.forms=m.forms===1;q.started=true;q.began=Date.now();q.who=goodNick(m.who?.nick)?{nick:m.who.nick,hero:Number.isInteger(m.who.hero)&&hero[m.who.hero]?m.who.hero:0}:null;q.friend=typeof m.friend==='string'&&/^[a-f0-9]{6}$/.test(m.friend)?m.friend:null
  start(6);series=[];q.base=[0,0];seed=parseInt([q.id,q.peer].sort()[0].slice(0,7),16)%900000+600
- reset(fresh(seed+1));moveRoom(q);sendLive();versus();if(q.who)checkRival(q,m.who.name)
+ reset(fresh(seed+1));moveRoom(q);sendLive();versus();if(q.id<m.id)count(q.code?'mac_oda':'mac_rakip');if(q.who)checkRival(q,m.who.name)
  }
  q.ack=m.ack
  if(m.turn===round&&m.line&&!q.other){
@@ -3074,5 +3091,5 @@ function cupCut(r){
 
 initBank()
 new ResizeObserver(resize).observe(c)
-start();resize();accept();resumeLive();window.addEventListener("hashchange",accept);document.addEventListener("pointerdown",music,{once:true})
+start();resize();accept();resumeLive();countDaily();window.addEventListener("hashchange",accept);document.addEventListener("pointerdown",music,{once:true})
 </script></html>
