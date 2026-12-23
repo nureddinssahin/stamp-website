@@ -103,23 +103,15 @@ nav button{flex-direction:column;gap:3px;padding:6px 0;font-size:12px}
 .special{background:#ffdd85}
 .tiles article{display:grid;grid-template-rows:1fr auto;gap:5px}
 .tiles article>button:last-child{font-size:12px;box-shadow:none;border:0;background:none;color:#4f4a70;padding:7px}
-.choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.choices label{font-size:12px;text-align:left;font-weight:800}
-.choices select,input{display:block;width:100%;font-size:16px;background:white;color:var(--ink);padding:7px;border:2px solid;border-radius:12px}
+input{display:block;width:100%;font-size:16px;background:white;color:var(--ink);padding:7px;border:2px solid;border-radius:12px}
 #avatar img{width:26px;height:23px}
 #avatar{padding-block:6px}
 .identity button{font-size:12px;padding:4px 7px;box-shadow:none;margin-top:3px}
 @media(max-height:710px){nav button{flex-direction:row;font-size:11px;padding:5px 0}nav svg{width:16px}#feedback button{padding:7px 9px;font-size:13px}#feedback small{font-size:12px}#banner{font-size:11px}}
 @media(max-width:390px){#feedback button{padding:8px;font-size:12px}#feedback svg{width:16px}#avatar{gap:2px}#avatar img{width:20px}nav button{font-size:11px}}
 .identity img{width:48px;height:44px}.identity button{font-size:11px;padding:2px 6px}
-#sample+.choices+.row{gap:5px;margin-block:10px}#sample+.choices+.row button{font-size:13px;padding:9px}
-#sample{max-height:30dvh;object-fit:contain}
-@media(max-height:600px){#sample{max-height:25dvh}.choices select{padding:4px}}
 .tile .swatch{display:block;width:100%;height:46px;object-fit:cover;border-radius:11px;margin-bottom:4px}
 .tile:has(.swatch){font-size:13px;padding:6px 6px 9px}
-dialog:has(#sample){max-height:94dvh}
-dialog:has(#sample) .tabs{margin-bottom:3px}
-dialog:has(#sample) #sample{max-height:26dvh}
 #feedback{padding-bottom:6px}
 @media(max-height:500px) and (min-width:560px){
  main{max-width:920px;display:grid;grid-template-columns:minmax(0,1fr) 310px;grid-template-rows:auto auto 1fr auto auto;column-gap:14px}
@@ -190,6 +182,28 @@ dialog[open],dialog[open]::backdrop{opacity:1;transform:none}
 @media(max-width:369px){.minirow button{font-size:11px;padding:8px 6px}.tiles{gap:6px}.rarity .minirow button{font-size:10px;padding:6px 4px}.tiles article.rarity{padding:3px}.minirow{gap:4px}.rarity img{max-width:100%}}
 @media(prefers-reduced-motion:reduce){.walker,.r3 img,.r4 img,.tiles article.r4{animation:none!important}}
 
+dialog.lab{max-height:94dvh;padding-bottom:15px}
+.lab h2:first-child{padding-block:14px}
+#labForms,#labTabs,.labActions{display:flex;gap:4px}
+#labForms,#labTabs{padding:4px;border-radius:16px;background:#eae4d9}
+#labForms button,#labTabs button{flex:1;background:none;box-shadow:none;border:none;border-radius:12px;font-size:clamp(11px,3.3vw,14px);padding:9px 0}
+#labForms .lit{background:white;box-shadow:0 2px 4px #32295224}
+#labTabs .lit{background:var(--ink);color:#fff9eb}
+.labStage{position:relative;margin:10px 0;border:2px solid;border-radius:22px;overflow:hidden;height:clamp(165px,34dvh,315px)}
+#labCanvas{cursor:crosshair}
+#labHint{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);white-space:pre;pointer-events:none;background:#29243f;color:white;font-weight:750;font-size:12px;border-radius:20px;padding:6px 14px;font-variant-numeric:tabular-nums}
+#labHint:empty{display:none}
+#labRail{position:relative;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:10px 3px}
+#labRail button{flex:none;display:grid;place-items:center;padding:3px;background:white;border:2px solid #ddd6cc;border-radius:16px;box-shadow:none}
+#labRail button[aria-pressed=true]{border-color:var(--ink);background:#98efcb;box-shadow:0 3px var(--ink)}
+#labRail img,#labRail span{display:block;width:52px;height:48px;object-fit:contain;border-radius:11px;margin:0}
+#labRail .swatch{width:82px;background:#29243f}
+.lab #trialGoal{display:flex;align-items:center;gap:6px;min-height:50px;border-top:1px solid #ded7c6;padding-top:8px;font-size:14px}
+.lab #trialGoal div{text-align:left;flex:1}
+.lab #trialGoal small{margin:3px 0 0;font-size:11px;display:block}
+.labActions{gap:9px;margin-top:10px}
+.labActions button{padding:10px;flex:1;font-size:14px}
+@media(max-height:670px){.lab h2:first-child{padding-block:10px;font-size:18px}.labStage{margin:6px 0;height:30dvh}#labRail img,#labRail span{height:38px}#labRail{padding:7px 3px}.lab #trialGoal button{font-size:11px;padding:8px 5px}.lab .close{top:3px}}
 </style>
 <main><header><div id="logo"><img src="/gizlioyun/logo.png" alt="">halfino</div><button id="avatar" onclick="profile()"></button><button id="wallet" onclick="shop()"></button><div class="row"><button class="icon" id="sound" aria-label="Ses"></button><button class="icon" id="settings" aria-label="Ayarlar"></button></div></header>
 <div id="heading"><button id="level"></button><div id="stars"></div><div id="banner"></div></div>
@@ -524,6 +538,7 @@ function twinkles(alpha){
 }
 // The glint runs along the cut and leaves a groove; on a flawless cut the groove glows while everything waits.
 function blade(r,ms,open){
+ if(!bank.equip[1])return line(r.a,r.b,"white")
  let dx=r.b[0]-r.a[0],dy=r.b[1]-r.a[1],L=Math.hypot(dx,dy),mid=-(r.a[0]*dx+r.a[1]*dy)/L*S
  let head=mid+(-.85+1.7*ease(ms/150))*S,tail=mid+(-.85+1.7*ease((ms-60)/170))*S
  ctx.save()
@@ -697,7 +712,7 @@ const wallpapers=[
  [L('Vanilya','Vanilla'),'#fff9e9','#e9dfc9'],[L('Gece','Night'),'#282444','#535075'],[L('Uzay','Space'),'#201b44','#b5a0ff'],[L('Okyanus','Ocean'),'#c2f7f8','#79d8df'],['Sakura','#ffe3ee','#f6bbd4'],[L('Gün batımı','Sunset'),'#ffd1a6','#ffb492'],['Retro','#222346','#59538d']]
 const shelves=[
  [L('Karakterler','Characters'),hero,masks,[]],
- [L('Kesim','Cuts'),L(['Gün ışığı','Gökkuşağı','Elektrik','Ateş','Buz','Yıldız tozu','Galaksi','Altın','Kuyruklu yıldız','Şimşek','Sakura','Kutup ışığı','Ametist','Kalp atışı','Sonbahar','Baloncuk','Neon yörünge'],['Sunshine','Rainbow','Electric','Fire','Ice','Stardust','Galaxy','Gold','Comet','Lightning','Sakura','Northern lights','Amethyst','Heartbeat','Autumn','Bubbles','Neon orbit']),['✂️','🌈','⚡','🔥','❄️','✨','🌌','🪙','☄️','🌩️','🌸','🌠','🔮','💗','🍁','🫧','🪐'],[0,50,160,280,320,450,850,0,95,245,185,395,480,135,290,210,670]],
+ [L('Kesim','Cuts'),L(['Düz çizgi','Gökkuşağı','Elektrik','Ateş','Buz','Yıldız tozu','Galaksi','Altın','Kuyruklu yıldız','Şimşek','Sakura','Kutup ışığı','Ametist','Kalp atışı','Sonbahar','Baloncuk','Neon yörünge','Gün ışığı'],['Plain line','Rainbow','Electric','Fire','Ice','Stardust','Galaxy','Gold','Comet','Lightning','Sakura','Northern lights','Amethyst','Heartbeat','Autumn','Bubbles','Neon orbit','Sunshine']),['✂️','🌈','⚡','🔥','❄️','✨','🌌','🪙','☄️','🌩️','🌸','🌠','🔮','💗','🍁','🫧','🪐','☀️'],[0,50,160,280,320,450,850,0,95,245,185,395,480,135,290,210,670,120]],
  [L('Temalar','Themes'),wallpapers.map(x=>x[0]),['🍦','🌙','🪐','🌊','🌸','🌅','👾'],[0,65,420,175,240,0,580]],
  [L('Dokular','Textures'),L(['Klasik','Jöle','Buz','Çikolata','Ahşap','Kristal','Köpük','Altın'],['Classic','Jelly','Ice','Chocolate','Wood','Crystal','Foam','Gold']),['🎨','🍮','🧊','🍫','🪵','💎','🫧','🪙'],[0,0,260,350,195,0,490,990]]
 ]
@@ -1145,7 +1160,7 @@ function dress(p,main=false){
  companion(id,x*S,y*S,radius,small,main)
 }
 const neon=['#ffb83d','#7652ff','#ff799e','#15bfa9','#8d54ff','#ff5284','#ffa650','#2397ed','#a851f2','#ff8a50','#fc86ea','#56eaff','#ff792d','#b6faff','#ff85df','#ab79ff','#ffcb36']
-const trailIndex=id=>id<8?id+9:id-8
+const trailIndex=id=>id===17?9:id<8?id+9:id-8
 const rainbow=['#ff447b','#ff9246','#ffd53c','#5bdf80','#47cdff','#b36aff']
 function newTrail(f,t){
  let phase=t/390,c=neon[f]
@@ -1233,6 +1248,7 @@ function motif(f,j,t){
  if(f===6){ctx.beginPath();ctx.moveTo(-7,6);ctx.quadraticCurveTo(0,1,6,-5);stroke('#fff6dcb0',1.1)}
 }
 function scatter(r,t){
+ if(!bank.equip[1])return
  let f=trailIndex(bank.equip[1])
  if(f<0||t<0||t>=1||!r)return
  ctx.save();let [x,y]=r.normal,off=x*r.a[0]+y*r.a[1];ctx.scale(S/246,S/246);ctx.translate(x*off*246,y*off*246)
@@ -1255,12 +1271,12 @@ function swatch(i){
  return '<img class="swatch" alt="" src="'+swatches[i]+'">'
 }
 
-function effect(a,b){specialTrail(a,b,bank.equip[1]);signature(a,b)}
+function effect(a,b){if(!bank.equip[1])return line(a,b,"white");specialTrail(a,b,bank.equip[1]);signature(a,b)}
 const paints=[null,['#ffb0d2','#ff6fae'],['#dcf6ff','#74c4f7'],['#c98d66','#8d5237'],['#f8d3a3','#d79a63'],['#dccbff','#9b7bf0'],['#c9fbff','#7fdcdc'],['#fff0a0','#f3b23a']]
 function cutSound(){
  if(result&&!isDuel()){let delta=Math.abs(result.score-rule.goal);tone(delta===0?1568:delta<=100?988:delta<=rule.limit?660:196,.18,.07,.036)}
  tone(88,.2,0,.1)
- {
+ if(bank.equip[1]){
  let i=trailIndex(bank.equip[1]),f=[490,330,660,410,741,522,392,820,290,495,554,720,221,920,614,338,784][i]
  ;[1,i%2?1.5:1.26,i===5?1:2].forEach((k,j)=>tone(k*f,.24+j*.05,j*.052,.046))
  }
@@ -1287,30 +1303,81 @@ let trial,trialShape=0
 function tryOn(t,i){
  trialShape=0;trial=bank.equip.slice();trial[t]=i;trialScreen(t)
 }
+let labTab=0
 function trialScreen(t){
- let html=shelves.map(([label,items],j)=>'<label>'+label+'<select onchange="trial['+j+']=+this.value;trialGoal('+j+');sample()">'+items.map((n,k)=>listed(j,k)?'<option value="'+k+'" '+(trial[j]===k?'selected':'')+'>'+n+'</option>':'').join('')+'</select></label>').join('')
- sheet(L('Deneme alanı','Try it out'),tabs(L(['Daire','Pizza','Hilal','Halka'],['Circle','Pizza','Crescent','Ring']),trialShape,'pickForm')+'<canvas id="sample" width="600" height="376" style="width:100%;height:auto;border-radius:18px"></canvas><div class="choices">'+html+'</div><div id="trialGoal"></div><div class="row">'+btn(L('Mağazaya dön','Back to shop'),'shop()')+btn(L('Kesimi dene','Try the cut'),'sample(true)','primary')+'</div><small>'+L('Deneme ücretsizdir. Seçimlerin değişmez.','Trying is free. Your choices stay the same.')+'</small>')
- trialGoal(t);sample()
+ sheet(L('Deneme stüdyosu','Preview studio'),'<div id="labForms"></div><div class="labStage"><canvas id="labCanvas"></canvas><output id="labHint" aria-live="polite"></output></div><div id="labTabs"></div><div id="labRail"></div><div id="trialGoal"></div><div class="labActions">'+btn(L('‹ Mağaza','‹ Shop'),'shop()')+btn(L('Kesimi dene','Try cut'),'sample(true)','primary')+'</div>')
+ modal.className='lab'
+ labCategory(t);pickForm(trialShape)
 }
-function pickForm(i){trialShape=i;trialScreen(shopTab)}
+function labCategory(t){
+ labTab=t
+ $('#labTabs').innerHTML=shelves.map(([name],j)=>btn(name,'labCategory('+j+')',j===t?'lit':'')).join('')
+ let rail=$('#labRail')
+ rail.innerHTML=shelves[t][1].map((name,i)=>{
+ if(!listed(t,i))return ''
+ let art=t===0?avatarArt(i):t===1?swatch(i):t===3?textureArt(i):'<span style="background:radial-gradient('+wallpapers[i][2]+' 2px,transparent 2px) 0 0/12px 12px,'+wallpapers[i][1]+'"></span>'
+ return '<button aria-label="'+name+'" aria-pressed="'+(i===trial[t])+'" onclick="labPick('+i+')">'+art+'</button>'
+ }).join('')
+ trialGoal(t);labFocus()
+}
+function labFocus(){
+ let rail=$("#labRail"),active=rail.children
+ Array.from(active).forEach((b,i)=>b.setAttribute('aria-pressed',b.getAttribute('aria-label')===shelves[labTab][1][trial[labTab]]))
+ let b=rail.querySelector('[aria-pressed=true]')
+ if(b)rail.scrollLeft=b.offsetLeft-(rail.clientWidth-b.offsetWidth)/2
+}
+function labPick(i){
+ trial[labTab]=i;labFocus();trialGoal(labTab);sample(labTab===1)
+}
+function pickForm(i){
+ trialShape=i
+ $('#labForms').innerHTML=L(['Daire','Pizza','Hilal','Halka'],['Circle','Pizza','Crescent','Ring']).map((n,j)=>btn(n,'pickForm('+j+')',j===i?'lit':'')).join('')
+ sample()
+}
 function sample(play=false){
- let el=$('#sample'),g=el.getContext('2d'),p=stage([1,5,35,45][trialShape]).p,r=cut(p,[-.6,.18],[.6,-.18]),start=performance.now()
- let token=el.dataset.token=String(start)
- function frame(){
- if(!modal.open||!el.isConnected||token!==el.dataset.token)return
- let t=play?Math.min(1,(performance.now()-start)/1100):0
+ let el=$('#labCanvas'),g=el.getContext('2d'),p=stage([1,5,35,45][trialShape]).p,hint=$('#labHint')
+ let w=el.width=el.clientWidth*2,h=el.height=el.clientHeight*2,cy=(h-66)/2,size=Math.min(w*.72,h-92),pointer=null,a,b,token={},raf
+ el.lab=token
+ let prompt=L('Kaydırarak kes','Swipe to slice')
+ function drawLab(r,ms=0){
  let [,bg,dots]=wallpapers[trial[2]]
- g.fillStyle=bg;g.fillRect(0,0,600,376);g.fillStyle=dots
- for(let j=0;j<600;j+=34)for(let k=0;k<380;k+=34)g.fillRect(j,k,4,4)
- withCanvas(g,258,300,188,trial,()=>{
- let sec=t*1.1-.2
- if(sec<=0){paint(p,skin(palette[0]));dress(p);if(t)effect(r.a,r.b)}
- else{halves(p,r,spring(sec)*1.5,{turn:.075*sway(sec)});scatter(r,sec/.9)}
- })
- if(play&&t<1)requestAnimationFrame(frame)
+ g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle=dots
+ for(let j=w/2%36;j<w;j+=36)for(let k=h/2%36;k<h;k+=36){g.beginPath();g.arc(j,k,2,0,2*pi);g.fill()}
+ let shade=g.createRadialGradient(w/2,h*.46,0,w/2,h*.46,w*.65)
+ shade.addColorStop(0,'#ffffff20');shade.addColorStop(1,'#37236624');g.fillStyle=shade;g.fillRect(0,0,w,h)
+ withCanvas(g,size,w/2,cy,trial,()=>{
+ if(!r||ms<190){
+ paint(p,skin(palette[0]));dress(p)
+ if(a&&b)effect(a,b)
+ }else{
+ let sec=(ms-190)/1000
+ halves(p,r,spring(sec),{turn:.075*sway(sec)})
+ scatter(r,sec/.7)
  }
- if(play){swish();later=.2;withCanvas(g,258,0,0,trial,cutSound);later=0}
+ })
+ }
+ function reset(){cancelAnimationFrame(raf);a=b=null;hint.textContent=prompt;drawLab()}
+ function run(){
+ let r=cut(p,a,b)
+ if(!r){reset();hint.textContent=L('Şeklin içinden geçir','Swipe through the shape');return}
+ let start=performance.now()
+ swish();withCanvas(g,size,0,0,trial,cutSound)
+ function frame(){
+ if(el.lab!==token||!el.isConnected||!modal.open)return
+ let ms=calm?950:performance.now()-start
+ drawLab(r,ms)
+ if(ms>=190)hint.textContent=r.values.map(v=>pct(v)).join('   /   ')
+ if(ms<950)raf=requestAnimationFrame(frame)
+ }
  frame()
+ }
+ function point(e){let z=el.getBoundingClientRect();return [((e.clientX-z.left)/z.width-.5)*w/size,((e.clientY-z.top)/z.height*h-cy)/size]}
+ el.onpointerdown=e=>{if(pointer!==null)return;reset();pointer=e.pointerId;el.setPointerCapture(pointer);a=point(e);hint.textContent=''}
+ el.onpointermove=e=>{if(pointer===e.pointerId){b=point(e);drawLab()}}
+ el.onpointercancel=e=>{if(pointer===e.pointerId){pointer=null;reset()}}
+ el.onpointerup=e=>{if(pointer!==e.pointerId)return;pointer=null;b=point(e);if(Math.hypot(a[0]-b[0],a[1]-b[1])<.055)return reset();run()}
+ reset()
+ if(play){a=[-.6,.18];b=[.6,-.18];run()}
 }
 let loop=null
 function music(){
@@ -1768,8 +1835,10 @@ function setGoal(t,i){
  if(modal.open&&$('#trialGoal'))trialGoal(t);else{shop(t);modal.scrollTop=pos}
 }
 function trialGoal(t){
- let i=trial[t],[v,n,u]=goalInfo(t,i),price=shelves[t][3][i]
- $('#trialGoal').innerHTML='<div class="minirow">'+shelves[t][1][i]+' · '+(owned(t,i)?'✓':v+'/'+n+' '+u+(price&&u==='★'?' · 🪙 '+price:'')+goalButton(t,i))+'</div>'
+ let i=trial[t],[v,n,u]=goalInfo(t,i),price=shelves[t][3][i],has=owned(t,i),active=bank.equip[t]===i
+ let detail=active?L('✓ Seçili','✓ In use'):has?L('Koleksiyonunda','Owned'):v+' / '+n+' '+u
+ let action=active||!has&&!price?'':btn(has?L('Kullan','Use'):'🪙 '+price,'selectItem('+t+','+i+')','primary')
+ $('#trialGoal').innerHTML='<div><b>'+shelves[t][1][i]+'</b><small>'+rarityText[rarity(t,i)]+' · '+detail+'</small></div>'+(!has?goalButton(t,i):'')+action
 }
 function goalBanner(other){
  if(!J.goal)return other
@@ -1910,7 +1979,7 @@ function materialBurst(r,q){
  if(q<0||q>=1||calm)return
  let mat=bank.equip[3],rng=random(595),[x,y]=r.normal,d=x*r.a[0]+y*r.a[1]
  ctx.save();ctx.globalAlpha=.58*(1-q)
- if(q<.43)specialTrail(r.a,r.b,bank.equip[1])
+ if(bank.equip[1]&&q<.43)specialTrail(r.a,r.b,bank.equip[1])
  if([2,3].includes(mat))for(let j=0;j<17;j++){
  let z=(rng()-.5)*.62,a=(j%2?1:-1)*q*.37+d
  ctx.save();ctx.translate(S*(x*a-y*z),S*(x*z+y*a+.16*q*q));ctx.rotate(q*8+j)
