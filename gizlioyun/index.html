@@ -2677,7 +2677,7 @@ let live=null,client=null
 const uid=()=>crypto.randomUUID().replaceAll('-','').slice(0,16)
 // Inside an app the page has no web address, so shared links need the public one.
 const home=location.protocol.startsWith('http')?location.origin+location.pathname:'https://www.stampapp.online/gizlioyun'
-let lastRoom=null,hiddenAt=0,allowLive=!!window.native||new URLSearchParams(location.search||'').get('beta')==='1'
+let lastRoom=null,hiddenAt=0,allowLive=true
 function friendRoom(scale=false,cup=false){
  let make=cup?'joinCup(&quot;k&quot;+uid().slice(0,8),'+scale+')':'joinLive('+(scale?'&quot;t&quot;+':'')+'uid().slice(0,8))'
  sheet(cup?L('Arkadaşlarla turnuva','Cup with friends'):scale?scaleName:L('Arkadaşla Oyna','Play with a Friend'),'<p>'+(cup?L('Oda aç veya arkadaşının K ile başlayan kodunu gir. 2–4 kişi oynar.','Create a room or enter your friend’s code starting with K. For 2–4 players.'):scale?L('Oda aç veya arkadaşının T ile başlayan kodunu gir.','Create a room or enter your friend’s code starting with T.'):L('Bir oda oluştur veya arkadaşının 8 haneli kodunu gir.','Create a room or enter your friend’s 8-character code.'))+'</p><div class="stack">'+btn(L('Oda oluştur','Create a room'),make,'primary')+'<input id="roomCode" placeholder="'+L('Oda kodu','Room code')+'" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false">'+btn(L('Katıl','Join'),'joinLive(document.getElementById(&quot;roomCode&quot;).value.toLowerCase().replace(/[^a-z0-9]/g,&quot;&quot;))')+'</div><small id="warn"></small>')
