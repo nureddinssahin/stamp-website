@@ -133,6 +133,11 @@ input{display:block;width:100%;font-size:16px;background:white;color:var(--ink);
 .versus{display:flex;align-items:center;justify-content:center;gap:16px;margin:14px 0}.versus>div{flex:1;min-width:0}.versus img{display:block;margin:0 auto 4px;width:92px;height:auto}.versus strong{font-size:22px}
 .facts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}.facts div{background:#fff0be;border-radius:12px;padding:8px 2px}.facts b{font-size:18px}.facts small{font-size:11.5px;margin:0}
 .ranks{list-style:none;margin:0 0 12px;padding:0;text-align:left}.ranks li{display:flex;align-items:center;gap:8px;padding:5px 10px;border-radius:12px}.ranks li:nth-child(odd){background:#f6eedb}.ranks li.me{background:var(--mint)}.ranks i{font-style:normal;font-weight:800;width:26px;text-align:center}.ranks img{width:36px;height:auto}.ranks span{flex:1;min-width:0}.ranks .flag{padding:2px 9px;font-size:13px;opacity:.6;vertical-align:middle}
+.ranks.pals li{padding:7px 9px;margin:6px 0;gap:9px;background:var(--cream);border:1px solid #e2d9cb;border-radius:16px}.ranks.pals span button{display:block;max-width:100%;overflow-wrap:anywhere;text-align:left;border:0;background:none;box-shadow:none;padding:0;font-size:15px;line-height:1.2}.ranks.pals span{font-weight:800;font-size:15px;overflow-wrap:anywhere}.ranks.pals small{font-size:12px;margin:2px 0 0;line-height:1.25}.ranks.pals li>button{padding:9px 11px;font-size:13px;border-width:2px;border-radius:13px;box-shadow:0 2px;flex:none}.ranks.pals .on small{color:#11734d}.ranks.pals .on small::before{content:'';display:inline-block;width:9px;height:9px;margin-right:5px;border-radius:50%;background:#2fc98c;border:1.5px solid var(--ink)}.ranks.pals li>button.primary{background:var(--mint)}
+.palCode{font-size:25px;letter-spacing:2px;user-select:text;-webkit-user-select:text}.palAdd{width:100%;margin:0 0 10px;font-size:17px}
+dialog.palCall{border-color:var(--ink);background:radial-gradient(circle at 50% 34%,#fff3bd,#fff9eb 62%)}dialog.palCall h2:first-child{background:none;padding:20px 12px 2px;overflow-wrap:anywhere}dialog.palCall>img{width:128px;height:auto;display:block;margin:0 auto}dialog.palCall .stack{margin:12px 0 6px;gap:10px}
+#addBox{display:grid;justify-items:center;gap:5px;font-size:13px;font-weight:700}#addBox .row{margin:0;flex-wrap:nowrap}.addRow{overflow-wrap:anywhere}.addRow .row{margin:6px 0}.addRow button{font-size:13px;padding:8px 12px;border-width:2px;box-shadow:0 2px}
+.weekLast{display:flex;align-items:center;gap:10px;text-align:left;background:linear-gradient(120deg,#fff0b0,#ffd76b);border:2px solid var(--ink);border-radius:17px;padding:7px 12px;margin:0 0 12px;font-weight:800}.weekLast img{width:46px;height:auto}.weekLast span{min-width:0;overflow-wrap:anywhere}.weekLast small{color:#5b4a1c;font-size:12px;margin:0}.ranks span small{font-size:11.5px;margin:0}
 .brief p{margin:10px 0 16px}.brief small{display:block;margin-top:6px}
 @media(max-height:500px){.brief p{margin:4px 0 8px}dialog.brief{max-height:96dvh}.brief h2:first-child{padding:10px}}
 main>*{transition:opacity .16s}
@@ -2329,6 +2334,8 @@ function accept(){
  if(live?.code!==room)joinLive(room)
  return
  }
+ let pal=location.hash.match(/^#dost=([a-f0-9]{12})$/)?.[1]
+ if(pal){history.replaceState(null,'',location.pathname+location.search);allowLive=true;return void palPaste(pal)}
  if(!location.hash.startsWith('#kes='))return
  let vals=location.hash.slice(5,300).split(',').map(Number),[kind,n,t,...l]=vals,id=l.pop(),campaign=kind%2
  if(vals.length!==8||![0,1,2,3].includes(kind)||!Number.isInteger(n)||n<1||n>10000000||!Number.isFinite(t)||!Number.isInteger(id))return
@@ -2365,7 +2372,7 @@ function classicMenu(){
  sheet(L('Klasik','Classic'),'<p>'+L('Aynı şekli kesin. Ortaya en yakın kesim turu alır. 3 tur kazanan maçı alır.','Cut the same shape. Closest to half wins the round. First to three wins.')+'</p>'+webNote()+'<div class="matchList">'+ways('joinLive()','friendRoom()','start(2)')+'</div>'+'<div class="minirow">'+btn(L('‹ Düello','‹ Duel'),'arena()')+'</div>')
 }
 function socialHub(){
- sheet(L('Sosyal','Social'),'<div class="socialID">'+avatarArt(bank.equip[0])+'<div>'+myName()+'<small>'+league()+' · '+bank.cups+L(' kupa',' trophies')+'</small></div></div><div class="socialGrid">'+btn(L('Lig yolum','League path'),'leagueView()','champ')+btn(L('Kupa odası','Trophy room'),'trophyRoom()')+(allowLive?btn(L('Sıralama','Rankings'),'ranking()'):'')+btn(L('Arkadaşlar','Friends'),'board()')+btn(L('Kullanıcı adı','Username'),'nickSheet()')+btn(L('Maç geçmişi','History'),'matchLog()')+'</div><div class="minirow">'+btn(L('Zafer ekranı','Victory screen'),'victorySettings()')+btn((bank.mutedReacts?'○ ':'✓ ')+L('Tepkiler','Reactions'),'bank.mutedReacts=!bank.mutedReacts;save();socialHub();reactTools()')+'</div>')
+ sheet(L('Sosyal','Social'),'<div class="socialID">'+avatarArt(bank.equip[0])+'<div>'+myName()+'<small>'+league()+' · '+bank.cups+L(' kupa',' trophies')+'</small></div></div><div class="socialGrid">'+btn(L('Lig yolum','League path'),'leagueView()','champ')+btn(L('Kupa odası','Trophy room'),'trophyRoom()')+(allowLive?btn(L('Sıralama','Rankings'),'ranking()')+btn(L('Haftanın turnuvası','Weekly cups'),'cupWeek()'):'')+btn(L('Arkadaşlar','Friends'),'board()')+btn(L('Kullanıcı adı','Username'),'nickSheet()')+btn(L('Maç geçmişi','History'),'matchLog()')+'</div><div class="minirow">'+btn(L('Zafer ekranı','Victory screen'),'victorySettings()')+btn((bank.mutedReacts?'○ ':'✓ ')+L('Tepkiler','Reactions'),'bank.mutedReacts=!bank.mutedReacts;save();socialHub();reactTools()')+'</div>')
 }
 function victoryPanel(name,score,h){ // h: somebody else's character
  return '<div class="podium v'+(bank.vStyle||0)+'"><span>✦　'+L('ZAFER','VICTORY')+'　✦</span>'+(h==null?myArt():avatarArt(h))+'<b>'+name+'</b><strong>'+score+'</strong></div>'
@@ -2502,7 +2509,8 @@ function matchLog(){
 }
 function board(){
  let a=Object.entries(bank.board).sort((a,b)=>b[1]-a[1])
- sheet(L('Arkadaş sıralaması','Friends ranking'),friendsHtml()+'<small>'+L('Bu cihazda tamamlanan kodlu maçlar · galibiyet','Matches with a room code on this phone · wins')+'</small>'+a.map(([id,v],i)=>'<div class="stat">'+(i+1)+'. '+(id==='me'?L('Sen','You'):L('Oyuncu ','Player ')+id)+'<b>'+v+'</b></div>').join('')+(a.length?'':'<p>'+L('İlk arkadaş düellonu tamamla.','Finish your first duel with a friend.')+'</p>')+btn(L('Geri','Back'),'socialHub()'))
+ if(allowLive)palKey();palTurn=0
+ sheet(L('Arkadaşlar','Friends'),(allowLive?btn(L('＋ Arkadaş ekle','＋ Add friend'),'palAdd()','primary palAdd'):'')+friendsHtml()+(a.length?'<small>'+L('Bu cihazda tamamlanan kodlu maçlar · galibiyet','Matches with a room code on this phone · wins')+'</small>':'')+a.map(([id,v],i)=>'<div class="stat">'+(i+1)+'. '+(id==='me'?L('Sen','You'):J.friends[id]?friendName(id):L('Oyuncu ','Player ')+id)+'<b>'+v+'</b></div>').join('')+(a.length||Object.keys(J.friends).length?'':'<p>'+L('İlk arkadaş düellonu tamamla.','Finish your first duel with a friend.')+'</p>')+btn(L('Geri','Back'),'socialHub()'));palBeat()
 }
 function inspectCuts(){
  sheet(L('Kesimleri karşılaştır','Compare cuts'),'<canvas id="compare" width="600" height="440" style="width:100%;height:auto"></canvas>'+tabs(L(['Mavi','İkisi','Sarı'],['Blue','Both','Yellow']),1,'compare')+'<p>🔵 '+pct(firstCut.score)+' · 🟡 '+pct(result.score)+'</p>')
@@ -2709,11 +2717,11 @@ function joinLive(code=null,weigh=!!code?.startsWith('t')){
  let now=Date.now()
  live={code,weigh,id:uid(),peer:null,started:false,last:now,created:now,mine:null,other:null,turn:1,seen:0,done:false}
  closing=closing.then(hangUp) // a phone may have killed the old line silently while in the background
- bank.friendID??=uid().slice(0,6);save();runLive(live)
+ palKey();save();runLive(live)
 }
 function lobby(q){
  let scale=q.weigh
- popup(q.code?L('Arkadaşını davet et','Invite your friend'):L('Rakip aranıyor','Finding a rival'),(q.code?'<p>'+L('Linke dokunan arkadaşın doğrudan bu odaya girer.','A friend who taps the link lands right in this room.')+'</p><p>'+L('Oda kodu','Room code')+'<br><b style="font-size:27px;letter-spacing:3px;user-select:text;-webkit-user-select:text">'+q.code.toUpperCase()+'</b></p><div id="clock">10:00</div>'+btn(L('Kodu kopyala','Copy code'),'copyRoom()')+'<div class="row">'+btn(L('Davet et','Invite'),'invite(true)','primary')+btn(L('Linki kopyala','Copy link'),'invite()')+'</div>':'')+'<small>'+(scale?scaleRule():L('İkiniz de aynı şekli kesersiniz. Ortaya daha yakın kesen turu alır, 3 tur alan kazanır.','You both cut the same shape. The closer cut wins the round, first to 3 rounds wins.'))+'</small>'+(q.code?'':'<small>'+L('10 saniyede kimse çıkmazsa Halfino ile oynarsın.','If nobody shows up in 10 seconds, you play Halfino.')+'</small>')+'<p id="status">'+L('Bağlanıyor…','Connecting…')+'</p>'+btn(L('İptal','Cancel'),q.code?scale?'leaveRoom();friendRoom(true)':'leaveRoom();friendRoom()':scale?'leaveRoom();scalesMenu()':'leaveRoom();arena()'),true)
+ popup(q.code?L('Arkadaşını davet et','Invite your friend'):L('Rakip aranıyor','Finding a rival'),(q.code?'<p>'+L('Linke dokunan arkadaşın doğrudan bu odaya girer.','A friend who taps the link lands right in this room.')+'</p><p>'+L('Oda kodu','Room code')+'<br><b style="font-size:27px;letter-spacing:3px;user-select:text;-webkit-user-select:text">'+q.code.toUpperCase()+'</b></p><div id="clock">10:00</div>'+btn(L('Kodu kopyala','Copy code'),'copyRoom()')+'<div class="row">'+btn(L('Davet et','Invite'),'invite(true)','primary')+btn(L('Linki kopyala','Copy link'),'invite()')+'</div><div id="palCalls"></div>':'')+'<small>'+(scale?scaleRule():L('İkiniz de aynı şekli kesersiniz. Ortaya daha yakın kesen turu alır, 3 tur alan kazanır.','You both cut the same shape. The closer cut wins the round, first to 3 rounds wins.'))+'</small>'+(q.code?'':'<small>'+L('10 saniyede kimse çıkmazsa Halfino ile oynarsın.','If nobody shows up in 10 seconds, you play Halfino.')+'</small>')+'<p id="status">'+L('Bağlanıyor…','Connecting…')+'</p>'+btn(L('İptal','Cancel'),q.code?scale?'leaveRoom();friendRoom(true)':'leaveRoom();friendRoom()':scale?'leaveRoom();scalesMenu()':'leaveRoom();arena()'),true)
 }
 async function invite(share=false){
  let url=home+'?beta=1#oda='+live.code
@@ -2814,7 +2822,7 @@ function sendLive(exit=false){
  if(q?.bot){botTurn(q);if(!q.cup)return}
  if(q&&!exit)remember(q)
  if(!q)return
- for(let ch of [q.ready&&q.channel,q.pool])if(ch)ch.send({type:'broadcast',event:'play',payload:{cup:q.cup?cupState(q):undefined,items:36,forms:1,who:{nick:myNick(),name:bank.name,hero:bank.equip[0]},id:q.id,to:q.peer,turn:q.turn,line:q.mine,ack:q.seen,exit,on:q.started&&!q.done,friend:q.code?bank.friendID:null,board:q.code?J.board:null}}).catch(()=>{})
+ for(let ch of [q.ready&&q.channel,q.pool])if(ch)ch.send({type:'broadcast',event:'play',payload:{cup:q.cup?cupState(q):undefined,items:36,forms:1,who:{nick:myNick(),name:bank.name,hero:bank.equip[0]},id:q.id,to:q.peer,turn:q.turn,line:q.mine,ack:q.seen,exit,on:q.started&&!q.done,friend:q.code?bank.friendID:null,board:q.code?J.board:null,pal:q.code?palMine():undefined,adds:1}}).catch(()=>{})
 }
 function botTurn(q){
  if(!q.mine||q.other||q.thinking||q.cup&&(!q.started||q.late))return
@@ -2828,6 +2836,7 @@ function moveRoom(q){
 }
 function receiveLive(q,m,from){
  if(live===q&&m?.rematch)return handleReplay(q,m)
+ if(live===q&&m?.add)return hearAdd(q,m)
  if(live!==q||q.done||!m||typeof m.id!=='string'||!/^[a-f0-9]{16}$/.test(m.id)||m.id===q.id)return
  if(m.emoji!==undefined)return receiveMood(q,m)
  if(q.cup)return receiveCup(q,m)
@@ -2845,7 +2854,7 @@ function receiveLive(q,m,from){
  report(q,true);recordMatch(true,'Rakip çekildi',points.join(' – '));return failLive(L('Rakip maçtan çekildi. Galibiyet senin!','Your rival quit. The win is yours!'))
  }
  if(m.to!==q.id)return
- q.last=Date.now()
+ q.last=Date.now();palNote(q,m)
  if(q.pool&&from===q.channel&&!q.moved){q.moved=true;setTimeout(()=>{if(live===q&&q.pool){shut(q.pool);q.pool=null}},4000)}
  if(!q.started){
  if(q.code&&typeof m.board==='string'&&/^[a-f0-9]{64}$/.test(m.board))q.board=m.board
@@ -2886,6 +2895,7 @@ function endOnline(won){
  if(q.friend&&q.code){for(let id of ['me',q.friend])bank.board[id]??=0;bank.board[won?'me':q.friend]++}
  recordMatch(q.bot?null:won,q.bot?'Halfino':won?'Galibiyet':'Yenilgi',points.join(' – '));report(q,won);q.done=true;remember(q);lastRoom=q.code;clearInterval(q.timer)
  if(q.bot){if(q.channel)shut(q.channel);return q.channel=null}
+ q.ended=Date.now();if(!q.code&&q.can){sendLive();return void setTimeout(addWait,1200,q)}
  sendLive();setTimeout(()=>{if(live===q){sendLive();setTimeout(()=>{if(live===q){if(q.requested||q.offered)sheet(L('Rövanş','Rematch'),'<p>'+L('Davet süresi doldu.','Invitation expired.')+'</p>');leaveRoom()}},q.code?60000:1500)}},1200)
 }
 function leaveRoom(quit=false){
@@ -3302,8 +3312,9 @@ function roundStats(a,b,end){
  if(round===1)series=[]
  series.push(mode===6?[b,a]:[a,b])
  if(!end||mode!==6||!live?.friend||!live.code)return
- let id=live.friend,d=J.friends[id]??={wins:[0,0],perfect:[0,0],total:[0,0],rounds:0,best:[0,0],streak:[0,0]}
- d.nick=live.who?.nick;d.name=live.who?.name;if(live.board)d.board=live.board
+ let id=live.friend,d=palOf(id)
+ if(!d.line||d.line===live.line){d.nick=live.who?.nick;d.name=live.who?.name;d.hero=live.who?.hero;d.met=Date.now();if(live.line)d.line=live.line;J.gone=J.gone?.filter(v=>v!==id)}
+ if(live.board)d.board=live.board
  if(d.week!==weekKey()){d.week=weekKey();d.weekWins=[0,0]}
  let w=points[0]>points[1]?0:1;d.wins[w]++;d.weekWins[w]++
  d.streak[1-w]=0;d.best[w]=Math.max(d.best[w],++d.streak[w])
@@ -3320,11 +3331,317 @@ function friendsHtml(){
  let ids=Object.keys(J.friends),a=[[L('Sen','You'),0]]
  for(let id of ids){let f=J.friends[id];if(f.week===weekKey()){a[0][1]+=f.weekWins[0];a.push([friendName(id),f.weekWins[1]])}}
  a.sort((x,y)=>y[1]-x[1])
- return (a.length>1?'<p>🏆 '+L('Haftanın lideri','Weekly leader')+' · '+a.filter(x=>x[1]===a[0][1]).map(x=>x.join(' · ')).join(' / ')+'</p>':'')+ids.map(id=>btn(friendName(id),`friendStats('${id}')`)).join(' ')+'<hr>'
+ return (a.length>1?'<p>🏆 '+L('Haftanın lideri','Weekly leader')+' · '+a.filter(x=>x[1]===a[0][1]).map(x=>x.join(' · ')).join(' / ')+'</p>':'')+'<ol class="ranks pals" id="palList">'+palRows()+'</ol>'
 }
 function friendStats(id){
  let d=J.friends[id]
- sheet(friendName(id),'<small>'+L('Sen / Arkadaşın · Bu cihazda','You / Friend · On this device')+'</small>'+duelRows(L(['Galibiyet','Kusursuz','Ortalama','En iyi seri'],['Wins','Perfect','Average','Best streak']),[d.wins,d.perfect,d.total.map(v=>pct(Math.round(v/d.rounds))),d.best])+btn(L('Rövanş odası kur','Create rematch room'),'joinLive(uid().slice(0,8))'))
+ sheet(friendName(id),'<small>'+L('Sen / Arkadaşın · Bu cihazda','You / Friend · On this device')+'</small>'+(d.rounds?duelRows(L(['Galibiyet','Kusursuz','Ortalama','En iyi seri'],['Wins','Perfect','Average','Best streak']),[d.wins,d.perfect,d.total.map(v=>pct(Math.round(v/d.rounds))),d.best]):'<p>'+L('Henüz kodla maç yapmadınız.','No matches with a room code yet.')+'</p>')+(allowLive?btn(L('Davet et','Invite'),`palInvite('${id}')`,'primary'):'')+'<div class="minirow">'+(allowLive?btn(d.mute?L('Davetlerini aç','Allow invitations'):L('Davetlerini sustur','Silence invitations'),`palMute('${id}')`):'')+btn(L('Arkadaşlıktan çıkar','Remove friend'),`palDrop('${id}')`)+btn(L('‹ Arkadaşlar','‹ Friends'),'board()')+'</div>')
+}
+// Friends call each other without a code. Every phone keeps one key pair; two phones that met each work out the same secret from it (ECDH)
+// and their private line is named after that secret. Whoever guesses the short friend id finds no line, sees nobody online and can call nobody.
+const palHex=b=>[...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,'0')).join('')
+const palHash=async t=>palHex(await crypto.subtle.digest('SHA-256',typeof t==='string'?new TextEncoder().encode(t):t))
+const palMine=()=>J.pal&&J.pal.x+'.'+J.pal.y
+const goodPal=v=>typeof v==='string'&&/^[\w-]{43}\.[\w-]{43}$/.test(v)&&v!==palMine(),goodID=v=>typeof v==='string'&&/^[a-f0-9]{6}$/.test(v)&&v!==bank.friendID
+const palOf=id=>J.friends[id]??={wins:[0,0],perfect:[0,0],total:[0,0],rounds:0,best:[0,0],streak:[0,0]}
+async function palKey(){
+ bank.friendID??=uid().slice(0,6)
+ try{
+ J.cid??=await palHash('halfino-cup-'+await palHash(secret())) // stands for this phone in a friend's weekly list, see 027
+ if(!J.pal){let {x,y,d}=await crypto.subtle.exportKey('jwk',(await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits'])).privateKey);J.pal??={x,y,d}}
+ save()
+ }catch{}
+}
+async function palTopic(pal){
+ let [x,y]=pal.split('.'),key=(jwk,use)=>crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',...jwk},{name:'ECDH',namedCurve:'P-256'},false,use)
+ return 'f'+(await palHash(await crypto.subtle.deriveBits({name:'ECDH',public:await key({x,y},[])},await key(J.pal,['deriveBits']),256))).slice(0,32)
+}
+async function palName(d,name){
+ if(!goodName(name))return delete d.name
+ if(name===d.name)return
+ try{if(await knownName(name))d.name=name;else delete d.name;save()}catch{}
+}
+async function befriend(id,pal,who){
+ if(!goodID(id)||!goodPal(pal))return false
+ let line=await palTopic(pal).catch(()=>null),old=J.friends[id]
+ if(!line||old?.line&&old.line!==line)return false // somebody else claims this friend's id
+ let d=palOf(id);d.line=line;d.met=Date.now();d.hero=cupHero(who?.hero);J.gone=J.gone?.filter(v=>v!==id)
+ if(goodNick(who?.nick))d.nick=[...who.nick]
+ save();await palName(d,who?.name);palShow();return true
+}
+// Everyone at a match or cup sends the public half of the key (code rooms only) and says that it knows post-match requests (adds).
+function palNote(q,m){
+ if(m.adds===1)(q.can??={})[m.id]=1
+ if(!q.code||!J.pal||!goodPal(m.pal)||!goodID(m.friend)||(q.pals??={})[m.id])return
+ q.pals[m.id]=1
+ if(!q.cup)palTopic(m.pal).then(v=>q.line=v).catch(()=>{}) // saved with the result, in roundStats
+ else if(!J.gone?.includes(m.friend))befriend(m.friend,m.pal,m.who)
+}
+// The line is open only while it can be useful: somebody to hear, page visible, touched in the last 3 minutes, and no online match.
+// The lobby of a friend room is the one place that shares its connection with it.
+// shortcut: only the 40 friends met last are listened to (Supabase allows 100 channels a connection), move to a server inbox if lists grow.
+let pals={},palUp=null,palBusy=false,palAt=Date.now(),palTurn=0,palIn={}
+const palList=()=>Object.keys(J.friends).filter(id=>J.friends[id].line).sort((a,b)=>(J.friends[b].met||0)-(J.friends[a].met||0)).slice(0,40)
+const palRoom=()=>!!live?.code&&live.ready&&!live.started&&!live.seats&&!live.done
+const palWant=()=>allowLive&&J.pal&&!document.hidden&&navigator.onLine!==false&&(live?palRoom():Date.now()-palAt<180000)
+const palHere=id=>Date.now()-(pals[J.friends[id].line]?.seen||0)<25000
+function palTopics(){
+ let now=Date.now(),all=palList().map(id=>[J.friends[id].line,id])
+ if(J.link?.until>now)all.push(['d'+J.link.code,'link'])
+ J.asks=J.asks?.filter(v=>v.until>now);for(let v of J.asks||[])all.push(['d'+v.code,'ask'])
+ return all
+}
+const palCard=()=>({friend:bank.friendID,pal:palMine()})
+function palSay(p,extra){
+ if(p?.up)p.ch.send({type:'broadcast',event:'pal',payload:{who:{nick:myNick(),name:bank.name,hero:bank.equip[0]},cid:J.cid,...extra}}).catch(()=>{})
+}
+function palDown(){
+ if(palUp&&palUp===client){if(live)for(let p of Object.values(pals))shut(p.ch);else hangUp()}
+ pals={};palUp=null
+}
+async function palBeat(){
+ if(palUp!==client){pals={};palUp=null} // a match has replaced the connection
+ let all=palWant()?palTopics():[]
+ if(!all.length)return palDown()
+ if(palBusy)return
+ palBusy=true
+ try{
+ await closing;let c=await cloud()
+ if(!palWant()||palUp&&palUp!==c)return
+ palUp=c
+ for(let topic in pals)if(!all.some(v=>v[0]===topic)){shut(pals[topic].ch);delete pals[topic]}
+ for(let [topic,id] of all)if(!pals[topic]){
+ let p=pals[topic]={id,topic,ch:c.channel('halfy-v4-'+topic),seen:0}
+ p.ch.on('broadcast',{event:'pal'},({payload})=>{if(pals[topic]===p)palHear(p,payload)}).subscribe(state=>{
+ p.up=state==='SUBSCRIBED'
+ if(p.up&&pals[topic]===p)palSay(p,id==='ask'?{add:palCard()}:{hi:1})
+ })
+ }
+ let look=($('#palList')||$('#palCalls'))&&palTurn++%3===0
+ for(let p of Object.values(pals)){
+ let call=live?.calls?.[p.id]
+ if(palRoom()&&call&&!['yes','no'].includes(call.say))palSay(p,{call:live.code}) // repeated, so a call ends by itself when the caller leaves
+ else if(look&&p.id.length===6)palSay(p,{hi:1})
+ }
+ }catch{}finally{palBusy=false}
+ palShow()
+}
+function palHear(p,m){
+ if(!m||typeof m!=='object')return
+ if(p.id.length<6)return palMeet(p,m)
+ let d=J.friends[p.id],now=Date.now()
+ if(!d)return
+ p.seen=now
+ if(goodNick(m.who?.nick)){
+ d.nick=[...m.who.nick];d.hero=cupHero(m.who.hero)
+ if(m.who.name!==p.said&&now-(p.asked||0)>10000){p.said=m.who.name;p.asked=now;palName(d,p.said).then(palShow)}
+ }
+ if(typeof m.cid==='string'&&/^[a-f0-9]{64}$/.test(m.cid))d.cid=m.cid
+ if(m.hi&&now-(p.told||0)>2000){p.told=now;palSay(p,{})}
+ if(typeof m.call==='string'&&/^[tk]?[a-f0-9]{8}$/.test(m.call))palCalled(p,m.call,d)
+ let call=live?.calls?.[p.id]
+ if(call&&m.re===live.code&&['got','yes','no'].includes(m.say))call.say=m.say
+ palShow()
+}
+// A call that comes in. One friend: a new one every 20 seconds and 6 an hour at most, silence for 2 minutes after "Not now".
+function palCalled(p,code,d){
+ let now=Date.now(),w=palIn[p.id]??={times:[]}
+ if(w.code!==code){
+ w.times=w.times.filter(t=>now-t<3600000)
+ if(d.mute||live||now<(w.rest||0)||w.times.length>5)return palSay(p,{re:code,say:'no'})
+ if(now-(w.times.at(-1)||0)<20000)return
+ w.times.push(now);Object.assign(w,{code,asked:false,no:false})
+ }
+ w.until=now+12000;palSay(p,{re:code,say:w.no||d.mute?'no':'got'})
+}
+function palAsk(){
+ let now=Date.now(),box=$('.palCall')
+ if(box){let w=palIn[box.dataset.id];if(live||now>w.until){w.asked=false;box.remove()}return} // the caller left
+ if(live||document.hidden||drag||cupTurn||waiting||mode===2&&player&&!result||$('dialog.party')||document.activeElement?.tagName==='INPUT')return
+ if(modal.open?!['','brief'].includes(modal.className):result?performance.now()-stamp<2500:rule.memory||rule.spin||now-palAt<1500)return
+ let [id,w]=Object.entries(palIn).find(([id,w])=>J.friends[id]&&!J.friends[id].mute&&!w.asked&&!w.no&&now<w.until)||[]
+ if(!w)return
+ w.asked=true
+ let el=document.createElement('dialog'),what=w.code[0]==='k'?L(' seni turnuvaya çağırıyor',' invites you to a cup'):w.code[0]==='t'?L(' seni Hassas Tartı maçına çağırıyor',' invites you to a Precision Scale match'):L(' seni düelloya çağırıyor',' invites you to a duel')
+ el.className='palCall';el.dataset.id=id
+ el.innerHTML='<h2>'+friendName(id)+what+'</h2>'+avatarArt(J.friends[id].hero||0)+'<div class="stack">'+btn(L('Katıl','Join'),`palReply('${id}',true)`,'primary')+btn(L('Şimdi değil','Not now'),`palReply('${id}')`)+'</div><small>'+L('Katılırsan şu anki oyunun kapanır.','Joining closes the game you are in.')+'</small><div class="minirow">'+btn(L('Bu arkadaşın davetlerini sustur','Silence this friend’s invitations'),`palReply('${id}',false,true)`)+'</div>'
+ el.oncancel=()=>palReply(id)
+ document.body.append(el);el.showModal();tone(784,.18);tone(1047,.3,.14);if(data.vibe&&navigator.vibrate)navigator.vibrate([40,60,40])
+}
+function palReply(id,yes,mute){
+ let w=palIn[id],p=pals[J.friends[id]?.line]
+ $('.palCall')?.remove();w.no=true
+ palSay(p,{re:w.code,say:yes?'yes':'no'})
+ if(yes){modal.close();return joinLive(w.code)}
+ w.rest=Date.now()+120000
+ if(mute){J.friends[id].mute=true;save();palShow()}
+}
+// The list on the friends screen, and the friends who can be called from the lobby of a room.
+function palRows(){
+ return Object.keys(J.friends).map(id=>({id,d:J.friends[id],on:palHere(id)})).sort((a,b)=>b.on-a.on||(b.d.met||0)-(a.d.met||0)).map(({id,d,on})=>
+ '<li'+(on?' class="on"':'')+'>'+avatarArt(d.hero||0)+'<span>'+btn(friendName(id),`friendStats('${id}')`)+(allowLive?'<small>'+(d.mute?L('Davetleri susturuldu','Invitations silenced'):on?L('Şu an oyunda','In the game now'):d.line?L('Şu an oyunda değil','Not in the game now'):L('Linkle davet edilir','Invite with a link'))+'</small>':'')+'</span>'+(allowLive?btn(L('Davet et','Invite'),`palInvite('${id}')`,on?'primary':''):'')+'</li>').join('')
+}
+function palCallRows(){
+ let now=Date.now(),ids=palList(),calls=live?.calls||{},rows=ids.filter(id=>calls[id]||palHere(id)).map(id=>{
+ let call=calls[id],on=palHere(id)
+ let note=!call?L('Şu an oyunda','In the game now'):{yes:L('Geliyor!','On the way!'),no:L('Şu an gelemiyor','Cannot come now'),got:L('Çağrı ulaştı, yanıt bekleniyor','Got your call, waiting for an answer')}[call.say]||(on||now-call.at<9000?L('Çağrılıyor…','Calling…'):L('Şu an oyunda değil. Ona linki gönder.','Not in the game now. Send them the link.'))
+ return '<li'+(on||call?.say==='yes'?' class="on"':'')+'>'+avatarArt(J.friends[id].hero||0)+'<span>'+friendName(id)+'<small>'+note+'</small></span>'+(call?'':btn(L('Çağır','Call'),`palCall('${id}')`,'primary'))+'</li>'
+ })
+ return rows.length?'<ol class="ranks pals">'+rows.join('')+'</ol>':ids.length&&now-(live?.opened||now)>9000?'<small>'+L('Listendeki arkadaşların şu an oyunda değil. Onlara linki gönder.','None of your friends are in the game now. Send them the link.')+'</small>':''
+}
+function palShow(){
+ for(let [el,make] of [[$('#palList'),palRows],[$('#palCalls'),palCallRows]])if(el){let html=make();if(el.html!==html){el.html=html;el.innerHTML=html}}
+}
+function palCall(id){
+ if(!palRoom())return
+ ;(live.calls??={})[id]={at:Date.now()};palSay(pals[J.friends[id]?.line],{call:live.code});palShow()
+}
+function palInvite(id){
+ let on=palHere(id),row=(sign,title,copy,kind)=>btn('<i>'+sign+'</i><span>'+title+'<small>'+copy+'</small></span>›',`palGo('${id}',${kind})`,'pickMatch')
+ sheet(friendName(id),'<p>'+(on?L('Şu an oyunda. Neye çağıralım?','In the game now. What shall we play?'):L('Şu an oyunda görünmüyor. Oyunu kapalıyken ona haber veremeyiz: odayı aç, linki ona sen gönder.','Not in the game right now. We cannot reach a closed game: open the room and send them the link.'))+'</p><div class="matchList">'+row('50',L('Klasik','Classic'),L('Ortaya en yakın kesim','Closest to half'),0)+row('g',scaleName,L('Hedef gramı tuttur','Match the target weight'),1)+row('★',L('Turnuva','Tournament'),L('Başka arkadaşlarını da çağırabilirsin','You can call more friends too'),2)+'</div><div class="minirow">'+btn(L('‹ Arkadaşlar','‹ Friends'),'board()')+'</div>')
+}
+function palGo(id,kind){
+ let code=uid().slice(0,8)
+ kind===2?joinCup('k'+code):joinLive((kind?'t':'')+code)
+ if(live)live.calls={[id]:{at:Date.now()}}
+}
+function palMute(id){let d=J.friends[id];d.mute=!d.mute;save();friendStats(id)}
+function palDrop(id){
+ sheet(L('Arkadaşlıktan çıkar','Remove friend'),'<p><b>'+friendName(id)+'</b></p><p>'+L('Listenden silinir, seni çağıramaz ve oyunda olduğunu göremez. Bu cihazdaki maç sayılarınız da silinir.','They leave your list, cannot call you and cannot see when you play. Your match counts on this phone are deleted too.')+'</p><div class="row">'+btn(L('Vazgeç','Cancel'),`friendStats('${id}')`)+btn(L('Çıkar','Remove'),`palGone('${id}')`,'primary')+'</div>')
+}
+function palGone(id){
+ delete J.friends[id];delete bank.board[id];delete palIn[id];J.link=null // an old invitation link would let them back in
+ J.gone=[...(J.gone||[]).filter(v=>v!==id),id].slice(-100);save();board()
+}
+// The add-friend code names a line both phones listen to, and is made from the owner's key, so nobody else can answer for the owner.
+// It works once both have the game open; until then the phone that opened it keeps trying for 7 days.
+async function palAdd(){
+ await palKey()
+ if(!J.pal)return sheet(L('Arkadaş ekle','Add friend'),'<p>'+L('Bu cihazda arkadaş eklenemiyor.','This device cannot add friends.')+'</p>')
+ if(!(J.link?.until>Date.now()+3600000&&J.link.n<20)){let salt=uid();J.link={salt,n:0,until:Date.now()+7*864e5,code:(await palHash(palMine()+salt)).slice(0,12)};save()}
+ palBeat()
+ sheet(L('Arkadaş ekle','Add friend'),'<p>'+L('Linki ya da kodu arkadaşına gönder. Açtığında birbirinizin listesine eklenirsiniz.','Send your friend the link or the code. Once they open it, you are on each other’s list.')+'</p><b class="palCode">'+J.link.code.toUpperCase().match(/.{4}/g).join('-')+'</b><div class="row">'+btn(L('Kodu kopyala','Copy code'),'palShare(1)')+btn(L('Linki gönder','Send link'),'palShare()','primary')+'</div><small id="palMsg" role="status">'+L('7 gün geçerli. İkinizin de oyunu açık olunca tamamlanır.','Valid for 7 days. It completes when both of you have the game open.')+'</small><hr><p>'+L('Sana kod mu geldi?','Did you get a code?')+'</p><div class="stack"><input id="palBox" aria-label="'+L('Arkadaşının kodu veya linki','Your friend’s code or link')+'" placeholder="'+L('Arkadaşının kodu veya linki','Your friend’s code or link')+'" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false">'+btn(L('Ekle','Add'),'palPaste($(&quot;#palBox&quot;).value)')+'</div><div class="minirow">'+btn(L('‹ Arkadaşlar','‹ Friends'),'board()')+'</div>')
+}
+async function palShare(code){
+ let url=home+'?beta=1#dost='+J.link.code,say=t=>{if($('#palMsg'))$('#palMsg').textContent=t}
+ if(!code&&navigator.share)try{return await navigator.share({title:'Halfino',text:L('Halfino’da arkadaş olalım!','Let’s be friends in Halfino!'),url})}catch(e){if(e.name==='AbortError')return}
+ if(await copyText(code?J.link.code.toUpperCase():url))say(code?L('Kod kopyalandı','Code copied'):L('Link kopyalandı. Arkadaşına gönder.','Link copied. Send it to your friend.'))
+}
+async function palPaste(text){
+ let code=(text.match(/dost=([a-f0-9]{12})/i)?.[1]||text.replace(/[^a-z0-9]/gi,'')).toLowerCase(),msg=t=>{if($('#palMsg'))$('#palMsg').textContent=t}
+ if(!/^[a-f0-9]{12}$/.test(code))return msg(L('Kod 12 harf ve rakamdan oluşur. Kontrol edip tekrar dene.','The code has 12 letters and numbers. Check it and try again.'))
+ if(code===J.link?.code)return msg(L('Bu senin kodun. Onu arkadaşına gönder.','This is your own code. Send it to your friend.'))
+ await palKey();J.asks=[...(J.asks||[]).filter(v=>v.code!==code),{code,until:Date.now()+7*864e5}].slice(-5);save()
+ if(live)return // told by a notice when it works out
+ palAt=Date.now()
+ sheet(L('Arkadaş ekle','Add friend'),'<p id="palWait">'+L('Arkadaşın aranıyor…','Looking for your friend…')+'</p><small>'+L('Şu an oyunda değilse sorun yok: ikiniz de oyundayken kendiliğinden eklenirsiniz. İstek 7 gün bekler.','No problem if they are not in the game now: you are added as soon as you both are. The request waits for 7 days.')+'</small><div class="minirow">'+btn(L('‹ Arkadaşlar','‹ Friends'),'board()')+'</div>')
+ let p=pals['d'+code];p?palSay(p,{add:palCard()}):palBeat()
+}
+async function palMeet(p,m){
+ let mine=p.id==='link',v=mine?m.add:m.own,known=J.friends[v?.friend]
+ if(!mine&&m.hi)return palSay(p,{add:palCard()})
+ if(!v||typeof v!=='object'||!goodPal(v.pal)||!goodID(v.friend)||p.busy)return
+ p.busy=true
+ try{
+ if(mine?!J.link||!known&&J.link.n>=20:'d'+(await palHash(v.pal+v.salt)).slice(0,12)!==p.topic)return
+ if(!await befriend(v.friend,v.pal,m.who))return
+ if(mine){palSay(p,{own:{...palCard(),salt:J.link.salt}});if(!known?.line)J.link.n++}
+ else J.asks=J.asks?.filter(a=>'d'+a.code!==p.topic)
+ save();if(known?.line)return void($('#palWait')&&board())
+ if($('#palWait')||$('#palList')||$('#palBox')?.value==='')board()
+ let e=toastMark(L('Yeni arkadaş!','New friend!'),friendName(v.friend));if(modal.open)modal.append(e);tone(784,.2);tone(1175,.3,.12);palBeat()
+ }finally{p.busy=false}
+}
+// "Add friend" after a random match or cup, on the channel that is still open. The keys travel only after both said yes.
+// q.adds[player id]: me and they are 1 (yes) or -1 (no), got: their key is here, has: they have ours.
+function addSay(q,id){
+ let a=q.adds[id];a.at=Date.now()
+ q.channel?.send({type:'broadcast',event:'play',payload:{id:q.id,to:id,add:a.me,friend:bank.friendID,name:bank.name,pal:a.me===1&&a.they===1?palMine():undefined,have:!!a.got,end:!!(a.got&&a.has)}}).catch(()=>{})
+}
+const addMet=q=>q.code||q.bot&&!q.cup?[]:(q.cup?q.met||[]:[q.peer]).filter(id=>q.can?.[id])
+const addOpen=a=>a.from>Date.now()-30000&&a.me!==-1&&a.they!==-1&&!(a.got&&a.has)
+const addBusy=q=>Object.values(q.adds||{}).some(addOpen)
+async function hearAdd(q,m){
+ if(m.to!==q.id||!addMet(q).includes(m.id)||m.add!==1&&m.add!==-1||!goodID(m.friend))return
+ let d=J.friends[m.friend],a=(q.adds??={})[m.id]??={from:Date.now()},was=JSON.stringify(a)
+ if(a.me!==1&&(d?.mute||J.gone?.includes(m.friend)||bank.hid?.includes(m.name)))return void delete q.adds[m.id] // silenced, removed or reported: they hear nothing
+ a.they=m.add;a.has||=m.have===true
+ if(d?.line&&m.add===1)a.me??=1 // on the list already
+ if(a.me===1&&m.add===1&&!a.got&&m.pal){
+ let who=q.cup?q.seats.find(v=>v.id===m.id):q.who
+ a.got=await befriend(m.friend,m.pal,{...who,name:m.name})
+ if(live!==q)return
+ }
+ if(a.me&&(JSON.stringify(a)!==was||!m.end&&Date.now()-a.at>1000))addSay(q,m.id)
+ addShow(q)
+}
+async function addPal(id,me){
+ let q=live
+ if(!q||!addMet(q).includes(id))return
+ await palKey();if(live!==q||!J.pal)return
+ let a=(q.adds??={})[id]??={};a.me=me;a.from=Date.now();addSay(q,id);addShow(q)
+}
+function addBeat(q){for(let id in q.adds){let a=q.adds[id];if(a.me===1&&addOpen(a)&&Date.now()-a.at>1700)addSay(q,id)}}
+function addRows(q){
+ return addMet(q).map(id=>{
+ let a=q.adds?.[id]||{},v=q.cup?q.seats.find(s=>s.id===id):q.who
+ if(!v||a.me===-1)return ''
+ let name=called(v.name,v.nick)
+ return '<div class="addRow">'+(a.got?'✓ '+name+L(' artık arkadaşın',' is now your friend'):a.they===-1?L('Şimdilik eklenmedi.','Not added for now.'):a.me?a.from>Date.now()-30000?L('İstek gönderildi: ','Request sent: ')+name:name+L(' yanıt vermedi.',' did not answer.')
+ :a.they?name+L(' seni arkadaş eklemek istiyor',' wants to add you as a friend')+'<div class="row">'+btn(L('Şimdi değil','Not now'),`addPal('${id}',-1)`)+btn(L('Kabul et','Accept'),`addPal('${id}',1)`,'primary')+'</div>'
+ :btn('＋ '+L('Arkadaş ekle','Add friend')+(q.cup?': '+name:''),`addPal('${id}',1)`))+'</div>'
+ }).join('')
+}
+// It takes its own line under the result and its buttons. A cup shows it under the bracket.
+function addShow(q){
+ if(q.cup){if(!q.started&&!q.watch&&modal.className==='cupbox')cupView(q);return}
+ let el=$('#addBox')
+ if(!el&&q.done&&result&&$('#feedback .row')){$('#feedback').insertAdjacentHTML('beforeend','<div id="addBox"></div>');el=$('#addBox')}
+ let html=addRows(q);if(el&&el.html!==html){el.html=html;el.innerHTML=html}
+}
+// A random match used to hang up after 3 seconds. Now 20 seconds are left to press the button, and 30 for an answer.
+function addWait(q){
+ if(live!==q)return
+ if(!q.resent){q.resent=true;sendLive()}
+ addBeat(q);addShow(q)
+ if(addBusy(q)||!q.adds&&Date.now()-q.ended<20000)return void setTimeout(addWait,1000,q)
+ if($('#addBox button'))$('#addBox').remove()
+ leaveRoom()
+}
+document.addEventListener('pointerdown',()=>{palAt=Date.now()},true)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)palDown();else{palAt=Date.now();palBeat()}})
+setInterval(palBeat,3000);setInterval(palAsk,700)
+
+// Weekly cup ranking. Every phone tells the server how the cup ended; it counts what at least two of them agree on.
+async function cupTell(q){
+ if(q.told||q.seats.filter(v=>!v.bot).length<2)return
+ q.told=true
+ let w=q.wins,[p_a,p_b,p_n]=myNick(),args={p_secret:secret(),p_cup:q.room,p_seat:q.me,p_champ:w[2],p_final:w[2]===w[0]?w[1]:w[0],p_a,p_b,p_n,p_hero:bank.equip[0]}
+ for(let wait of [0,3000,15000]){
+ await new Promise(ok=>setTimeout(ok,wait))
+ try{let {error,status}=await (await cloud()).rpc('halfy_cup',{...args,p_week:weekKey()});if(!error||status===404)return}catch{} // 404: the server does not know weekly cups yet
+ }
+}
+let weekSeen=null
+async function cupWeek(){
+ let left=Math.max(0,(weekKey()*7+4)*864e5-108e5-Date.now()),h=Math.floor(left/36e5),d=Math.floor(h/24)
+ let time=d?d+L(' gün ',' d ')+h%24+L(' saat',' h'):h?h+L(' saat ',' h ')+Math.floor(left/6e4)%60+L(' dk',' min'):Math.ceil(left/6e4)+L(' dk',' min')
+ sheet(L('Haftanın turnuvası','Weekly cups'),'<div class="routeTop" style="--ac:#ffcb54"><b id="weekMe">'+L('Haftalık sıran','Your weekly rank')+' · —</b><small>⏳ '+L('Yenilenmesine ','Restarts in ')+time+'</small></div><div id="cupWeek"><p>'+L('Yükleniyor…','Loading…')+'</p></div><small>'+L('Çevrimiçi turnuvada şampiyon 3, finalist 1 puan alır. Sonuç, en az iki gerçek oyuncunun telefonu aynı şampiyonu bildirince sayılır: turnuva bitene kadar kalın. Aynı kişilerle günde ilk 3, toplamda günde ilk 10 turnuva sayılır. Pazartesi 00.00’da (Türkiye) sıfırlanır.','In an online cup the champion gets 3 points and the finalist 1. A cup counts when the phones of at least two real players report the same champion, so stay until it ends. The first 3 cups a day with the same people and the first 10 in total count. Restarts on Monday at 00:00, Türkiye time.')+'</small><div class="minirow">'+btn(L('Turnuva','Tournament'),'cupMenu()')+btn(L('‹ Sosyal','‹ Social'),'socialHub()')+'</div>')
+ let slot=$('#cupWeek'),res
+ try{res=await (await cloud()).rpc('halfy_cup_week',{p_secret:bank.secret||null,p_friends:Object.values(J.friends).map(f=>f.cid).filter(Boolean).slice(-100)})}catch{}
+ if(!slot.isConnected)return
+ if(res?.status===404)return slot.innerHTML='<p><b>'+L('Yakında','Coming soon')+'</b><br>'+L('Haftalık sıralama çok yakında burada.','The weekly ranking will be here very soon.')+'</p>'
+ if(!Array.isArray(res?.data?.top))return slot.innerHTML='<p>'+L('Sıralama şu an açılamadı. Biraz sonra tekrar dene.','The ranking could not be loaded. Try again in a moment.')+'</p>'
+ weekSeen=res.data;cupWeekTab(0)
+}
+function cupWeekTab(i){
+ let slot=$('#cupWeek'),{top,friends,last,me}=weekSeen,num=v=>Math.max(0,Math.floor(Number(v)||0)),ok=x=>goodNick([x.a,x.b,x.n]),name=x=>called(x.name,[x.a,x.b,x.n]),rows=(i?friends:top).filter(ok),old=last.filter(ok)
+ if(me)$('#weekMe').textContent=L('Haftalık sıran','Your weekly rank')+' · #'+num(me.pos)
+ slot.innerHTML=(old.length?'<div class="weekLast">'+avatarArt(cupHero(old[0].hero))+'<span><small>'+L('Geçen haftanın şampiyonu','Last week’s champion')+'</small>🏆 '+old.map(name).join(', ')+' · '+num(old[0].points)+L(' puan',' points')+'</span></div>':'')
+ +'<div class="facts">'+[[L('Sıran','Rank'),me?L(num(me.pos)+'.','#'+num(me.pos)):'—'],[L('Puan','Points'),num(me?.points)],[L('Şampiyonluk','Titles'),num(me?.wins)],[L('İkincilik','Runner-up'),num(me?.finals)]].map(([k,v])=>'<div><b>'+v+'</b><small>'+k+'</small></div>').join('')+'</div>'
+ +tabs([L('Herkes','Everyone'),L('Arkadaşlar','Friends')],i,'cupWeekTab')
+ +(rows.length?'<ol class="ranks">'+rows.map(x=>'<li'+(x.mine===true?' class="me"':'')+'><i>'+(['🥇','🥈','🥉'][num(x.pos)-1]||num(x.pos))+'</i>'+avatarArt(cupHero(x.hero))+'<span>'+name(x)+(x.mine===true?L(' (sen)',' (you)'):flagButton(x.name))+'<small>'+num(x.wins)+' 🏆 · '+num(x.finals)+' 🥈</small></span><b>'+num(x.points)+'</b></li>').join('')+'</ol>':'<p>'+(i?L('Arkadaşlarından bu hafta puan alan yok.','None of your friends have points this week.'):L('Bu hafta henüz puan alan yok. İlk sen ol!','Nobody has points this week. Be the first!'))+'</p>')
+ +(i?'<small>'+L('Arkadaşın, ikiniz aynı anda oyundayken bir kez görülünce bu listeye girer.','A friend joins this list once you have both been in the game at the same time.')+'</small>':'')
 }
 // A player opts into a single period. The anonymous token never travels to peers.
 function ranksView(kind){
@@ -3625,7 +3942,7 @@ const cupRunning=()=>J.cup?.queue.length>1 // a real unfinished cup on this phon
 function cupMenu(kind=cupKind){
  cupKind=kind
  let note=!cupRunning()?L('4 veya 8 oyuncu','4 or 8 players'):!J.cup.weigh===!kind?L('Devam eden turnuva var','A cup is in progress'):L('Yarım kalan turnuva: ','Unfinished cup: ')+kindName(!kind)
- sheet(L('Turnuva','Tournament'),tabs([L('Klasik','Classic'),scaleName],kind,'cupMenu')+'<p>'+(kind?L('Hedef grama en yakın kesen turu alır. ','Closest to the target weight takes the round. '):L('Ortaya en yakın kesen turu alır. ','Closest to half takes the round. '))+L('Çevrimiçi maçı 3 tur kazanan alır, arkadaşlarla uzunluğu sen seçersin.','Online matches are first to 3, with friends you choose the length.')+'</p>'+webNote()+'<div class="matchList">'+ways('joinCup(null,'+!!kind+')','friendRoom('+!!kind+',true)','localCup()',note,L('4 kişilik eleme','A knockout for four'))+'</div>'+'<div class="minirow">'+btn(L('‹ Düello','‹ Duel'),'arena()')+'</div>')
+ sheet(L('Turnuva','Tournament'),tabs([L('Klasik','Classic'),scaleName],kind,'cupMenu')+'<p>'+(kind?L('Hedef grama en yakın kesen turu alır. ','Closest to the target weight takes the round. '):L('Ortaya en yakın kesen turu alır. ','Closest to half takes the round. '))+L('Çevrimiçi maçı 3 tur kazanan alır, arkadaşlarla uzunluğu sen seçersin.','Online matches are first to 3, with friends you choose the length.')+'</p>'+webNote()+'<div class="matchList">'+ways('joinCup(null,'+!!kind+')','friendRoom('+!!kind+',true)','localCup()',note,L('4 kişilik eleme','A knockout for four'))+'</div>'+'<div class="minirow">'+(allowLive?btn(L('📅 Haftanın sıralaması','📅 Weekly ranking'),'cupWeek()'):'')+btn(L('‹ Düello','‹ Duel'),'arena()')+'</div>')
 }
 // Cup on one phone. Players are numbered from 1 in queue and next, seats and wins count from 0 and keep their order.
 // Typed names stay on this phone. They are stored as typed, so every innerHTML gets them through safe().
@@ -3722,12 +4039,12 @@ function joinCup(code=null,weigh=false,host=true){
  if(code&&!mode&&cupSaved()?.code===code)return resumeCup() // the invitation tapped again after closing the page
  let now=Date.now(),q=live={cup:true,forms:true,shows:{},code,weigh,need:code&&host?cupNeed(J.cupNeed):3,host:!!code&&host,id:uid(),peer:null,started:false,created:now,tick:now,opened:now,dialed:now,mine:null,other:null,turn:1,seen:0,done:false,crowd:{},heard:{},gone:{},seats:null,wins:[null,null,null],hold:0}
  closing=closing.then(hangUp)
- cupHold(()=>live===q?q:null);cupOpen(q)
+ palKey();cupHold(()=>live===q?q:null);cupOpen(q)
 }
 function cupOpen(q){
  let code=q.code
  if(q.seats){cupLate(q);cupNext(q);if(!q.late)resolveLive()}
- else popup(code?L('Arkadaşlarla turnuva','Cup with friends'):L('Turnuva kuruluyor','Setting up the cup'),(code?'<p>'+L('Oda kodu','Room code')+'<br><b style="font-size:27px;letter-spacing:3px;user-select:text;-webkit-user-select:text">'+code.toUpperCase()+'</b></p><div class="row">'+btn(L('Davet et','Invite'),'invite(true)',q.host?'':'primary')+btn(L('Linki kopyala','Copy link'),'invite()')+btn(L('Kodu kopyala','Copy code'),'copyRoom()')+'</div>':'')+'<div id="crew"></div><div id="cupLen">'+lenRow(q)+'</div><small>'+L('4 kişilik eleme: yarı final, sonra final. ','A knockout for four: semi-finals, then the final. ')+(code?'':firstTo(3)+' ')+L('Boş yerlere Halfino (bilgisayar) oturur.','Halfino (computer) takes empty seats.')+'</small><p id="status">'+L('Bağlanıyor…','Connecting…')+'</p>'+'<div class="row">'+(q.host?btn(L('Turnuvayı başlat','Start the cup'),'cupLead(live)','primary').replace('<button','<button id="cupGo" disabled'):'')+btn(L('İptal','Cancel'),'leaveRoom();cupMenu()')+'</div>',true)
+ else popup(code?L('Arkadaşlarla turnuva','Cup with friends'):L('Turnuva kuruluyor','Setting up the cup'),(code?'<p>'+L('Oda kodu','Room code')+'<br><b style="font-size:27px;letter-spacing:3px;user-select:text;-webkit-user-select:text">'+code.toUpperCase()+'</b></p><div class="row">'+btn(L('Davet et','Invite'),'invite(true)',q.host?'':'primary')+btn(L('Linki kopyala','Copy link'),'invite()')+btn(L('Kodu kopyala','Copy code'),'copyRoom()')+'</div>':'')+'<div id="crew"></div><div id="palCalls"></div><div id="cupLen">'+lenRow(q)+'</div><small>'+L('4 kişilik eleme: yarı final, sonra final. ','A knockout for four: semi-finals, then the final. ')+(code?'':firstTo(3)+' ')+L('Boş yerlere Halfino (bilgisayar) oturur.','Halfino (computer) takes empty seats.')+'</small><p id="status">'+L('Bağlanıyor…','Connecting…')+'</p>'+'<div class="row">'+(q.host?btn(L('Turnuvayı başlat','Start the cup'),'cupLead(live)','primary').replace('<button','<button id="cupGo" disabled'):'')+btn(L('İptal','Cancel'),'leaveRoom();cupMenu()')+'</div>',true)
  if(live!==q)return
  q.timer=setInterval(()=>cupBeat(q),1800);connectLive(q)
 }
@@ -3811,7 +4128,7 @@ function cupBeat(q){
  }
  if(live!==q)return
  if(mode===6)updateBanner()
- sendLive()
+ addBeat(q);sendLive()
 }
 // The host's choice. A phone with the version before match lengths always plays to 3 and says nothing about it, so then all do.
 const cupLen=q=>cupCrew(q).every(([,v])=>v.need)?cupNeed(q.need):3
@@ -3885,7 +4202,7 @@ function receiveCup(q,m){
  let from=q.seats.findIndex(v=>v.id===m.id)
  if(k.room!==q.room||from<0)return
  if(q.off||q.late||now-q.tick>10000)cupBack(q)
- q.heard[m.id]=now
+ q.heard[m.id]=now;palNote(q,m)
  if(m.exit)q.gone[m.id]=true
  // The line first, then the bracket: a rival's last message holds both the deciding cut and the verdict.
  if(q.started&&q.peer===m.id&&m.to===q.id){q.last=now;hearTurn(q,m)}
@@ -3930,13 +4247,13 @@ function cupNext(q){
  cupView(q)
  if(w[2]!==null){
  if(!q.endAt){
- q.endAt=now;remember(q)
+ q.endAt=now;remember(q);cupTell(q)
  let top=q.seats[w[2]],mine=w[2]===q.me
  cupRecord({id:q.room,online:true,friends:!!q.code,weigh:q.weigh,size:4,place:mine?1:w[q.me>>1]===q.me?2:3,people:q.seats.filter(v=>!v.bot).length-1,champion:top.bot?'Halfino':called(top.name,top.nick),need:cupNeed(q.need),heroes:cupHeroes(q.seats,w[2])})
  cupParty({name:mine?myName():top.bot?'Halfino':called(top.name,top.nick),hero:top.hero||0,mine,weigh:q.weigh,size:4,need:cupNeed(q.need),id:q.room})
  cupView(q) // now with the share button
  }
- if(now-q.endAt>30000){q.done=true;leaveRoom()} // the others have heard the result by now
+ if(now-q.endAt>30000&&!addBusy(q)){q.done=true;leaveRoom()} // the others have heard the result by now
  }
 }
 const cupSeed=(q,slot)=>parseInt(q.room.slice(0,7),16)%900000+600+slot*50
@@ -3946,6 +4263,7 @@ function cupDuel(q,slot,foe){
  start(6);series=[];seed=cupSeed(q,slot)
  reset(fresh(seed+1));sendLive();versus()
  if(goodName(v.name))bank.lastRival=v.name
+ if(!v.bot)q.met=[...q.met||[],v.id]
 }
 function cupWon(q,won){
  q.wins[q.slot]=won?q.me:q.foe;q.started=false;q.viewed=false;q.hold=Date.now()+6500
@@ -3960,7 +4278,7 @@ function cupView(q){
  let html=(w[2]!==null?'<p class="winner">🏆 '+faces[w[2]].name+'</p>':'')+cupTree({seats:faces,wins:w,now:cupSlot(q)??show,me:q.me})
  +'<p>'+(q.note?q.note+'<br>':'')+(w[2]===q.me?L('Şampiyon sensin!','You are the champion!'):w[2]!==null?L('Turnuva bitti.','The cup is over.'):out?L('Elendin. Kalan maçı canlı izleyebilirsin.','You are out. You can watch the rest live.'):semi===null||w[1-(q.me>>1)]!==null?L('Maçın başlıyor…','Your match is starting…'):L('Finaldesin! Diğer maç bekleniyor…','You are in the final! Waiting for the other match…'))+'</p>'
  +(q.seats.some(v=>v.bot)?'<small>'+L('Halfino: bilgisayar','Halfino: computer')+'</small>':'')
- +(w[2]!==null?cupEnd(q):'<div class="row">'+(show===null?'':btn(L('👀 Canlı izle','👀 Watch live'),'cupWatch(live)','primary'))+btn(L('Turnuvadan çık','Leave the cup'),'leaveRoom();start();cupMenu()')+'</div>')
+ +(w[2]!==null?cupEnd(q):'<div class="row">'+(show===null?'':btn(L('👀 Canlı izle','👀 Watch live'),'cupWatch(live)','primary'))+btn(L('Turnuvadan çık','Leave the cup'),'leaveRoom();start();cupMenu()')+'</div>')+(w[2]!==null||out?addRows(q):'')
  if(modal.open&&modal.className==='cupbox'&&q.html===html)return
  q.html=html;popup(L('Turnuva','Tournament')+(q.weigh?' · '+scaleName:''),html,true);modal.className='cupbox'
 }
