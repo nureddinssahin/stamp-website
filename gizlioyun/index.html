@@ -105,10 +105,10 @@ nav button{flex-direction:column;gap:3px;padding:6px 0;font-size:12px}
 .tiles article{display:grid;grid-template-rows:1fr auto;gap:5px}
 .tiles article>button:last-child{font-size:12px;box-shadow:none;border:0;background:none;color:#4f4a70;padding:7px}
 input{display:block;width:100%;font-size:16px;background:white;color:var(--ink);padding:7px;border:2px solid;border-radius:12px}
-.seat{display:flex;align-items:center;gap:9px;margin:7px 0;padding:5px 9px 7px 6px;border-radius:18px;background:var(--cream);border:1px solid #e2d9cb}.seat.me{background:#d5f9e9;border-color:#9fdcc2}
-.seat button{flex:none;padding:1px 3px;border-width:2px;border-radius:13px;background:#ffe9b0;box-shadow:0 2px}.seat img{width:43px;height:38px}
-.seat input{flex:1;min-width:0;font-weight:800;border-color:#d8cebd}.seat input:focus{outline:none;border-color:var(--ink)}
-.seat b{font-size:12px;background:var(--mint);border:2px solid;border-radius:12px;padding:2px 8px}
+.crewRow{display:flex;align-items:center;gap:9px;margin:7px 0;padding:5px 9px 7px 6px;border-radius:18px;background:var(--cream);border:1px solid #e2d9cb}.crewRow.me{background:#d5f9e9;border-color:#9fdcc2}
+.crewRow button{flex:none;padding:1px 3px;border-width:2px;border-radius:13px;background:#ffe9b0;box-shadow:0 2px}.crewRow img{width:43px;height:38px}
+.crewRow input{flex:1;min-width:0;font-weight:800;border-color:#d8cebd}.crewRow input:focus{outline:none;border-color:var(--ink)}
+.crewRow b{font-size:12px;background:var(--mint);border:2px solid;border-radius:12px;padding:2px 8px}
 .seatGo{position:sticky;bottom:-20px;background:linear-gradient(transparent,#fff9eb 9px);padding:12px 0 16px;z-index:1}.seatGo button{width:100%}
 .heroPick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px 7px;margin:8px 0 14px}
 .heroPick button{flex-direction:column;justify-content:start;gap:0;padding:6px 1px;font-size:11px;line-height:1.15;border-width:2px;border-radius:15px;box-shadow:0 3px}.heroPick img{width:54px;height:48px}
@@ -3310,7 +3310,7 @@ function cupRecord({id,online,friends,weigh,size,place,people,champion}){
  hall.log.push({id,on:!!online,fr:!!friends,kg:!!weigh,size,place,by});if(hall.log.length>40)hall.log.shift()
  unlock();save();hud()
  // After the champion celebration. An open dialog would hide the toast, so it moves inside.
- cupGoals().filter((g,i)=>g[2]>=g[3]&&!open[i]).forEach((g,i)=>setTimeout(()=>{let e=toastMark(L('Turnuva ödülü!','Tournament prize!'),g[1]);if(modal.open)modal.append(e);tone(784,.2);tone(1175,.3,.12)},4700+i*2100))
+ cupGoals().filter((g,i)=>g[2]>=g[3]&&!open[i]).forEach((g,i)=>setTimeout(()=>{let e=toastMark(L('Turnuva ödülü!','Tournament prize!'),g[1]);if(modal.open)modal.append(e);tone(784,.2);tone(1175,.3,.12)},(place===1?6500:4700)+i*2100)) // after cupParty
 }
 // hall.n: 'scale-size-online' -> [finished, played, finals, championships]. Finished also counts cups the owner only hosted.
 const hall=J.hall??={n:{},log:[],run:0,top:0}
@@ -3426,10 +3426,10 @@ function cupSetup(){ // J.crew: the last names and characters at the table; the 
 function crewView(i=crewSize>4){
  crewSize=i?8:4
  sheet(L('Kimler oynuyor?','Who is playing?'),tabs([L('4 oyuncu','4 players'),L('8 oyuncu','8 players')],+!!i,'crewView')+'<small><b>'+kindName(cupKind)+'.</b> '+L('İstersen adları yaz, karakteri değiştirmek için resme dokun.','Type names if you like. Tap a picture to change the character.')+'</small>'
- +J.crew.slice(0,crewSize).map((v,n)=>'<div class="seat'+(n?'':' me')+'">'+btn(avatarArt(v.hero),'crewHero('+n+')').replace('<button','<button aria-label="'+L('Karakter seç','Choose character')+' '+(n+1)+'"')+'<input value="'+safe(v.name)+'" placeholder="'+seatName(n+1)+'" aria-label="'+seatName(n+1)+'" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" oninput="J.crew['+n+'].name=this.value;save()" onfocus="this.select()" onkeydown="if(event.key===\'Enter\')crewNext(this)">'+(n?'':'<b>'+L('SEN','YOU')+'</b>')+'</div>').join('')
+ +J.crew.slice(0,crewSize).map((v,n)=>'<div class="crewRow'+(n?'':' me')+'">'+btn(avatarArt(v.hero),'crewHero('+n+')').replace('<button','<button aria-label="'+L('Karakter seç','Choose character')+' '+(n+1)+'"')+'<input value="'+safe(v.name)+'" placeholder="'+seatName(n+1)+'" aria-label="'+seatName(n+1)+'" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" oninput="J.crew['+n+'].name=this.value;save()" onfocus="this.select()" onkeydown="if(event.key===\'Enter\')crewNext(this)">'+(n?'':'<b>'+L('SEN','YOU')+'</b>')+'</div>').join('')
  +'<div class="seatGo">'+btn(L('Turnuvayı başlat','Start the cup'),'newCup('+crewSize+')','primary')+'</div>'+btn(L('‹ Turnuva','‹ Tournament'),'cupMenu()'))
 }
-function crewNext(el){let all=[...modal.querySelectorAll('.seat input')],next=all[all.indexOf(el)+1];next?next.focus():el.blur()}
+function crewNext(el){let all=[...modal.querySelectorAll('.crewRow input')],next=all[all.indexOf(el)+1];next?next.focus():el.blur()}
 function crewHero(n){
  let top=modal.scrollTop,name=safe(J.crew[n].name.trim()||seatName(n+1))
  sheet(name,'<p>'+L('Karakterini seç','Choose your character')+'</p><div class="heroPick">'+hero.map((t,i)=>btn(avatarArt(i)+t,'J.crew['+n+'].hero='+i+';save();crewView();modal.scrollTop='+top,i===J.crew[n].hero?'primary':'')).join('')+'</div>'+btn(L('‹ Geri','‹ Back'),'crewView();modal.scrollTop='+top))
@@ -3446,7 +3446,7 @@ function cupAgain(){ // same table, but the first two never meet again in the fi
 }
 function cupBracket(){
  let cp=J.cup,[a,b]=cp.queue,face=n=>avatarArt(cp.seats[n-1].hero),me=cp.seats.findIndex(v=>v.me)
- return (b?btn('<span>'+face(a)+playerName(a)+'</span><i>vs</i><span>'+face(b)+playerName(b)+'</span>','cupPlay()','primary cupVs'):face(a)+'<br><p class="winner">🏆 '+playerName(a)+'</p><div class="cupEnd">'+btn(L('🔄 Aynı oyuncularla tekrar','🔄 Same players again'),'cupAgain()','primary')+btn(L('🏆 Yeni turnuva','🏆 New cup'),'J.cup=null;save();cupSetup()')+btn(L('🏠 Ana menü','🏠 Main menu'),'J.cup=null;save();start()')+'</div>')
+ return (b?btn('<span>'+face(a)+playerName(a)+'</span><i>vs</i><span>'+face(b)+playerName(b)+'</span>','cupPlay()','primary cupVs'):'<p class="winner">🏆 '+playerName(a)+'</p><div class="cupEnd">'+btn(L('🔄 Aynı oyuncularla tekrar','🔄 Same players again'),'cupAgain()','primary')+btn(L('🏆 Yeni turnuva','🏆 New cup'),'J.cup=null;save();cupSetup()')+btn(L('🏠 Ana menü','🏠 Main menu'),'J.cup=null;save();start()')+'</div>')
  +cupTree({seats:cp.seats.map(v=>({name:safe(v.name),hero:v.hero,bot:false})),wins:cp.wins,now:b?cp.wins.indexOf(null):null,me:me<0?null:me})+(b?btn(L('Turnuvayı bitir','End cup'),'closeCup()')+' ':'')
 }
 function closeCup(){sheet(L('Turnuva bitsin mi?','End cup?'),linkRow([[L('Devam et','Resume'),'localCup()'],[L('Bitir','End'),'J.cup=null;save();start();arena()']]))}
@@ -3455,6 +3455,7 @@ function cupPlay(){
  if(!cp||cp.queue.length<2)return
  if(mode===6)return
  cupKind=+!!cp.weigh;start(2,cp.weigh);modal.close();pending=false;cupTurn={};reactTools();seed=cp.seed;reset(fresh(seed));cupLabel(0)
+ if(cp.queue.length===2&&!cp.next.length){let [a,b]=cp.queue.map(n=>({name:playerName(n),hero:cp.seats[n-1].hero}));cupFinalIntro(a,b)}
 }
 function cupLabel(i){let n=J.cup.queue[i],name=playerName(n);$('#level').textContent=L('Turnuva','Tournament');$('#stars').textContent=J.cup.seats[n-1].name;if(weighing)return tip(L('Hedef ','Target ')+food.target+' g',name+' · '+(food.small?L('Küçük parça tartılır','Smaller piece counts'):L('Büyük parça tartılır','Larger piece counts')));$('#banner').textContent='50 / 50';tip(L('Sıra sende','Your turn'),name)}
 function cupCut(r){
