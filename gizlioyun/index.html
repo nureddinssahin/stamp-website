@@ -345,6 +345,9 @@ dialog.party.guest{--ray:#fff5;color:var(--ink);background:radial-gradient(circl
 .champArt .cupArt{position:absolute;width:43%;height:48%;right:-7%;bottom:-6%}
 .partyName{max-width:86vw;overflow-wrap:anywhere;text-wrap:balance;font-size:24px;line-height:1.15;font-weight:900;color:var(--ink);background:linear-gradient(#fffefa,#ffe9b4);border:3px solid var(--ink);border-radius:20px;box-shadow:0 5px var(--ink);padding:7px 24px;margin-top:10px}
 .party p{margin:20px 0 0;font-weight:800;font-size:17px}
+.party button{color:var(--ink);background:linear-gradient(#ffe98a,#ffc52e);margin-top:16px}.cupRow b{margin-left:auto}.cupRow button{padding:6px 10px;margin-left:9px;align-self:center;border-radius:12px}
+@media(max-height:500px){.party p{display:none}.party button{margin-top:9px;padding-block:7px}}
+.cardBox{max-height:96dvh}.cardBox canvas{display:block;margin:4px auto 0;width:auto;height:min(96dvh - 196px,560px);border-radius:18px;box-shadow:0 4px 18px #20203850}.cardBox .row{margin:14px 0 6px}
 .party i{position:absolute;left:var(--x);top:-5%;width:10px;height:16px;border-radius:3px;opacity:0}.party i:nth-of-type(6n){z-index:2}
 dialog:has(.finalVs){--ray:#ff8fe030;overflow-x:hidden;border-color:var(--ink);box-shadow:0 7px var(--ink);background:radial-gradient(circle at 50% 55%,#8e3b9d,#48298a 55%,#231b52);color:#fff}
 dialog:has(.finalVs) h2{position:relative;background:none;padding:20px 0 0;font-size:50px;line-height:1.1;font-weight:1000;color:#ffdc4a;-webkit-text-stroke:8px var(--ink);paint-order:stroke fill;text-shadow:0 5px var(--ink)}
@@ -3291,20 +3294,21 @@ function cupWalk(seats,wins,rounds){
  })
 }
 // Plays once when a cup is decided. mine: this phone's player won. A modal dialog of its own: only that sits above an open one.
-function cupParty({name,hero:h,mine,weigh,size}){
+function cupParty({name,hero:h,mine,weigh,size,id}){
  document.querySelectorAll('.party').forEach(e=>e.remove())
  let el=document.createElement('dialog'),rand=random(size*97+h),colors=['#ffcb54','#7df0c0','#ff7d9c','#aa93ff','#6fd0ff','#fff6df']
  el.className='party'+(mine?'':' guest')
- el.innerHTML='<div class="rays"></div><div class="partyBox"><small>'+L(size+' kişilik turnuva',size+' player cup')+(weigh?' · '+scaleName:'')+'</small><strong>'+(mine?L('ŞAMPİYON!','CHAMPION!'):L('Şampiyon','Champion'))+'</strong><div class="champArt"><canvas width="720" height="720"></canvas>'+cupArt+'</div><div class="partyName">'+name+'</div><p>'+(mine?L('Kupa senin, tebrikler!','The cup is yours, well done!'):L('Kupayı kaldırdı. Alkışlar!','Lifts the cup. Applause!'))+'</p></div>'
+ el.innerHTML='<div class="rays"></div><div class="partyBox"><small>'+L(size+' kişilik turnuva',size+' player cup')+(weigh?' · '+scaleName:'')+'</small><strong>'+(mine?L('ŞAMPİYON!','CHAMPION!'):L('Şampiyon','Champion'))+'</strong><div class="champArt"><canvas width="720" height="720"></canvas>'+cupArt+'</div><div class="partyName">'+name+'</div><p>'+(mine?L('Kupa senin, tebrikler!','The cup is yours, well done!'):L('Kupayı kaldırdı. Alkışlar!','Lifts the cup. Applause!'))+'</p>'+cardBtn(id,'event.stopPropagation();')+'</div>'
  withCanvas(el.querySelector('canvas').getContext('2d'),660,350,390,[h,0,0,0],()=>studio.portrait(styleID(h),0,0,320,true,true))
  if(!calm)for(let i=0;i<(mine?110:36);i++){
  let e=document.createElement('i')
  e.style.cssText='--x:'+rand()*100+'%;--w:'+(rand()*160-80)+'px;--r:'+(400+rand()*900)+'deg;--t:'+(1.9+rand()*1.9)+'s;--d:'+rand()*2.2+'s;background:'+colors[i%6]+(i%3?'':';height:10px;border-radius:50%');el.append(e)
  }
  let end=()=>{if(el.open)el.close();setTimeout(()=>el.remove(),240)}
+ let wait=ms=>setTimeout(()=>document.querySelector('.cardBox[open]')?wait(3000):end(),ms) // stays while the card is open on top
  el.onclick=el.onclose=end
  setTimeout(()=>{ // after the caller has opened its own dialog
- document.body.append(el);el.showModal();setTimeout(end,mine?6000:4200)
+ document.body.append(el);el.showModal();wait(mine?6000:4200)
  ;(mine?[[523,0],[523,.14],[523,.28],[784,.42],[659,.7],[784,.86],[1047,1.02]]:[[523,0],[659,.15],[784,.3]]).forEach(([f,t],i,all)=>{let d=i===all.length-1?.9:.2;tone(f,d,t,.07);tone(f*1.26,d,t,.035);if(mine)tone(f/2,d,t,.05)})
  if(mine)[1568,1976,2093,2637].forEach((f,i)=>tone(f,.35,1.35+i*.09,.03))
  if(data.vibe&&navigator.vibrate)navigator.vibrate(mine?[40,60,40,60,40,90,220]:[30,60,60])
@@ -3319,17 +3323,91 @@ function cupFinalIntro(a,b){
  if(data.vibe&&navigator.vibrate)navigator.vibrate([25,190,25,190,70])
  setTimeout(()=>{if(modal.className==='versus-box')modal.close()},2200)
 }
+// heroes: everyone's character, champion first, for the share card.
 // One finished cup. id: unique per cup, a repeat is ignored. place: 1 champion, 2 finalist, 3 semi-final, 5 quarter-final, null when the owner did not play. people: real players besides the owner.
-function cupRecord({id,online,friends,weigh,size,place,people,champion}){
+function cupRecord({id,online,friends,weigh,size,place,people,champion,heroes}){
  if(hall.log.some(c=>c.id===id))return
  let open=cupGoals().map(g=>g[2]>=g[3]),n=hall.n[[+!!weigh,size,+!!online].join('-')]??=[0,0,0,0]
  n[0]++;if(place){n[1]++;if(place<3)n[2]++;if(place===1)n[3]++;hall.run=place===1?hall.run+1:0;hall.top=Math.max(hall.top,hall.run)}
  // The name is somebody else's text: keep it plain and short here, cupLine escapes it.
  let by=[...new DOMParser().parseFromString(String(champion??''),'text/html').body.textContent.trim()].slice(0,24).join('')
- hall.log.push({id,on:!!online,fr:!!friends,kg:!!weigh,size,place,by});if(hall.log.length>40)hall.log.shift()
+ hall.log.push({id,on:!!online,fr:!!friends,kg:!!weigh,size,place,by,heroes,at:Date.now()});if(hall.log.length>40)hall.log.shift()
  unlock();save();hud()
  // After the champion celebration. An open dialog would hide the toast, so it moves inside.
  cupGoals().filter((g,i)=>g[2]>=g[3]&&!open[i]).forEach((g,i)=>setTimeout(()=>{let e=toastMark(L('Turnuva ödülü!','Tournament prize!'),g[1]);if(modal.open)modal.append(e);tone(784,.2);tone(1175,.3,.12)},(place===1?6500:4700)+i*2100)) // after cupParty
+}
+// The championship card: a story-sized poster of one cup in hall.log. Cups saved before the card existed have no heroes.
+const cupHeroes=(seats,champ)=>[seats[champ],...seats.filter((_,i)=>i!==champ)].map(v=>v.hero||0)
+function cardBtn(id,first='',label=L('📸 Şampiyonluğu paylaş','📸 Share the win')){
+ let c=hall.log.find(c=>c.id===id)
+ return c?.heroes&&(!c.on||c.place===1)?btn(label,first+"cupCard('"+id+"')").replace('<button','<button aria-label="'+L('Şampiyonluğu paylaş','Share the win')+'"'):''
+}
+function cupCard(id){
+ let c=hall.log.find(c=>c.id===id),el=document.createElement('dialog'),link=home+'?beta=1',file
+ document.querySelectorAll('.cardBox').forEach(e=>e.remove())
+ el.className='cardBox'
+ el.innerHTML='<h2>'+L('Şampiyonluk kartı','Champion card')+btn('×','','close')+'</h2><canvas width="1080" height="1920"></canvas><div class="row">'+btn(L('Bağlantıyı kopyala','Copy link'),'')+btn(L('Paylaş','Share'),'','primary')+'</div><small role="status">'+L('Resim hazırlanıyor…','Making the picture…')+'</small>'
+ let canvas=el.querySelector('canvas'),[close,copy,send]=el.querySelectorAll('button'),say=t=>el.querySelector('small').textContent=t
+ cupPoster(canvas.getContext('2d'),c)
+ send.disabled=true // the file has to be ready before the tap, or iPhone refuses to share it
+ // Not toBlob: Chrome runs that when idle, which took 6 seconds here. After the dialog has been drawn.
+ setTimeout(()=>fetch(canvas.toDataURL()).then(r=>r.blob()).then(blob=>{file=new File([blob],'Halfino.png',{type:'image/png'});send.disabled=false;say(L('Hikâyende paylaşman için hazır.','Ready for your story.'))}).catch(()=>say(L('Resim hazırlanamadı.','Could not make the picture.'))),60)
+ close.onclick=()=>el.close();el.onclose=()=>setTimeout(()=>el.remove(),240)
+ copy.onclick=async()=>{if(await copyText(link))say(L('Bağlantı kopyalandı.','Link copied.'))}
+ send.onclick=async()=>{
+ // The picture alone: with a text or link beside it Instagram drops out of the iPhone share list.
+ try{if(navigator.canShare?.({files:[file]}))return await navigator.share({files:[file]})}catch(e){if(e.name==='AbortError')return}
+ let a=document.createElement('a'),url=URL.createObjectURL(file);a.download=file.name;a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000)
+ if(await copyText(link))say(L('Resim indirildi, bağlantı kopyalandı.','Picture saved, link copied.'))
+ }
+ document.body.append(el);el.showModal()
+}
+// 1080x1920. Instagram covers about 250 px at the top and 340 px at the bottom: no text there.
+function cupPoster(g,{by,heroes:[h,...rivals],kg,size,on,at,id}){
+ let rand=random(parseInt(id,36)%99991||7),old=result,font=n=>'900 '+n+'px ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif'
+ let grad=(y,u,...cols)=>{let a=g.createLinearGradient(0,y,0,u);cols.forEach((q,i)=>a.addColorStop(i/(cols.length-1),q));return a}
+ let glow=(x,y,r,color)=>{let a=g.createRadialGradient(x,y,0,x,y,r);a.addColorStop(0,color);a.addColorStop(1,color.slice(0,7)+'00');g.fillStyle=a;g.fillRect(x-r,y-r,2*r,2*r)}
+ let words=(t,x,y,n,fill,edge=0,max=900)=>{g.font=font(n);let w=g.measureText(t).width;if(w>max){n*=max/w;g.font=font(n)}if(edge){g.lineWidth=edge;g.strokeStyle=ink;g.strokeText(t,x,y)}g.fillStyle=fill;g.fillText(t,x,y)}
+ let bit=(x,y,k)=>{g.save();g.translate(x,y);g.rotate(rand()*6);g.scale(k,.45*k+rand()*.55*k);let i=Math.floor(rand()*6);g.fillStyle=['#ffcb54','#7df0c0','#ff7d9c','#aa93ff','#6fd0ff','#fff6df'][i];g.beginPath();i%3?g.roundRect(-9,-15,18,30,5):g.arc(0,0,11,0,2*pi);g.fill();g.fillStyle='#ffffff50';g.fillRect(-6,-10,5,16);g.restore()}
+ withCanvas(g,1080,0,0,[h,0,0,0],()=>{
+ g.textAlign='center';g.textBaseline='middle';g.lineJoin=g.lineCap='round'
+ let back=g.createRadialGradient(540,860,60,540,860,1150);[[0,'#ff7cc0'],[.32,'#b8479f'],[.62,'#5f2d9c'],[1,'#1d1743']].forEach(q=>back.addColorStop(...q))
+ g.fillStyle=back;g.fillRect(0,0,1080,1920)
+ let ray=g.createRadialGradient(540,860,120,540,860,1080);ray.addColorStop(0,'#ffd7f270');ray.addColorStop(1,'#ff8fe000');g.fillStyle=ray
+ for(let i=0;i<18;i++){let a=i*pi/9+.06;g.beginPath();g.moveTo(540,860);g.lineTo(540+1500*Math.cos(a),860+1500*Math.sin(a));g.lineTo(540+1500*Math.cos(a+pi/18),860+1500*Math.sin(a+pi/18));g.fill()}
+ g.globalCompositeOperation='screen';glow(540,850,560,'#ffb457e0');glow(540,850,330,'#ffe9a0c0');g.globalCompositeOperation='source-over'
+ for(let i=0;i<95;i++){let x=rand()*1080,y=rand()*1640;bit(x,y,.7+rand()*.8)}
+ // wordmark
+ let logo=document.querySelector('#logo img')
+ g.font='italic 900 84px Arial,sans-serif';let w=g.measureText('halfino').width
+ g.lineWidth=20;g.strokeStyle=ink;g.strokeText('halfino',540+48,305);g.fillStyle='#fffdf6';g.fillText('halfino',540+48,305)
+ if(logo?.naturalWidth){let x=540-w/2-54;g.save();g.beginPath();g.roundRect(x,260,88,88,22);g.lineWidth=10;g.stroke();g.clip();g.drawImage(logo,x,260,88,88);g.restore()}
+ // headline on an arc
+ let title=[...L('ŞAMPİYON','CHAMPION')],arc=1500;g.font=font(184);let k=Math.min(1,930/g.measureText(title.join('')).width);g.font=font(184*k)
+ let wide=title.map(t=>g.measureText(t).width),sum=wide.reduce((a,b)=>a+b),gold=grad(-80,80,'#fffbd0','#ffe04a','#ffb01f')
+ for(let pass of [0,1,2]){let x=-sum/2;title.forEach((t,i)=>{let a=(x+wide[i]/2)/arc;x+=wide[i];g.save();g.translate(540,480+arc);g.rotate(a);g.translate(0,-arc+(pass?0:14));if(pass<2){g.lineWidth=38;g.strokeStyle=ink;g.strokeText(t,0,0)}else{g.fillStyle=gold;g.fillText(t,0,0)}g.restore()})}
+ // champion and trophy; hats, a mane crown and a helmet leave no room for the crown
+ let who=styleID(h),cheer=fn=>{try{result={score:rule.goal};fn()}finally{result=old}} // the laughing face of a perfect cut
+ cheer(()=>studio.portrait(who,490,900,380,true))
+ if(who!==8&&who<14)crown(495,who===2?800:who===1?650:who<3?690:who>9?590:655,who===2?1.5:2.1,.04)
+ g.save();g.translate(835,775);g.rotate(.09);g.scale(1.62,1.62);drawTrophy(kg,size===8,on);g.restore()
+ // name ribbon
+ for(let d of [-1,1]){g.save();g.translate(540,0);g.scale(d,1);g.beginPath();g.moveTo(380,1150);g.lineTo(505,1150);g.lineTo(465,1212);g.lineTo(505,1274);g.lineTo(380,1274);g.closePath();g.lineWidth=12;g.strokeStyle=ink;g.stroke();g.fillStyle='#e8568f';g.fill();g.restore()}
+ g.beginPath();g.roundRect(110,1118,860,136,38);g.lineWidth=14;g.strokeStyle=ink;g.shadowColor=ink;g.shadowOffsetY=11;g.stroke();g.shadowColor='transparent';g.fillStyle=grad(1118,1254,'#fffefa','#ffe9b4');g.fill();g.fillStyle='#ffffffb0';g.beginPath();g.roundRect(140,1128,800,14,7);g.fill()
+ g.font=font(88);let parts=[by||L('Şampiyon','Champion')],gap=parts[0].split(' ')
+ if(g.measureText(parts[0]).width>1150&&gap.length>1){let cut=gap.map((_,i)=>i).slice(1).sort((a,b)=>Math.abs(gap.slice(0,a).join(' ').length*2-by.length)-Math.abs(gap.slice(0,b).join(' ').length*2-by.length))[0];parts=[gap.slice(0,cut).join(' '),gap.slice(cut).join(' ')]}
+ parts.forEach((t,i)=>words(t,540,parts.length>1?1157+i*58:1190,parts.length>1?56:88,ink,0,790))
+ // what was won
+ words(on?L('ÇEVRİMİÇİ KUPA','ONLINE CUP'):L(size+' KİŞİ, TEK TELEFON',size+' PLAYERS, ONE PHONE'),540,1332,78,'#ffdc4a',20)
+ words(kindName(kg)+' · '+L(size-1+' rakibi geride bıraktı','Beat '+(size-1)+' rivals')+' · '+new Date(at).toLocaleDateString(lang,{day:'numeric',month:'long',year:'numeric'}),540,1408,36,'#fff',10)
+ g.beginPath();g.roundRect(150,1458,780,108,54);g.lineWidth=12;g.strokeStyle=ink;g.shadowColor=ink;g.shadowOffsetY=11;g.stroke();g.shadowColor='transparent';g.fillStyle=grad(1458,1566,'#b5ffde','#46d499');g.fill()
+ words(L('Sıra sende!','Your turn!'),540,1490,38,ink);words('www.stampapp.online/gizlioyun',540,1534,38,ink,0,700)
+ // the beaten rivals cheer from below
+ for(let i=0;i<14;i++)bit(rand()*1080,1600+rand()*200,1.2+rand())
+ let n=rivals.length,big=n>3
+ rivals.map((v,i)=>[v,i]).sort((a,b)=>b[1]%2-a[1]%2).forEach(([v,i])=>cheer(()=>studio.portrait(styleID(v),540+(i-(n-1)/2)*(big?155:320),big?i%2?1740:1840:i%2?1790:1830,big?155:205,true)))
+ for(let [x,y,q] of [[120,700,34],[205,1010,20],[960,640,26],[905,215,20],[165,225,26]])studio.spark(x,y,q,'#fff8d0',0)
+ })
 }
 // hall.n: 'scale-size-online' -> [finished, played, finals, championships]. Finished also counts cups the owner only hosted.
 const hall=J.hall??={n:{},log:[],run:0,top:0}
@@ -3393,7 +3471,7 @@ function cupBar(){
 function cupLine(c){
  let who=c.place===1?L('Sen kazandın','You won'):c.by&&!bank.hid?.includes(c.by)?L('Şampiyon: ','Champion: ')+c.by.replace(/[&<>"']/g,x=>'&#'+x.charCodeAt()+';'):''
  let place={1:L('Şampiyon','Champion'),2:'Final',3:L('Yarı final','Semi-final'),5:L('Çeyrek final','Quarter-final')}[c.place]||L('Oynamadın','Hosted')
- return '<div class="stat cupRow"><span>'+(c.kg?scaleName:L('Klasik','Classic'))+' · '+c.size+L(' kişi',' players')+'<small>'+(c.on?c.fr?L('Arkadaşlarla','With friends'):L('Çevrimiçi','Online'):L('Aynı telefonda','On one phone'))+(who?' · '+who:'')+'</small></span><b>'+place+'</b></div>'
+ return '<div class="stat cupRow"><span>'+(c.kg?scaleName:L('Klasik','Classic'))+' · '+c.size+L(' kişi',' players')+'<small>'+(c.on?c.fr?L('Arkadaşlarla','With friends'):L('Çevrimiçi','Online'):L('Aynı telefonda','On one phone'))+(who?' · '+who:'')+'</small></span><b>'+place+'</b>'+cardBtn(c.id,'','📸')+'</div>'
 }
 function cupCabinet(){
  let [done,played,finals,wins]=cupSum(),kinds=cupKinds(),play=btn(wins?L('Yeni turnuva','New tournament'):L('Turnuvaya başla','Start a tournament'),'cupMenu()','primary')
@@ -3466,7 +3544,7 @@ function cupAgain(){ // same table, but the first two never meet again in the fi
 const cupScore=()=>J.cup.score??=[0,0] // rounds won in the running match, in queue order
 function cupBracket(){
  let cp=J.cup,[a,b]=cp.queue,face=n=>avatarArt(cp.seats[n-1].hero),me=cp.seats.findIndex(v=>v.me)
- return (b?btn('<span>'+face(a)+playerName(a)+'</span><i>'+(cupScore().some(v=>v)?cupScore().join('–'):'vs')+'</i><span>'+face(b)+playerName(b)+'</span>','cupPlay()','primary cupVs'):'<p class="winner">🏆 '+playerName(a)+'</p><div class="cupEnd">'+btn(L('🔄 Aynı oyuncularla tekrar','🔄 Same players again'),'cupAgain()','primary')+btn(L('🏆 Yeni turnuva','🏆 New cup'),'J.cup=null;save();cupSetup()')+btn(L('🏠 Ana menü','🏠 Main menu'),'J.cup=null;save();start()')+'</div>')
+ return (b?btn('<span>'+face(a)+playerName(a)+'</span><i>'+(cupScore().some(v=>v)?cupScore().join('–'):'vs')+'</i><span>'+face(b)+playerName(b)+'</span>','cupPlay()','primary cupVs'):'<p class="winner">🏆 '+playerName(a)+'</p><div class="cupEnd">'+cardBtn(cp.id)+btn(L('🔄 Aynı oyuncularla tekrar','🔄 Same players again'),'cupAgain()','primary')+btn(L('🏆 Yeni turnuva','🏆 New cup'),'J.cup=null;save();cupSetup()')+btn(L('🏠 Ana menü','🏠 Main menu'),'J.cup=null;save();start()')+'</div>')
  +cupTree({seats:cp.seats.map(v=>({name:safe(v.name),hero:v.hero,bot:false})),wins:cp.wins,now:b?cp.wins.indexOf(null):null,me:me<0?null:me})+(b?btn(L('Turnuvayı bitir','End cup'),'closeCup()')+' ':'')
 }
 function closeCup(){sheet(L('Turnuva bitsin mi?','End cup?'),linkRow([[L('Devam et','Resume'),'localCup()'],[L('Bitir','End'),'J.cup=null;save();start();arena()']]))}
@@ -3493,11 +3571,10 @@ function cupCut(r){
  }
  cp.log.push(a+' · '+score[0]+' / '+b+' · '+score[1]+' → '+w);cp.wins[cp.wins.indexOf(null)]=w-1;cp.next.push(w);cp.queue.splice(0,2);if(!cp.queue.length){cp.queue=cp.next;cp.next=[]}
  cp.score=[0,0];save();start();modal.close()
+ let over=cp.queue.length<2,top=cp.seats[w-1],me=cp.seats.findIndex(v=>v.me),won=cp.wins.filter(i=>i===me).length
+ if(over)cupRecord({id:cp.id,online:false,friends:true,weigh:cp.weigh,size:cp.size,place:me<0?null:[1,2,3,5][cp.size/4+1-won],people:cp.size-1,champion:safe(top.name),heroes:cupHeroes(cp.seats,w-1)})
  sheet(cp.queue.length<2?L('Turnuva bitti','The cup is over'):playerName(w)+L(' kazandı',' wins'),'<p><b>'+playerName(a)+' '+score.join(' – ')+' '+playerName(b)+'</b></p>'+cupBracket())
- if(cp.queue.length>1)return
- let top=cp.seats[w-1],me=cp.seats.findIndex(v=>v.me),won=cp.wins.filter(i=>i===me).length
- cupRecord({id:cp.id,online:false,friends:true,weigh:cp.weigh,size:cp.size,place:me<0?null:[1,2,3,5][cp.size/4+1-won],people:cp.size-1,champion:safe(top.name)})
- cupParty({name:safe(top.name),hero:top.hero,mine:!!top.me,weigh:cp.weigh,size:cp.size})
+ if(over)cupParty({name:safe(top.name),hero:top.hero,mine:!!top.me,weigh:cp.weigh,size:cp.size,id:cp.id})
 }
 // Online knockout for four. One line carries the lobby, the bracket and every match; Halfino fills empty seats.
 // Every phone keeps the bracket and repeats it, so nobody has to stay for the others to go on.
@@ -3708,8 +3785,9 @@ function cupNext(q){
  if(!q.endAt){
  q.endAt=now;remember(q)
  let top=q.seats[w[2]],mine=w[2]===q.me
- cupRecord({id:q.room,online:true,friends:!!q.code,weigh:q.weigh,size:4,place:mine?1:w[q.me>>1]===q.me?2:3,people:q.seats.filter(v=>!v.bot).length-1,champion:top.bot?'Halfino':called(top.name,top.nick)})
- cupParty({name:mine?myName():top.bot?'Halfino':called(top.name,top.nick),hero:top.hero||0,mine,weigh:q.weigh,size:4})
+ cupRecord({id:q.room,online:true,friends:!!q.code,weigh:q.weigh,size:4,place:mine?1:w[q.me>>1]===q.me?2:3,people:q.seats.filter(v=>!v.bot).length-1,champion:top.bot?'Halfino':called(top.name,top.nick),heroes:cupHeroes(q.seats,w[2])})
+ cupParty({name:mine?myName():top.bot?'Halfino':called(top.name,top.nick),hero:top.hero||0,mine,weigh:q.weigh,size:4,id:q.room})
+ cupView(q) // now with the share button
  }
  if(now-q.endAt>30000){q.done=true;leaveRoom()} // the others have heard the result by now
  }
@@ -3729,7 +3807,7 @@ function cupWon(q,won){
 const cupWho=(q,i)=>q.seats[i].bot?'Halfino '+(i+1):called(q.seats[i].name,q.seats[i].nick)
 const cupFaces=q=>q.seats.map((v,i)=>({name:cupWho(q,i),hero:v.hero||0,bot:!!v.bot}))
 // Every phone derives the same next room from this cup, so friends meet there whenever they press.
-const cupEnd=q=>(q.code?'<div class="row">'+btn(L('🔄 Aynı oyuncularla tekrar','🔄 Same players again'),"joinCup('k"+q.room.slice(8)+"',"+!!q.weigh+','+!!q.host+')','primary')+'</div>':'')+'<div class="row" style="flex-wrap:nowrap;font-size:14px">'+btn(L('🏆 Yeni turnuva','🏆 New cup'),'leaveRoom();start();cupMenu()',q.code?'':'primary')+btn(L('🏠 Ana menü','🏠 Main menu'),'leaveRoom();start()')+'</div>'
+const cupEnd=q=>cardBtn(q.room)+(q.code?'<div class="row">'+btn(L('🔄 Aynı oyuncularla tekrar','🔄 Same players again'),"joinCup('k"+q.room.slice(8)+"',"+!!q.weigh+','+!!q.host+')','primary')+'</div>':'')+'<div class="row" style="flex-wrap:nowrap;font-size:14px">'+btn(L('🏆 Yeni turnuva','🏆 New cup'),'leaveRoom();start();cupMenu()',q.code?'':'primary')+btn(L('🏠 Ana menü','🏠 Main menu'),'leaveRoom();start()')+'</div>'
 function cupView(q){
  let w=q.wins,semi=w[q.me>>1],show=cupShow(q),out=semi!==null&&semi!==q.me||w[2]!==null&&w[2]!==q.me,faces=cupFaces(q)
  let html=(w[2]!==null?'<p class="winner">🏆 '+faces[w[2]].name+'</p>':'')+cupTree({seats:faces,wins:w,now:cupSlot(q)??show,me:q.me})
