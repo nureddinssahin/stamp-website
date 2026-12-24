@@ -114,6 +114,7 @@ input{display:block;width:100%;font-size:16px;background:white;color:var(--ink);
 .heroPick button{flex-direction:column;justify-content:start;gap:0;padding:6px 1px;font-size:11px;line-height:1.15;border-width:2px;border-radius:15px;box-shadow:0 3px}.heroPick img{width:54px;height:48px}
 .cupVs{width:100%;padding:9px 8px;gap:4px;margin-bottom:8px}.cupVs span{flex:1;min-width:0;display:grid;justify-items:center;gap:2px;line-height:1.15;overflow-wrap:anywhere}
 .cupVs i{flex:none;background:var(--yellow);border:2px solid;border-radius:50%;width:38px;line-height:34px;font-size:14px;transform:rotate(-8deg)}
+.cupDuel{display:flex;align-items:center;justify-content:center;gap:10px;margin:4px 0 12px}.cupDuel span{flex:1;min-width:0;display:grid;justify-items:center;font-weight:800;font-size:14px;overflow-wrap:anywhere}.cupDuel img{width:78px;height:auto}.cupDuel b{font-size:44px;line-height:1.1;font-weight:1000}.cupDuel i{font-style:normal;font-size:30px;font-weight:900}
 .cupEnd{display:grid;gap:9px;margin:6px 0 14px}dialog:has(.cupVs,.cupEnd,.heroPick) h2:first-child{padding-inline:43px;overflow-wrap:anywhere}
 #avatar img{width:26px;height:23px}
 #avatar{padding-block:6px}
@@ -3416,7 +3417,7 @@ const cupRunning=()=>J.cup?.queue.length>1 // a real unfinished cup on this phon
 function cupMenu(kind=cupKind){
  cupKind=kind
  let note=!cupRunning()?L('4 veya 8 oyuncu','4 or 8 players'):!J.cup.weigh===!kind?L('Devam eden turnuva var','A cup is in progress'):L('Yarım kalan turnuva: ','Unfinished cup: ')+kindName(!kind)
- sheet(L('Turnuva','Tournament'),tabs([L('Klasik','Classic'),scaleName],kind,'cupMenu')+'<p>'+(kind?L('Hedef gramı en iyi tutturan üst tura çıkar.','Closest to the target weight advances.'):L('Ortaya en yakın kesen üst tura çıkar.','Closest to half advances.'))+'</p>'+webNote()+'<div class="matchList">'+ways('joinCup(null,'+!!kind+')','friendRoom('+!!kind+',true)','localCup()',note,L('4 kişilik eleme','A knockout for four'))+'</div>'+'<div class="minirow">'+btn(L('‹ Düello','‹ Duel'),'arena()')+'</div>')
+ sheet(L('Turnuva','Tournament'),tabs([L('Klasik','Classic'),scaleName],kind,'cupMenu')+'<p>'+(kind?L('Hedef grama en yakın kesen turu alır. 3 tur alan rakibini eler.','Closest to the target weight takes the round. First to 3 rounds advances.'):L('Ortaya en yakın kesen turu alır. 3 tur alan rakibini eler.','Closest to half takes the round. First to 3 rounds advances.'))+'</p>'+webNote()+'<div class="matchList">'+ways('joinCup(null,'+!!kind+')','friendRoom('+!!kind+',true)','localCup()',note,L('4 kişilik eleme','A knockout for four'))+'</div>'+'<div class="minirow">'+btn(L('‹ Düello','‹ Duel'),'arena()')+'</div>')
 }
 // Cup on one phone. Players are numbered from 1 in queue and next, seats and wins count from 0 and keep their order.
 // Typed names stay on this phone. They are stored as typed, so every innerHTML gets them through safe().
@@ -3462,9 +3463,10 @@ function cupAgain(){ // same table, but the first two never meet again in the fi
  do mix=seats.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);while(mix.indexOf(a)>>1===mix.indexOf(b)>>1)
  newCup(size,mix)
 }
+const cupScore=()=>J.cup.score??=[0,0] // rounds won in the running match, in queue order
 function cupBracket(){
  let cp=J.cup,[a,b]=cp.queue,face=n=>avatarArt(cp.seats[n-1].hero),me=cp.seats.findIndex(v=>v.me)
- return (b?btn('<span>'+face(a)+playerName(a)+'</span><i>vs</i><span>'+face(b)+playerName(b)+'</span>','cupPlay()','primary cupVs'):'<p class="winner">🏆 '+playerName(a)+'</p><div class="cupEnd">'+btn(L('🔄 Aynı oyuncularla tekrar','🔄 Same players again'),'cupAgain()','primary')+btn(L('🏆 Yeni turnuva','🏆 New cup'),'J.cup=null;save();cupSetup()')+btn(L('🏠 Ana menü','🏠 Main menu'),'J.cup=null;save();start()')+'</div>')
+ return (b?btn('<span>'+face(a)+playerName(a)+'</span><i>'+(cupScore().some(v=>v)?cupScore().join('–'):'vs')+'</i><span>'+face(b)+playerName(b)+'</span>','cupPlay()','primary cupVs'):'<p class="winner">🏆 '+playerName(a)+'</p><div class="cupEnd">'+btn(L('🔄 Aynı oyuncularla tekrar','🔄 Same players again'),'cupAgain()','primary')+btn(L('🏆 Yeni turnuva','🏆 New cup'),'J.cup=null;save();cupSetup()')+btn(L('🏠 Ana menü','🏠 Main menu'),'J.cup=null;save();start()')+'</div>')
  +cupTree({seats:cp.seats.map(v=>({name:safe(v.name),hero:v.hero,bot:false})),wins:cp.wins,now:b?cp.wins.indexOf(null):null,me:me<0?null:me})+(b?btn(L('Turnuvayı bitir','End cup'),'closeCup()')+' ':'')
 }
 function closeCup(){sheet(L('Turnuva bitsin mi?','End cup?'),linkRow([[L('Devam et','Resume'),'localCup()'],[L('Bitir','End'),'J.cup=null;save();start();arena()']]))}
@@ -3473,17 +3475,25 @@ function cupPlay(){
  if(!cp||cp.queue.length<2)return
  if(mode===6)return
  cupKind=+!!cp.weigh;start(2,cp.weigh);modal.close();pending=false;cupTurn={};reactTools();seed=cp.seed;reset(fresh(seed));cupLabel(0)
- if(cp.queue.length===2&&!cp.next.length){let [a,b]=cp.queue.map(n=>({name:playerName(n),hero:cp.seats[n-1].hero}));cupFinalIntro(a,b)}
+ if(cp.queue.length===2&&!cp.next.length&&!cupScore().some(v=>v)){let [a,b]=cp.queue.map(n=>({name:playerName(n),hero:cp.seats[n-1].hero}));cupFinalIntro(a,b)}
 }
-function cupLabel(i){let n=J.cup.queue[i],name=playerName(n);$('#level').textContent=L('Turnuva','Tournament');$('#stars').textContent=J.cup.seats[n-1].name;if(weighing)return tip(L('Hedef ','Target ')+food.target+' g',name+' · '+(food.small?L('Küçük parça tartılır','Smaller piece counts'):L('Büyük parça tartılır','Larger piece counts')));$('#banner').textContent='50 / 50';tip(L('Sıra sende','Your turn'),name)}
+function cupLabel(i){let n=J.cup.queue[i],name=playerName(n),turn=cupScore()[0]+cupScore()[1]+1;$('#level').textContent=L('Turnuva · '+turn+'. tur','Cup · Round '+turn);$('#stars').textContent=J.cup.seats[n-1].name;if(weighing)return tip(L('Hedef ','Target ')+food.target+' g',name+' · '+(food.small?L('Küçük parça tartılır','Smaller piece counts'):L('Büyük parça tartılır','Larger piece counts')));$('#banner').textContent='50 / 50';tip(L('Sıra sende','Your turn'),name)}
 function cupCut(r){
  let cp=J.cup,[a,b]=cp.queue
  drag=null;swish()
  if(!cupTurn.first){cupTurn.first=r;draw();popup(playerName(b),avatarArt(cp.seats[b-1].hero)+'<p>'+L('Sıra sende. İlk kesim gizlendi.','Your turn. The first cut is hidden.')+'</p>'+btn(L('Hazırım','Ready'),'modal.close();cupLabel(1)','primary'),true);return}
  let grams=weighing,pts=v=>grams?-portion(v).error:v.score,show=v=>grams?L('fark ','off by ')+-v+' g':pct(v),x=pts(cupTurn.first),y=pts(r),w=x>y?a:b;cupTurn=null
- if(x!==y){cp.log.push(a+' · '+show(x)+' / '+b+' · '+show(y)+' → '+w);cp.wins[cp.wins.indexOf(null)]=w-1;cp.next.push(w);cp.queue.splice(0,2);if(!cp.queue.length){cp.queue=cp.next;cp.next=[]}}
- cp.seed++;save();start();modal.close()
- sheet(x===y?L('Berabere','Tie'):cp.queue.length<2?L('Turnuva bitti','The cup is over'):playerName(w)+L(' kazandı',' wins'),'<p>'+playerName(a)+' · '+show(x)+'<br>'+playerName(b)+' · '+show(y)+(x===y?'<br>'+L('Yeni şekille tekrar kesin.','Cut again with a new shape.'):'')+'</p>'+cupBracket())
+ let score=cupScore(),line='<p>'+playerName(a)+' · '+show(x)+'<br>'+playerName(b)+' · '+show(y)
+ if(x!==y)score[w===a?0:1]++
+ cp.seed++
+ if(!score.includes(3)){
+ save();start();modal.close()
+ let face=(n,i)=>'<span>'+avatarArt(cp.seats[n-1].hero)+playerName(n)+'<b>'+score[i]+'</b></span>'
+ return sheet(x===y?L('Berabere','Tie'):playerName(w)+L(' turu aldı',' takes the round'),'<div class="cupDuel">'+face(a,0)+'<i>–</i>'+face(b,1)+'</div>'+line+(x===y?'<br>'+L('Yeni şekille tekrar kesin.','Cut again with a new shape.'):'')+'</p><small>'+L('3 tur alan üst tura çıkar.','First to 3 rounds advances.')+'</small><div class="cupEnd">'+btn(L('Sonraki tur','Next round'),'cupPlay()','primary')+btn(L('Turnuva tablosu','Bracket'),'localCup()')+'</div>')
+ }
+ cp.log.push(a+' · '+score[0]+' / '+b+' · '+score[1]+' → '+w);cp.wins[cp.wins.indexOf(null)]=w-1;cp.next.push(w);cp.queue.splice(0,2);if(!cp.queue.length){cp.queue=cp.next;cp.next=[]}
+ cp.score=[0,0];save();start();modal.close()
+ sheet(cp.queue.length<2?L('Turnuva bitti','The cup is over'):playerName(w)+L(' kazandı',' wins'),'<p><b>'+playerName(a)+' '+score.join(' – ')+' '+playerName(b)+'</b></p>'+cupBracket())
  if(cp.queue.length>1)return
  let top=cp.seats[w-1],me=cp.seats.findIndex(v=>v.me),won=cp.wins.filter(i=>i===me).length
  cupRecord({id:cp.id,online:false,friends:true,weigh:cp.weigh,size:cp.size,place:me<0?null:[1,2,3,5][cp.size/4+1-won],people:cp.size-1,champion:safe(top.name)})
