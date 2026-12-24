@@ -3080,6 +3080,18 @@ async function joinRanks(kind){
  }catch{el.textContent=L('Sıralama yüklenemedi. Yeniden dene.','Could not load scores. Try again.')}
  finally{delete el.dataset.busy}
 }
+// Shared by the cup on one phone and the online cup.
+// seats: [{name (safe html), hero, bot}] 4 or 8. wins: seat index or null per match, first round first, final last. now: running match or null. me: own seat or null.
+function cupTree({seats,wins,now=null,me=null}){
+ let n=seats.length,pairs=[],feed=seats.map((_,i)=>i)
+ for(let at=0;feed.length>1;){let next=[];for(let i=0;i<feed.length;i+=2){pairs.push([feed[i],feed[i+1]]);next.push(wins[at++]??null)}feed=next}
+ let name=i=>i===null?'?':seats[i].name
+ return pairs.map((p,m)=>'<div class="stat"><span>'+(m===n-2?'Final':m>=n-4?L('Yarı final ','Semi-final ')+(m-n+5):L('Çeyrek final ','Quarter-final ')+(m+1))+'</span><b>'+p.map(i=>wins[m]==null?name(i):wins[m]===i?'✓ '+name(i):'<s>'+name(i)+'</s>').join('<br>')+'</b></div>').join('')
+}
+// Plays once when a cup is decided. mine: this phone's player won.
+function cupParty({name,hero,mine,weigh,size}){}
+// One finished cup. id: unique per cup, a repeat is ignored. place: 1 champion, 2 finalist, 3 semi-final, 5 quarter-final, null when the owner did not play. people: real players besides the owner.
+function cupRecord({id,online,friends,weigh,size,place,people,champion}){}
 let cupKind=0 // 0 classic, 1 scale
 function cupMenu(kind=cupKind){
  cupKind=kind
@@ -3245,7 +3257,12 @@ function cupNext(q){
  if(!q.viewed){q.viewed=true;q.hold=slot===null?0:now+3500}
  cupView(q)
  if(w[2]!==null){
- q.endAt??=now
+ if(!q.endAt){
+ q.endAt=now
+ let top=q.seats[w[2]],mine=w[2]===q.me
+ cupRecord({id:q.room,online:true,friends:!!q.code,weigh:q.weigh,size:4,place:mine?1:w[q.me>>1]===q.me?2:3,people:q.seats.filter(v=>!v.bot).length-1,champion:top.bot?'Halfino':called(top.name,top.nick)})
+ cupParty({name:mine?myName():top.bot?'Halfino':called(top.name,top.nick),hero:top.hero||0,mine,weigh:q.weigh,size:4})
+ }
  if(now-q.endAt>30000){q.done=true;leaveRoom()} // the others have heard the result by now
  }
 }
@@ -3263,8 +3280,7 @@ function cupWon(q,won){
 function cupView(q){
  let w=q.wins,out=w[q.me>>1]!==null&&w[q.me>>1]!==q.me||w[2]!==null&&w[2]!==q.me
  let name=i=>i===null?'?':q.seats[i].bot?'Halfino '+(i+1):called(q.seats[i].name,q.seats[i].nick)+(i===q.me?L(' (sen)',' (you)'):'')
- let match=(title,slot)=>'<div class="stat"><span>'+title+'</span><b>'+cupPair(q,slot).map(i=>w[slot]===null?name(i):w[slot]===i?'✓ '+name(i):'<s>'+name(i)+'</s>').join('<br>')+'</b></div>'
- let html=(w[2]!==null?avatarArt(q.seats[w[2]].hero||0)+'<p class="winner">🏆 '+name(w[2])+'</p>':'')+match(L('Yarı final 1','Semi-final 1'),0)+match(L('Yarı final 2','Semi-final 2'),1)+match('Final',2)
+ let html=(w[2]!==null?avatarArt(q.seats[w[2]].hero||0)+'<p class="winner">🏆 '+name(w[2])+'</p>':'')+cupTree({seats:q.seats.map((v,i)=>({name:name(i),hero:v.hero||0,bot:!!v.bot})),wins:w,me:q.me})
  +'<p>'+(q.note?q.note+'<br>':'')+(w[2]===q.me?L('Şampiyon sensin!','You are the champion!'):w[2]!==null?L('Turnuva bitti.','The cup is over.'):out?L('Elendin. Finali buradan izleyebilirsin.','You are out. Follow the final here.'):w[q.me>>1]===null||w[1-(q.me>>1)]!==null?L('Maçın başlıyor…','Your match is starting…'):L('Finaldesin! Diğer maç bekleniyor…','You are in the final! Waiting for the other match…'))+'</p>'
  +(q.seats.some(v=>v.bot)?'<small>'+L('Halfino: bilgisayar','Halfino: computer')+'</small>':'')
  +'<div class="row">'+(w[2]!==null?btn(L('Yeni turnuva','New cup'),'leaveRoom();start();cupMenu()','primary'):btn(L('Turnuvadan çık','Leave the cup'),'leaveRoom();start();cupMenu()'))+'</div>'
