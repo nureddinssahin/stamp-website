@@ -105,6 +105,16 @@ nav button{flex-direction:column;gap:3px;padding:6px 0;font-size:12px}
 .tiles article{display:grid;grid-template-rows:1fr auto;gap:5px}
 .tiles article>button:last-child{font-size:12px;box-shadow:none;border:0;background:none;color:#4f4a70;padding:7px}
 input{display:block;width:100%;font-size:16px;background:white;color:var(--ink);padding:7px;border:2px solid;border-radius:12px}
+.seat{display:flex;align-items:center;gap:9px;margin:7px 0;padding:5px 9px 7px 6px;border-radius:18px;background:var(--cream);border:1px solid #e2d9cb}.seat.me{background:#d5f9e9;border-color:#9fdcc2}
+.seat button{flex:none;padding:1px 3px;border-width:2px;border-radius:13px;background:#ffe9b0;box-shadow:0 2px}.seat img{width:43px;height:38px}
+.seat input{flex:1;min-width:0;font-weight:800;border-color:#d8cebd}.seat input:focus{outline:none;border-color:var(--ink)}
+.seat b{font-size:12px;background:var(--mint);border:2px solid;border-radius:12px;padding:2px 8px}
+.seatGo{position:sticky;bottom:-20px;background:linear-gradient(transparent,#fff9eb 9px);padding:12px 0 16px;z-index:1}.seatGo button{width:100%}
+.heroPick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px 7px;margin:8px 0 14px}
+.heroPick button{flex-direction:column;justify-content:start;gap:0;padding:6px 1px;font-size:11px;line-height:1.15;border-width:2px;border-radius:15px;box-shadow:0 3px}.heroPick img{width:54px;height:48px}
+.cupVs{width:100%;padding:9px 8px;gap:4px;margin-bottom:8px}.cupVs span{flex:1;min-width:0;display:grid;justify-items:center;gap:2px;line-height:1.15;overflow-wrap:anywhere}
+.cupVs i{flex:none;background:var(--yellow);border:2px solid;border-radius:50%;width:38px;line-height:34px;font-size:14px;transform:rotate(-8deg)}
+.cupEnd{display:grid;gap:9px;margin:6px 0 14px}dialog:has(.cupVs,.cupEnd,.heroPick) h2:first-child{padding-inline:43px;overflow-wrap:anywhere}
 #avatar img{width:26px;height:23px}
 #avatar{padding-block:6px}
 .identity button{font-size:12px;padding:4px 7px;box-shadow:none;margin-top:3px}
@@ -3093,36 +3103,82 @@ function cupParty({name,hero,mine,weigh,size}){}
 // One finished cup. id: unique per cup, a repeat is ignored. place: 1 champion, 2 finalist, 3 semi-final, 5 quarter-final, null when the owner did not play. people: real players besides the owner.
 function cupRecord({id,online,friends,weigh,size,place,people,champion}){}
 let cupKind=0 // 0 classic, 1 scale
+const kindName=k=>k?scaleName:L('Klasik','Classic')
+const cupOpen=()=>J.cup?.queue.length>1 // a real unfinished cup on this phone
 function cupMenu(kind=cupKind){
  cupKind=kind
- sheet(L('Turnuva','Tournament'),tabs([L('Klasik','Classic'),scaleName],kind,'cupMenu')+'<p>'+(kind?L('Hedef gramı en iyi tutturan üst tura çıkar.','Closest to the target weight advances.'):L('Ortaya en yakın kesen üst tura çıkar.','Closest to half advances.'))+'</p>'+webNote()+'<div class="matchList">'+ways('joinCup(null,'+!!kind+')','friendRoom('+!!kind+',true)','localCup()',J.cup?L('Devam eden turnuva var','A cup is in progress'):L('4 veya 8 oyuncu','4 or 8 players'),L('4 kişilik eleme','A knockout for four'))+'</div>'+'<div class="minirow">'+btn(L('‹ Düello','‹ Duel'),'arena()')+'</div>')
+ let note=!cupOpen()?L('4 veya 8 oyuncu','4 or 8 players'):!J.cup.weigh===!kind?L('Devam eden turnuva var','A cup is in progress'):L('Yarım kalan turnuva: ','Unfinished cup: ')+kindName(!kind)
+ sheet(L('Turnuva','Tournament'),tabs([L('Klasik','Classic'),scaleName],kind,'cupMenu')+'<p>'+(kind?L('Hedef gramı en iyi tutturan üst tura çıkar.','Closest to the target weight advances.'):L('Ortaya en yakın kesen üst tura çıkar.','Closest to half advances.'))+'</p>'+webNote()+'<div class="matchList">'+ways('joinCup(null,'+!!kind+')','friendRoom('+!!kind+',true)','localCup()',note,L('4 kişilik eleme','A knockout for four'))+'</div>'+'<div class="minirow">'+btn(L('‹ Düello','‹ Duel'),'arena()')+'</div>')
 }
+// Cup on one phone. Players are numbered from 1 in queue and next, seats and wins count from 0 and keep their order.
+// Typed names stay on this phone. They are stored as typed, so every innerHTML gets them through safe().
+const safe=t=>String(t).replace(/[&<>"']/g,v=>'&#'+v.charCodeAt()+';')
+const seatName=n=>L('Oyuncu ','Player ')+n
+const playerName=n=>safe(J.cup.seats[n-1].name)
+if(J.cup&&!J.cup.seats)try{ // saved before names existed: numbers only, winners are in the log
+ let cp=J.cup
+ cp.id=uid();cp.seats=Array.from({length:cp.size},(_,i)=>({name:seatName(i+1),hero:i}))
+ cp.wins=Array.from({length:cp.size-1},(_,i)=>cp.log[i]?cp.log[i].split('→ ')[1]-1:null)
+ if(!cp.queue.every(n=>cp.seats[n-1])||!cp.queue.length)J.cup=null
+}catch{J.cup=null}
 function localCup(){
  let cp=J.cup
- sheet(L('Aynı telefonda turnuva','Cup on one phone')+((cp?cp.weigh:cupKind)?' · g':''),'<p>'+L('Tek cihazda eleme usulü. Sırayla aynı şekli kesin. En yakın kesim üst tura çıkar, eşitlikte şekil yenilenir.','Pass the device. Closest cut advances, ties get a new shape.')+'</p>'+(cp?cupBracket():linkRow([[L('4 oyuncu','4 players'),'newCup(4)'],[L('8 oyuncu','8 players'),'newCup(8)']]))+btn(L('‹ Turnuva','‹ Tournament'),'cupMenu()'))
+ if(cp&&!cp.weigh===!cupKind)return sheet(L('Turnuva','Tournament')+' · '+kindName(cp.weigh),cupBracket()+btn(L('‹ Turnuva','‹ Tournament'),'cupMenu()'))
+ if(!cupOpen())return cupSetup()
+ sheet(L('Yarım kalan turnuva','Unfinished cup'),'<p>'+L('Yarım kalan bir turnuvan var: ','You have an unfinished cup: ')+'<b>'+kindName(cp.weigh)+'</b>.<br>'+L('Yeni turnuva başlatırsan o turnuva silinir.','Starting a new cup deletes it.')+'</p><div class="cupEnd">'+btn(L('Devam et','Resume'),'cupKind=1-cupKind;localCup()','primary')+btn(L('Yeni turnuva','New cup')+' · '+kindName(cupKind),'cupSetup()')+'</div>'+btn(L('‹ Turnuva','‹ Tournament'),'cupMenu()'))
 }
-function newCup(size){J.cup={size,weigh:!!cupKind,queue:Array.from({length:size},(_,i)=>i+1),next:[],log:[],seed:1000+Math.floor(Math.random()*50000)};save();localCup()}
-const playerName=n=>L('Oyuncu ','Player ')+n
+let crewSize=4
+function cupSetup(){ // J.crew: the last names and characters at the table; the owner sits first
+ let rest=hero.map((_,i)=>i).filter(i=>i!==bank.equip[0])
+ J.crew??=Array.from({length:8},(_,i)=>({name:'',hero:rest[i-1]}))
+ J.crew[0]={name:myName(),hero:bank.equip[0]};crewView()
+}
+function crewView(i=crewSize>4){
+ crewSize=i?8:4
+ sheet(L('Kimler oynuyor?','Who is playing?'),tabs([L('4 oyuncu','4 players'),L('8 oyuncu','8 players')],+!!i,'crewView')+'<small><b>'+kindName(cupKind)+'.</b> '+L('İstersen adları yaz, karakteri değiştirmek için resme dokun.','Type names if you like. Tap a picture to change the character.')+'</small>'
+ +J.crew.slice(0,crewSize).map((v,n)=>'<div class="seat'+(n?'':' me')+'">'+btn(avatarArt(v.hero),'crewHero('+n+')').replace('<button','<button aria-label="'+L('Karakter seç','Choose character')+' '+(n+1)+'"')+'<input value="'+safe(v.name)+'" placeholder="'+seatName(n+1)+'" aria-label="'+seatName(n+1)+'" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" oninput="J.crew['+n+'].name=this.value;save()" onfocus="this.select()" onkeydown="if(event.key===\'Enter\')crewNext(this)">'+(n?'':'<b>'+L('SEN','YOU')+'</b>')+'</div>').join('')
+ +'<div class="seatGo">'+btn(L('Turnuvayı başlat','Start the cup'),'newCup('+crewSize+')','primary')+'</div>'+btn(L('‹ Turnuva','‹ Tournament'),'cupMenu()'))
+}
+function crewNext(el){let all=[...modal.querySelectorAll('.seat input')],next=all[all.indexOf(el)+1];next?next.focus():el.blur()}
+function crewHero(n){
+ let top=modal.scrollTop,name=safe(J.crew[n].name.trim()||seatName(n+1))
+ sheet(name,'<p>'+L('Karakterini seç','Choose your character')+'</p><div class="heroPick">'+hero.map((t,i)=>btn(avatarArt(i)+t,'J.crew['+n+'].hero='+i+';save();crewView();modal.scrollTop='+top,i===J.crew[n].hero?'primary':'')).join('')+'</div>'+btn(L('‹ Geri','‹ Back'),'crewView();modal.scrollTop='+top))
+}
+function newCup(size,seats){
+ if(cupTurn){start();modal.close()}
+ seats??=J.crew.slice(0,size).map((v,i)=>({name:v.name.replace(/\s+/g,' ').trim().slice(0,24)||seatName(i+1),hero:v.hero,me:!i}))
+ J.cup={id:uid(),size,weigh:!!cupKind,seats,wins:Array(size-1).fill(null),queue:seats.map((_,i)=>i+1),next:[],log:[],seed:1000+Math.floor(Math.random()*50000)};save();localCup()
+}
+function cupAgain(){ // same table, but the first two never meet again in the first round
+ let {size,seats}=J.cup,[a,b]=seats,mix
+ do mix=seats.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);while(mix.indexOf(a)>>1===mix.indexOf(b)>>1)
+ newCup(size,mix)
+}
 function cupBracket(){
- let cp=J.cup,a=cp.queue
- return (a.length===1?'<p class="winner">🏆 '+playerName(a[0])+'</p>':btn(playerName(a[0])+' vs '+playerName(a[1]),'cupPlay()','primary'))+'<p>'+a.join(' · ')+'</p>'+cp.log.map(row=>'<div class="stat">'+row+'</div>').join('')+btn(L('Turnuvayı bitir','End cup'),'closeCup()')
+ let cp=J.cup,[a,b]=cp.queue,face=n=>avatarArt(cp.seats[n-1].hero),me=cp.seats.findIndex(v=>v.me)
+ return (b?btn('<span>'+face(a)+playerName(a)+'</span><i>vs</i><span>'+face(b)+playerName(b)+'</span>','cupPlay()','primary cupVs'):face(a)+'<br><p class="winner">🏆 '+playerName(a)+'</p><div class="cupEnd">'+btn(L('🔄 Aynı oyuncularla tekrar','🔄 Same players again'),'cupAgain()','primary')+btn(L('🏆 Yeni turnuva','🏆 New cup'),'J.cup=null;save();cupSetup()')+btn(L('🏠 Ana menü','🏠 Main menu'),'J.cup=null;save();start()')+'</div>')
+ +cupTree({seats:cp.seats.map(v=>({name:safe(v.name),hero:v.hero,bot:false})),wins:cp.wins,now:b?cp.wins.indexOf(null):null,me:me<0?null:me})+(b?btn(L('Turnuvayı bitir','End cup'),'closeCup()')+' ':'')
 }
 function closeCup(){sheet(L('Turnuva bitsin mi?','End cup?'),linkRow([[L('Devam et','Resume'),'localCup()'],[L('Bitir','End'),'J.cup=null;save();start();arena()']]))}
 function cupPlay(){
  let cp=J.cup
  if(!cp||cp.queue.length<2)return
  if(mode===6)return
- start(2,cp.weigh);modal.close();pending=false;cupTurn={};reactTools();seed=cp.seed;reset(fresh(seed));cupLabel(0)
+ cupKind=+!!cp.weigh;start(2,cp.weigh);modal.close();pending=false;cupTurn={};reactTools();seed=cp.seed;reset(fresh(seed));cupLabel(0)
 }
-function cupLabel(i){$('#level').textContent=L('Turnuva','Tournament');$('#stars').textContent=playerName(J.cup.queue[i]);if(weighing)return tip(L('Hedef ','Target ')+food.target+' g',playerName(J.cup.queue[i])+' · '+(food.small?L('Küçük parça tartılır','Smaller piece counts'):L('Büyük parça tartılır','Larger piece counts')));$('#banner').textContent='50 / 50';tip(L('Sıra sende','Your turn'),playerName(J.cup.queue[i]))}
+function cupLabel(i){let n=J.cup.queue[i],name=playerName(n);$('#level').textContent=L('Turnuva','Tournament');$('#stars').textContent=J.cup.seats[n-1].name;if(weighing)return tip(L('Hedef ','Target ')+food.target+' g',name+' · '+(food.small?L('Küçük parça tartılır','Smaller piece counts'):L('Büyük parça tartılır','Larger piece counts')));$('#banner').textContent='50 / 50';tip(L('Sıra sende','Your turn'),name)}
 function cupCut(r){
  let cp=J.cup,[a,b]=cp.queue
  drag=null;swish()
- if(!cupTurn.first){cupTurn.first=r;draw();popup(playerName(b),'<p>'+L('İlk kesim gizlendi.','First cut hidden.')+'</p>'+btn(L('Hazırım','Ready'),'modal.close();cupLabel(1)'),true);return}
+ if(!cupTurn.first){cupTurn.first=r;draw();popup(playerName(b),avatarArt(cp.seats[b-1].hero)+'<p>'+L('Sıra sende. İlk kesim gizlendi.','Your turn. The first cut is hidden.')+'</p>'+btn(L('Hazırım','Ready'),'modal.close();cupLabel(1)','primary'),true);return}
  let grams=weighing,pts=v=>grams?-portion(v).error:v.score,show=v=>grams?L('fark ','off by ')+-v+' g':pct(v),x=pts(cupTurn.first),y=pts(r),w=x>y?a:b;cupTurn=null
- if(x!==y){cp.log.push(a+' · '+show(x)+' / '+b+' · '+show(y)+' → '+w);cp.next.push(w);cp.queue.splice(0,2);if(!cp.queue.length){cp.queue=cp.next;cp.next=[]}}
+ if(x!==y){cp.log.push(a+' · '+show(x)+' / '+b+' · '+show(y)+' → '+w);cp.wins[cp.wins.indexOf(null)]=w-1;cp.next.push(w);cp.queue.splice(0,2);if(!cp.queue.length){cp.queue=cp.next;cp.next=[]}}
  cp.seed++;save();start();modal.close()
- sheet(x===y?L('Berabere','Tie'):playerName(w)+L(' kazandı',' wins'),'<p>'+show(x)+' / '+show(y)+'</p>'+cupBracket())
+ sheet(x===y?L('Berabere','Tie'):cp.queue.length<2?L('Turnuva bitti','The cup is over'):playerName(w)+L(' kazandı',' wins'),'<p>'+playerName(a)+' · '+show(x)+'<br>'+playerName(b)+' · '+show(y)+(x===y?'<br>'+L('Yeni şekille tekrar kesin.','Cut again with a new shape.'):'')+'</p>'+cupBracket())
+ if(cp.queue.length>1)return
+ let top=cp.seats[w-1],me=cp.seats.findIndex(v=>v.me),won=cp.wins.filter(i=>i===me).length
+ cupRecord({id:cp.id,online:false,friends:true,weigh:cp.weigh,size:cp.size,place:me<0?null:[1,2,3,5][cp.size/4+1-won],people:cp.size-1,champion:safe(top.name)})
+ cupParty({name:safe(top.name),hero:top.hero,mine:!!top.me,weigh:cp.weigh,size:cp.size})
 }
 // Online knockout for four. One line carries the lobby, the bracket and every match; Halfino fills empty seats.
 // Every phone keeps the bracket and repeats it, so nobody has to stay for the others to go on.
