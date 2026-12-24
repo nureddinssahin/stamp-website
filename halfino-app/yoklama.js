@@ -13,6 +13,10 @@ setTimeout(async()=>{
  let file=new File(['x'],'a.png',{type:'image/png'}),online='yok'
  try{let {error}=await (await cloud()).rpc('halfy_top',{p_secret:null});online=error?error.message:'tamam'}catch(e){online=e.message}
  console.log('YOKLAMA paylas='+!!navigator.share+' gorsel='+!!navigator.canShare?.({files:[file]})+' pano='+!!navigator.clipboard+' titresim='+navigator.vibrate(1)+' sunucu='+online)
+ // Arkadaş linki: pencere açılmalı, bu telefonun arkadaş anahtarı üretilmeli
+ location.hash='#dost=0123456789ab';await new Promise(ok=>setTimeout(ok,2500))
+ console.log('YOKLAMA dost='+(J.pal?.d&&J.cid&&document.querySelector('#palWait')?'tamam':'yok')+' tasma='+(document.documentElement.scrollWidth>innerWidth))
+ modal.close()
  let had=data.max
  data.max=data.lv=7;save();localStorage.removeItem('halfyV1') // sıradaki açılış dosyadan geri almalı
  setTimeout(()=>console.log('YOKLAMA son güvenli='+isSecureContext+' native='+!!window.native+' dil='+lang+' bolum='+had+' silindi='+(localStorage.halfyV1===undefined)+' bosluk='+(bosluk()>40?'tamam':'yok')),9000)

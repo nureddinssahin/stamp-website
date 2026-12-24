@@ -34,6 +34,7 @@ jobs:
           ID=$(xcrun simctl list devices available -j | python3 -c "import sys,json; print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if d['name'].startswith('iPhone')][0])")
           xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" -b
           xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/App.app
+          trap 'xcrun simctl shutdown "$ID" || true; kill $(jobs -p) 2>/dev/null || true' EXIT # açık kalan simülatör işi süre dolana kadar bitirmiyordu
           mkdir -p ekran
           ac() { # $1 ad, $2 dil
             xcrun simctl terminate "$ID" $APP 2>/dev/null || true
@@ -54,6 +55,7 @@ jobs:
           ac uc tr
           grep -aq "YOKLAMA son .*bolum=1 .*bosluk=tamam" ekran/uc.txt
           grep -aq "bosluk=tamam" ekran/bir.txt
+          grep -aq "YOKLAMA dost=tamam" ekran/bir.txt
       - uses: actions/upload-artifact@v5
         if: always()
         with: { name: halfino-ekran, path: halfino-app/ekran }
