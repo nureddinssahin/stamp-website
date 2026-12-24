@@ -30,27 +30,34 @@ main a{color:#4b3bb0}header a{color:#202038!important}
 
 <section id="tr">
 <h1>Gizlilik</h1>
-<small>Halfino 1.1 · 23 Aralık 2026</small>
+<small>Halfino 1.1 · 24 Aralık 2026</small>
 <p>Halfino’yu hesap açmadan oynayabilirsin. Oyun için gerçek adını, e-postanı, telefonunu veya konumunu istemiyoruz. Reklam göstermiyoruz, verilerini satmıyoruz ve seni başka uygulamalarda takip etmiyoruz.</p>
 <h2>Cihazında neler kalır?</h2>
 <p>Bölüm ve kariyer ilerlemen, altınların, açtığın görünümler, ayarların ve kişisel rekor geçmişin cihazında saklanır. Uygulamayı veya tarayıcı verilerini silersen bu ilerlemeyi geri getiremeyiz. Cihazdaki verileri silmek sunucudaki sıralama kayıtlarını silmez.</p>
 <h2>Çevrimiçi düellolar</h2>
 <p>Rakibin kullanıcı adını (almadıysan hazır takma adını), karakterini, kesimini ve gönderdiğin emoji tepkilerini görür. Maç ve oda bilgileri, kesim çizgileri ve rövanş istekleri bağlantı kurmak ve sonucu hesaplamak için iletilir. Kesim çizgileri ve tepkiler sıralama veritabanına yazılmaz.</p>
 <p>Kodlu odada cihazının oluşturduğu rastgele arkadaş kimliği ve varsa dönemsel sıralama kimliğinin özeti diğer oyuncuya iletilir. Böylece sonraki karşılaşmaları tanıyabilir ve puanlarınızı karşılaştırabilirsiniz. Arkadaş maçlarının geçmişi cihazlarınızda kalır. Telefon rehberine erişmeyiz.</p>
+<h2>Arkadaş listesi ve davetler</h2>
+<p>Arkadaş listen yalnızca cihazında durur: arkadaşının adı, karakteri, rastgele kimliği ve aranızdaki özel hattın anahtarı. Listeye kodlu maçta ya da arkadaş turnuvasında tanıştığın, arkadaş ekleme linkiyle gelen veya maçtan sonra ikinizin de kabul ettiği kişiler girer. Bunun için cihazların birbirine rastgele arkadaş kimliğini ve bir açık anahtar gönderir. Gizli anahtarın cihazından çıkmaz.</p>
+<p>Oyun açıkken listendeki arkadaşların şu an oyunda olduğunu, adını ve karakterini görebilir, sana oda daveti gönderebilir. Davetler ve bu bilgi Supabase üzerinden anında iletilir, veritabanımıza yazılmaz. Bir arkadaşının davetlerini susturabilir veya onu listeden çıkarabilirsin. Çıkardığın kişi oyunda olduğunu göremez. Yeniden eklenme isteği göndermesin diye rastgele kimliği cihazında tutulur.</p>
+<p>Arkadaş ekleme linki 7 gün geçerlidir ve açan kişi listene eklenir. Onu yalnızca tanıdığın kişilere gönder.</p>
 <h2>İsimsiz sayılar</h2>
 <p>Oyunu geliştirmek için o gün kaç cihazın oyunu açtığını, kaçının yeni olduğunu, kaçının sonradan geri döndüğünü ve hangi oyun türlerinin oynandığını sayarız. Kayıtta yalnızca gün, olay adı ve adet durur. Kim olduğunu, takma adını veya cihaz anahtarını bu sayılarla birlikte göndermeyiz.</p>
 <h2>Kullanıcı adın</h2>
 <p>İstersen kendine bir kullanıcı adı alırsın. Gerçek adını, soyadını veya iletişim bilgini yazma. Ad, cihazının oluşturduğu anahtarın özetiyle birlikte saklanır; argo ve teklik kontrolünden geçer. Rakiplerin ve sıralamaya bakanlar bu adı görebilir. Sosyal → Kullanıcı adı → Hazır ad ver dersen adın silinir.</p>
 <p>Uygunsuz bir adı bildirdiğinde cihazının anahtar özeti ve bildirim zamanı saklanır. Bildirilen adları inceler, uygunsuz olanları gizleriz. Gizlenen ad yeniden alınmasın diye, sahibiyle bağı kesilse de listede tutulur.</p>
 <h2>Dünya sıralaması</h2>
-<p>Rastgele rakiple oynanan maçlarda cihazının oluşturduğu anahtarın özetiyle birlikte takma adın, karakter kodun, galibiyetlerin, yenilgilerin, serilerin ve son maç zamanın saklanır. Sıralamayı açan oyuncular ilk 50’deki takma adları, karakterleri ve sonuçları görebilir. Arkadaş odaları ve bilgisayara karşı maçlar bu listeye girmez.</p>
+<p>Rastgele rakiple oynanan maçlarda cihazının oluşturduğu anahtarın özetiyle birlikte takma adın, karakter kodun, galibiyetlerin, yenilgilerin, serilerin ve son maç zamanın saklanır. Sıralamayı açan oyuncular ilk 50’deki takma adları, karakterleri ve sonuçları görebilir. Arkadaş odaları, turnuvalar ve bilgisayara karşı maçlar bu listeye girmez.</p>
 <p>Maç sonuçlarını doğrulamak için iki tarafın bildirimlerini karşılaştırırız. İki günden eski bildirimler bir sonraki geçerli maç bildirimi işlenirken temizlenir. Dünya sıralaması profilin silinmesini isteyene kadar saklanır.</p>
+<h2>Haftalık turnuva sıralaması</h2>
+<p>En az iki gerçek oyuncunun olduğu çevrimiçi turnuva bitince cihazın sonucu gönderir. Cihazının anahtar özetiyle birlikte turnuvanın rastgele kimliği, turnuvadaki yerin, şampiyon ve finalistin yeri, takma adın, karakter kodun ve bildirim zamanı saklanır. Arkadaş turnuvaları da sayılır. Puanı bu kayıtlardan, en az iki telefon aynı sonucu bildirdiyse hesaplarız.</p>
+<p>Sıralamayı açanlar ilk 50’deki ve geçen haftanın birincisindeki adları, karakterleri ve puanları görebilir. Arkadaşlarını listede gösterebilmek için cihazlarınız birbirine yalnız bu sıralamada kullanılan bir özet verir. Sıralamayı açtığında en fazla 100 arkadaş özeti sorguyla iletilir ve saklanmaz. Geçen haftadan eski kayıtlar bir sonraki geçerli turnuva bildiriminde silinir. Yeni bildirim gelmezse daha uzun kalabilir.</p>
 <h2>Günün şekli ve haftalık Miras</h2>
 <p>Bu iki sıralamaya katılmak isteğe bağlıdır. “Puanı gönder ve karşılaştır” seçeneğiyle takma adını, puanını, dönemi ve cihazın ürettiği ayrı bir anahtarı gönderirsin. Kullanıcı adı aldıysan listede o ad görünsün diye bu kayıt, kullanıcı adının anahtar özetiyle eşleştirilir. Puan kaydında anahtarın özeti saklanır. Her dönemde en iyi puanın tutulur. İlgili sıralamaya katılanlar ilk 50’deki takma adları ve puanları görebilir.</p>
 <p>Arkadaş sıralamasını hesaplamak için kodlu maçlarda edinilen en fazla 100 sıralama kimliği özeti sorguyla iletilir. Aynı dönemde puan gönderen arkadaşların takma adını ve puanını görebilir.</p>
 <p>30 günden eski günlük kayıtlar ve beş haftadan eski haftalık kayıtlar bir sonraki geçerli puan gönderiminde temizlenir. Yeni puan gönderilmezse kayıtlar daha uzun süre kalabilir.</p>
 <h2>Paylaştığın bağlantılar</h2>
-<p>Oda davetinde oda kodu, meydan okumada şekil, kesim ve karakter, ada bağlantısında yıldız sayın ve açtığın karakterler bulunur. Bağlantı iletilebilir. Yalnızca bu bilgileri görmesini istediğin kişilerle paylaş.</p>
+<p>Oda davetinde oda kodu, arkadaş ekleme linkinde rastgele bir kod, meydan okumada şekil, kesim ve karakter, ada bağlantısında yıldız sayın ve açtığın karakterler bulunur. Bağlantı iletilebilir. Yalnızca bu bilgileri görmesini istediğin kişilerle paylaş.</p>
 <h2>Hizmet sağlayıcılar ve destek</h2>
 <p>Çevrimiçi özellikler için Supabase kullanıyoruz. Sıralama veritabanı İrlanda’dadır. Web sürümünün yayını için GitHub ve Vercel kullanıyoruz. Hizmet sağlayıcılar bağlantı ve güvenlik için IP adresi gibi teknik kayıtlar işleyebilir. Destek için e-posta gönderirsen adresini ve mesajındaki bilgileri talebine yanıt vermek için kullanırız.</p>
 <h2>Kayıtlarını görmek veya sildirmek</h2>
@@ -60,27 +67,34 @@ main a{color:#4b3bb0}header a{color:#202038!important}
 
 <section id="en" lang="en">
 <h1>Privacy</h1>
-<small>Halfino 1.1 · December 23, 2026</small>
+<small>Halfino 1.1 · December 24, 2026</small>
 <p>You can play without an account. We do not ask for your real name, email, phone number or location to play. We do not display ads, sell your data or track you across apps.</p>
 <h2>On your device</h2>
 <p>Your progress, career, coins, unlocked items, preferences and personal record history stay on your device. We cannot restore that progress if you delete the app or clear browser data. Clearing local data does not erase leaderboard records on the server.</p>
 <h2>Online duels</h2>
 <p>Your opponent sees your username (or your ready-made nickname if you have not claimed one), character, cut and emoji reactions. Match and room details, cuts and rematch requests are transmitted to connect players and calculate results. Cut lines and reactions are not stored in the leaderboard database.</p>
 <p>In a code room, your opponent receives a random friend ID created on your device and, if available, your hashed leaderboard ID. This lets you recognize repeat matches and compare scores. Friend match history stays on your devices. We do not access your contacts.</p>
+<h2>Friend list and invitations</h2>
+<p>Your friend list stays on your device: each friend’s name, character, random ID and the key of the private line between you. People join it when you meet in a code match or friend cup, through an add-friend link, or when you both agree after a match. For this, your devices send each other the random friend ID and a public key. Your private key never leaves your device.</p>
+<p>While the game is open, friends on your list can see that you are in the game, with your name and character, and can invite you to a room. Invitations and this status are passed on instantly through Supabase and are not written to our database. You can silence a friend’s invitations or remove a friend. Someone you remove cannot see when you play. Their random ID is kept on your device so that their new friend requests stay hidden.</p>
+<p>An add-friend link is valid for 7 days, and whoever opens it is added to your list. Send it only to people you know.</p>
 <h2>Anonymous counts</h2>
 <p>To improve the game, we count how many devices open it each day, how many are new, how many come back later and which modes are played. The record holds only the day, the event name and a total. We do not send your identity, nickname or device key with these counts.</p>
 <h2>Your username</h2>
 <p>You can claim a username if you like. Do not use your real name, last name or contact details. The name is stored with a hash of a device-generated key and checked for offensive words and uniqueness. Opponents and people who open the rankings can see it. To delete it, open Social → Username → Pick one for me.</p>
 <p>If you report an offensive name, we store a hash of your device key and the time of the report. We review reported names and hide offensive ones. A hidden name stays on the list, even without its owner, so that it cannot be claimed again.</p>
 <h2>World ranking</h2>
-<p>For random matches, we store a hash of a device-generated key, your nickname, character code, wins, losses, streaks and last match time. Players who open the ranking can see the top 50 nicknames, characters and results. Friend rooms and computer matches do not count.</p>
+<p>For random matches, we store a hash of a device-generated key, your nickname, character code, wins, losses, streaks and last match time. Players who open the ranking can see the top 50 nicknames, characters and results. Friend rooms, cups and computer matches do not count.</p>
 <p>We compare both players’ reports to verify results. Reports older than two days are cleared when the next valid match report is processed. Your world ranking profile stays until you request deletion.</p>
+<h2>Weekly cup ranking</h2>
+<p>When an online cup with at least two real players ends, your device sends the result. We store a hash of your device key with the cup’s random ID, your seat, the seats of the champion and finalist, your nickname, character code and the time of the report. Friend cups count too. Points are calculated from these records when at least two phones report the same result.</p>
+<p>People who open the ranking can see the names, characters and points of the top 50 and of last week’s winner. To show your friends in the list, your devices give each other a hash used only for this ranking. When you open the ranking, up to 100 of your friends’ hashes are sent with the query and are not stored. Records older than last week are deleted on the next valid cup report. They may remain longer if no new reports arrive.</p>
 <h2>Daily Shape and weekly Legacy</h2>
 <p>Both boards are optional. Tapping “Submit and compare” sends your nickname, score, period and a separate device-generated key. If you have claimed a username, this record is matched with the key hash of your username so that the board can show it. The score record stores a hash of this key. Your best score is kept for each period. Participants can see the top 50 nicknames and scores on that board.</p>
 <p>Up to 100 hashed leaderboard IDs from code matches are sent with the query to calculate the friends ranking. Friends who submit for the same period can see your nickname and score.</p>
 <p>Daily records older than 30 days and weekly records older than five weeks are cleared on the next valid score submission. Records may remain longer if no new scores are submitted.</p>
 <h2>Links you share</h2>
-<p>Room invites include a room code. Challenges include the shape, cut and character. Island links include your star count and unlocked characters. Links can be forwarded. Share them only with people you want to see these details.</p>
+<p>Room invites include a room code. Add-friend links include a random code. Challenges include the shape, cut and character. Island links include your star count and unlocked characters. Links can be forwarded. Share them only with people you want to see these details.</p>
 <h2>Service providers and support</h2>
 <p>Supabase provides online services. The rankings database is in Ireland. We use GitHub and Vercel to publish the web version. Providers may process technical logs such as IP addresses for connectivity and security. If you contact support, we use your email address and the information in your message to respond.</p>
 <h2>Access and deletion</h2>
