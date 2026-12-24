@@ -121,7 +121,7 @@ input{display:block;width:100%;font-size:16px;background:white;color:var(--ink);
 .identity button{font-size:12px;padding:4px 7px;box-shadow:none;margin-top:3px}
 @media(max-height:710px){nav button{flex-direction:row;font-size:11px;padding:5px 0}nav svg{width:16px}#feedback button{padding:7px 9px;font-size:13px}#feedback small{font-size:12px}#banner{font-size:11px}}
 @media(max-width:390px){#feedback button{padding:8px;font-size:12px}#feedback svg{width:16px}#avatar{gap:2px}#avatar img{width:20px}nav button{font-size:11px}}
-.identity img{width:48px;height:44px}.identity button{font-size:11px;padding:2px 6px}
+.identity img{width:48px;height:44px}.identity .framed{width:64px;height:57px}.identity button{font-size:11px;padding:2px 6px}
 .tile .swatch{display:block;width:100%;height:46px;object-fit:cover;border-radius:11px;margin-bottom:4px}
 .tile:has(.swatch){font-size:13px;padding:6px 6px 9px}
 #feedback{padding-bottom:6px}
@@ -292,7 +292,15 @@ footer button{font-size:clamp(11px,3.2vw,14px);white-space:nowrap;letter-spacing
 .slot{position:relative;flex:1;min-width:0}.slot img{display:block;width:min(100%,92px);height:auto;margin:auto;position:relative;z-index:1}
 .slot small{margin:-7px -4px 0;padding:11px 0 6px;color:#fff3cf;font-size:12px;font-weight:800;background:linear-gradient(#b26af0,#7a3dc0);border-top:2.5px solid var(--ink)}
 .slot b{position:absolute;z-index:2;right:3%;bottom:35px;font-size:14px;line-height:1;color:var(--ink);background:#ffdc55;border:2px solid var(--ink);border-radius:12px;padding:3px 7px}
-.prizeRow>img{width:62px;height:54px;object-fit:contain;flex:none;border-radius:12px}.prizeRow>img.swatch{object-fit:cover}.prizeRow b{font-size:14px}.prizeRow button{font-size:12px;padding:8px 9px;border-radius:13px;box-shadow:0 2px}
+.prizes{display:flex;flex-wrap:wrap;justify-content:center;gap:9px 7px;margin:10px 0 16px}
+.prize{flex:0 0 calc(33.34% - 5px);min-width:0;flex-direction:column;justify-content:start;gap:3px;padding:6px 4px 9px;border-width:2px;border-radius:18px;box-shadow:0 3px;font-size:12px;line-height:1.2;background:#fffef8}.prize:disabled{opacity:1}
+.prize b{font-size:12.5px;overflow-wrap:anywhere}.prize small{margin:0;font-size:12px;color:#473f57;line-height:1.2}.prize progress{width:82%;height:8px;margin:auto 0 0}.prize i{font-style:normal;font-size:12px;margin-top:auto;padding:3px 11px;border-radius:10px;background:var(--ink);color:#fff}
+.prizeArt{display:grid;place-items:center;align-self:stretch;height:70px;border-radius:13px;background:radial-gradient(circle at 50% 45%,#fff3b5,#ffd257);overflow:hidden}.prizeArt img{width:auto;height:64px;max-width:100%;object-fit:contain}.prizeArt img.swatch{height:100%;width:100%;object-fit:cover}
+.prize.got{background:#d5f9e9}
+.prize.shut{background:#efe8fb}.prize.shut .prizeArt{background:radial-gradient(circle at 50% 45%,#8f66e0,#38236f 75%)}.prize.shut .prizeArt>*{filter:grayscale(.45) brightness(.6)}.prize.shut .hidden>img,.heroPick .shut img{filter:brightness(0) invert(.17) sepia(1) saturate(6) hue-rotate(215deg) drop-shadow(0 0 4px #ffd75e)}
+.prize.next{flex-basis:100%;color:white;padding:12px 12px 13px;gap:5px;background:radial-gradient(circle at 50% 38%,#a868f0,#4b2a90 58%,#2e1c5e);border:3px solid #ffc93a;border-radius:22px;box-shadow:0 4px var(--ink)}.prize.next .prizeArt{background:none;height:124px;overflow:visible}.prize.next img{height:118px;filter:drop-shadow(0 0 10px #ffd75e)}.prize.next img.swatch{height:86px;width:min(100%,270px);border-radius:14px;border:2px solid #ffc93a}.prize.next b{font-size:18px}.prize.next small{color:#ffe9a8;font-size:14px}.prize.next progress{height:13px;margin:3px 0 0}.prize.next i{background:#ffd23f;color:var(--ink);font-size:14px;padding:6px 20px;margin-top:4px}.prize.next .prizeTag{width:120px;font-size:19px}
+.prize em{font-style:normal;font-size:12px;letter-spacing:.4px;font-weight:900;color:var(--ink);background:#ffd23f;border-radius:10px;padding:4px 12px}
+.heroPick .shut{opacity:1;background:#e6dff5}.heroPick .shut small{margin:2px 0 0;font-size:11px}
 .prizeTag{flex:none;width:62px;padding:9px 0;text-align:center;font-size:11px;font-weight:900;color:var(--ink);background:linear-gradient(#fff0a0,#ffc02e);border:2px solid var(--ink);border-radius:12px}
 .cupRow span small{margin:2px 0 0;font-size:12px}
 .mark{position:absolute;top:4%;left:50%;transform:translateX(-50%);display:grid;color:var(--ink);border:2px solid;border-radius:18px;box-shadow:0 4px;padding:7px 15px;font-size:13px;font-weight:700;pointer-events:none;white-space:nowrap;z-index:5}
@@ -1355,13 +1363,13 @@ document.addEventListener('touchend',e=>{
 },{passive:false})
 // Progress is derived from personal bests, including those saved by the original prototype.
 const payout=[0,2,4,7,15],experience=[0,8,12,16,24]
-const hero=['Kaju','Mochi','Piko','Lili','Bal','Bulut','Atlas','Mira',L('Filiz','Sprout'),'Luna','Jelli','Nova','Krista','Hanami',L('Astronot Kaju','Space Kaju'),L('Samuray Kaju','Samurai Kaju'),L('Kışlık Mochi','Winter Mochi')]
-const masks=['🦝','🐱','🐧','🌺','🐝','🐨','🦁','🐉','🌱','🌙','🍡','🌠','❄️','🌺','🪐','⚔️','🧣']
+const hero=['Kaju','Mochi','Piko','Lili','Bal','Bulut','Atlas','Mira',L('Filiz','Sprout'),'Luna','Jelli','Nova','Krista','Hanami',L('Astronot Kaju','Space Kaju'),L('Samuray Kaju','Samurai Kaju'),L('Kışlık Mochi','Winter Mochi'),'Anka',L('Şampiyon Kaju','Champion Kaju')]
+const masks=['🦝','🐱','🐧','🌺','🐝','🐨','🦁','🐉','🌱','🌙','🍡','🌠','❄️','🌺','🪐','⚔️','🧣','🔥','🏆']
 const wallpapers=[
  [L('Vanilya','Vanilla'),'#fff9e9','#e9dfc9'],[L('Gece','Night'),'#282444','#535075'],[L('Uzay','Space'),'#201b44','#b5a0ff'],[L('Okyanus','Ocean'),'#c2f7f8','#79d8df'],['Sakura','#ffe3ee','#f6bbd4'],[L('Gün batımı','Sunset'),'#ffd1a6','#ffb492'],['Retro','#222346','#59538d']]
 const shelves=[
- [L('Karakterler','Characters'),hero,masks,[0,0,0,0,0,0,0,0,0,0,0,0,0,0,420,600,350]],
- [L('Kesim','Cuts'),L(['Düz çizgi','Gökkuşağı','Elektrik','Ateş','Buz','Yıldız tozu','Galaksi','Altın','Kuyruklu yıldız','Şimşek','Sakura','Kutup ışığı','Ametist','Kalp atışı','Sonbahar','Baloncuk','Neon yörünge','Gün ışığı','Şampiyon'],['Plain line','Rainbow','Electric','Fire','Ice','Stardust','Galaxy','Gold','Comet','Lightning','Sakura','Northern lights','Amethyst','Heartbeat','Autumn','Bubbles','Neon orbit','Sunshine','Champion']),['✂️','🌈','⚡','🔥','❄️','✨','🌌','🪙','☄️','🌩️','🌸','🌠','🔮','💗','🍁','🫧','🪐','☀️','👑'],[0,50,160,280,320,450,850,0,95,245,185,395,480,135,290,210,670,120,0]],
+ [L('Karakterler','Characters'),hero,masks,[0,0,0,0,0,0,0,0,0,0,0,0,0,0,420,600,350,0,0]],
+ [L('Kesim','Cuts'),L(['Düz çizgi','Gökkuşağı','Elektrik','Ateş','Buz','Yıldız tozu','Galaksi','Altın','Kuyruklu yıldız','Şimşek','Sakura','Kutup ışığı','Ametist','Kalp atışı','Sonbahar','Baloncuk','Neon yörünge','Gün ışığı','Şampiyon','Efsane'],['Plain line','Rainbow','Electric','Fire','Ice','Stardust','Galaxy','Gold','Comet','Lightning','Sakura','Northern lights','Amethyst','Heartbeat','Autumn','Bubbles','Neon orbit','Sunshine','Champion','Legend']),['✂️','🌈','⚡','🔥','❄️','✨','🌌','🪙','☄️','🌩️','🌸','🌠','🔮','💗','🍁','🫧','🪐','☀️','👑','🌟'],[0,50,160,280,320,450,850,0,95,245,185,395,480,135,290,210,670,120,0,0]],
  [L('Temalar','Themes'),wallpapers.map(x=>x[0]),['🍦','🌙','🪐','🌊','🌸','🌅','👾'],[0,65,420,175,240,0,580]],
  [L('Dokular','Textures'),L(['Klasik','Jöle','Buz','Çikolata','Ahşap','Kristal','Köpük','Altın','Konfeti'],['Classic','Jelly','Ice','Chocolate','Wood','Crystal','Foam','Gold','Confetti']),['🎨','🍮','🧊','🍫','🪵','💎','🫧','🪙','🎉'],[0,0,260,350,195,0,490,990,0]]
 ]
@@ -1397,7 +1405,7 @@ function requirements(s){
 }
 function itemName(key){
  if(typeof key==='number')return key+L(' altın',' coins')
- if(key==='crown')return L('Altın taç','Golden crown')
+ if(key==='crown'||key==='frame')return cupGoal(key)[1]
  if(key.startsWith('badge'))return badges[+key.slice(-1)]+L(' rozeti',' badge')
  let [t,i]=key.split('-');return shelves[t][2][i]+' '+shelves[t][1][i]
 }
@@ -1447,7 +1455,7 @@ function earn(s,grade=rank(s)){
 }
 function hud(){
  $('#wallet').innerHTML='🪙 '+bank.coins
- $('#avatar').innerHTML=avatarArt(bank.equip[0],bank.owned.includes('crown'))+L(' Sv. ',' Lv. ')+(1+Math.floor(bank.xp/200))
+ $('#avatar').innerHTML=myArt()+L(' Sv. ',' Lv. ')+(1+Math.floor(bank.xp/200))
 }
 function applyTheme(){
  let i=bank.equip[2],[,bg,dots]=wallpapers[i]
@@ -1469,7 +1477,7 @@ function shop(t=shopTab){
  if(!listed(t,i))return ''
  let key=t+'-'+i,has=!i||bank.owned.includes(key),active=bank.equip[t]===i
  let cost=prices[i],stars=pathRewards.find(x=>x[1]===key)?.[0],cup=cupGoal(key)
- let action=active?L('✓ Seçili','✓ In use'):has?L('Kullan','Use'):cost?'🪙 '+cost+L(' altın',' coins'):t===0&&i>=10?festival[i-10]+' · 25':t===0?'🔒 '+req[i][0]+' / '+req[i][1]+' '+req[i][2]:cup?'🔒 '+cup[2]+' / '+cup[3]+' '+cup[4]:'🔒 '+stars+L(' yıldız',' stars')
+ let action=active?L('✓ Seçili','✓ In use'):has?L('Kullan','Use'):cost?'🪙 '+cost+L(' altın',' coins'):cup?'🔒 '+cup[2]+' / '+cup[3]+' '+cup[4]:t===0&&i>=10?festival[i-10]+' · 25':t===0?'🔒 '+req[i][0]+' / '+req[i][1]+' '+req[i][2]:'🔒 '+stars+L(' yıldız',' stars')
  if(!has&&cost&&stars)action+='<br>'+L('veya ','or free with ')+stars+L(' yıldızla ücretsiz',' stars')
  let state=active?'primary':has?'ready':cost?(bank.coins>=cost?'afford':'priced'):'locked'
  return '<article class="rarity r'+rarity(t,i)+'"><small>'+rarityText[rarity(t,i)]+'</small><button class="tile '+state+'" '+(active||!has&&!cost?'disabled':'onclick="selectItem('+t+','+i+')"')+'>'+(t===0?avatarArt(i):t===1?swatch(i):t===3?textureArt(i):'<span>'+icons[i]+'</span>')+name+'<small>'+action+'</small></button>'+'<div class="minirow">'+btn(L('Dene','Try'),'tryOn('+t+','+i+')')+(!has?goalButton(t,i):t===0?btn(L('Ustalık','Mastery'),'mastery('+i+')'):'')+'</div></article>'
@@ -1506,7 +1514,7 @@ function profile(){
  const s=stats(),id=bank.equip[0],xp=bank.xp%200
  const rows=[[L('Bölüm','Levels'),s.done],[L('Yıldız','Stars'),s.stars],[L('Kusursuz','Perfect'),s.perfect],[L('En iyi kesim','Best cut'),s.best?pct(s.best):'—'],[L('Toplam kesim','Total cuts'),bank.cuts],[L('Kozmetik','Items'),bank.owned.length],[L('Miras serisi','Legacy runs'),bank.runs],[L('Miras rekoru','Legacy record'),data.miras??'—'],[L('Düello','Duel'),bank.matches]]
  const pins=badges.map((b,i)=>i&&bank.owned.includes('badge'+i)?btn(b,'bank.badge=bank.badge==='+i+'?0:'+i+';save();profile()',bank.badge===i?'primary':''):'').join('')
- const top='<div class="identity">'+avatarArt(id,bank.owned.includes('crown'))+'<div><b>'+hero[id]+'</b><small>'+L('Seviye ','Level ')+(1+Math.floor(bank.xp/200))+' · '+bank.xp+' XP</small>'+btn(J.wear[3]!=null?festival[Math.floor(J.wear[3]/5)]:tagText(bank.tag||titles[0]),'titleMenu()')+'</div><strong>🪙 '+bank.coins+'</strong></div>'
+ const top='<div class="identity">'+myArt()+'<div><b>'+hero[id]+'</b><small>'+L('Seviye ','Level ')+(1+Math.floor(bank.xp/200))+' · '+bank.xp+' XP</small>'+btn(J.wear[3]!=null?festival[Math.floor(J.wear[3]/5)]:tagText(bank.tag||titles[0]),'titleMenu()')+'</div><strong>🪙 '+bank.coins+'</strong></div>'
  const bar='<div class="nextXP">'+meter(xp,200)+'<small>'+L('Sonraki seviyeye ','Next level in ')+(200-xp)+' XP</small></div>'
  const grid='<div class="numbers">'+rows.map(([a,v])=>'<div><b>'+v+'</b><small>'+a+'</small></div>').join('')+'</div>'
  sheet(L('Profil','Profile'),'<section class="overview"><div class="summary">'+top+bar+(pins?'<div class="pins">'+pins+'</div>':'')+cupBar()+'</div>'+grid+'</section>'+profileLinks())
@@ -1809,13 +1817,53 @@ function suit(i){
  star(0,-81,15,'#fff')
  }
 }
+ // Earned with 10 championships: a phoenix chick.
+ function phoenix(mini){
+ let c='#6d1a4f',sway=calm||mini?0:Math.sin(performance.now()/620)*.05
+ const pair=fn=>{for(let k of [-1,1]){g.save();g.scale(k,1);fn();g.restore()}}
+ const plume=(ang,k,cols)=>{
+ g.save();g.translate(50*ang,-72+12*Math.abs(ang));g.rotate(ang+sway*(1+Math.abs(ang)));g.scale(k,k)
+ shape('M-15 14Q-40 -26 -12 -52Q-3 -62 -6 -84Q31 -61 27 -27Q25 0 15 14Z',gradient(0,-84,0,8,...cols),c,5/k)
+ shape('M-5 6Q-17 -20 2 -38Q9 -46 8 -55Q20 -36 14 -14Q12 0 6 6Z','#fff3a8');g.restore()}
+ pair(()=>{ // wings of three flame feathers
+ g.translate(86,40);g.rotate(sway*1.6)
+ for(let [a,k,u,v] of [[1.36,.84,'#ff6a4d','#b3246c'],[.86,1,'#ff9440','#e23a5c'],[.34,1.16,'#ffd34a','#ff7440']]){
+ g.save();g.rotate(a);g.scale(k,k);shape('M-20 12Q-30 -42 9 -84Q12 -62 21 -48Q34 -20 18 12Z',gradient(0,-80,0,10,u,v),c,5/k)
+ shape('M-6 -6Q-10 -34 8 -58Q18 -30 8 -6Z','#fff3b855');g.restore()}
+ })
+ plume(-.7,.86,['#ffb347','#e0325f']);plume(.7,.86,['#ffb347','#e0325f']);plume(-.03,.98,['#ffe05a','#ff8a3c','#ea3f5c'])
+ let body='M0 -92C62 -92 96 -52 105 -3C124 114 -124 114 -105 -3C-96 -52 -62 -92 0 -92Z'
+ shape(body,gradient(-24,-92,26,98,'#ff8f63','#ee3d66','#a3257c'),c,6)
+ g.save();g.clip(new Path2D(body));g.lineWidth=10;g.strokeStyle='#ffffff80';g.stroke(new Path2D(body))
+ shape('M0 -30C-22 -66 -86 -46 -84 8C-82 50 -44 66 0 66C44 66 82 50 84 8C86 -46 22 -66 0 -30Z',gradient(0,-50,0,66,'#fffbe6','#ffdf9c'))
+ for(let [y,n,col] of [[88,4,'#ffb63d'],[106,5,'#ff8a3c']])for(let j=0;j<n;j++)ellipse((j-(n-1)/2)*34,y,18,17,col)
+ ellipse(-57,-60,17,6,'#fffb',-.6);ellipse(-35,-72,5,3,'#fffb');g.restore()
+ shape('M0 -76Q14 -58 0 -42Q-14 -58 0 -76Z',gradient(0,-76,0,-42,'#b9fff2','#20c3c0'),c,3.5)
+ expression(1,performance.now(),mini)
+ if(!drag&&!result||mini){shape('M-15 14Q0 5 15 14Q8 33 0 37Q-8 33 -15 14Z',gradient(0,8,0,36,'#ffd84a','#f58a1f'),'#8c3a22',3);g.beginPath();g.moveTo(-13,16);g.quadraticCurveTo(0,23,13,16);stroke('#8c3a22',2.4)}
+ }
+ // Earned with 100 championships: cape and collar behind Kaju, then crown, ermine and the 100 medal in front.
+ function robe(back){
+ const pair=fn=>{for(let k of [-1,1]){g.save();g.scale(k,1);fn();g.restore()}},dark='#4b1436'
+ if(back)return pair(()=>{
+ shape('M0 -20L84 -40Q112 -52 150 -84Q160 -20 128 30Q134 84 164 116Q136 142 104 128Q60 146 0 132Z',gradient(60,-60,120,130,'#ff5a72','#d61f4d','#7c1348'),dark,6)
+ shape('M96 -45Q118 -56 150 -84Q160 -20 128 30Q134 84 164 116Q152 128 139 131Q116 88 112 32Q136 -8 135 -54Q118 -42 100 -36Z',gradient(90,-60,150,130,'#fff2a0','#ffc62e','#ee8f1c'),dark,3)
+ })
+ shape('M-108 58Q0 128 108 58Q128 74 122 100Q0 172 -122 100Q-128 74 -108 58Z',gradient(0,70,0,140,'#ffffff','#e4dcf2'),dark,5)
+ pair(()=>{for(let [x,y,a] of [[96,86,-.5],[72,104,-.36],[46,115,-.2],[110,74,-.6]])ellipse(x,y,3.6,8,'#2b2140',a)})
+ for(let k of [-1,1])shape('M0 96L'+k*32+' 88L'+k*36+' 146L'+k*21+' 138L'+k*9+' 150Z',gradient(0,90,0,148,'#6a8bff','#3b46c4'),dark,4)
+ ellipse(0,116,37,37,dark);ellipse(0,116,32,32,gradient(-20,86,20,146,'#fff6a8','#ffcb2f','#ef8f1a'));ellipse(0,116,25,25,'#e8871a');ellipse(0,117,24,24,gradient(0,92,0,140,'#ffe875','#ffc12a'))
+ g.font='900 25px system-ui';g.textAlign='center';g.textBaseline='middle';g.lineWidth=6;g.strokeStyle='#fff8cf';g.strokeText('100',0,118);g.fillStyle='#8a1540';g.fillText('100',0,118)
+ crown(0,-101,1.36);for(let [x,y,n] of [[-66,-122,11],[70,-128,14],[84,-104,7]])star(x,y,n,'#fff3a3')
+ }
  function portrait(i,x,y,r,full,mini=false){
  g=ctx;look=gaze.map(n=>n/5)
  g.save();g.translate(x,y)
  g.lineJoin='round';g.lineCap='round'
  let unit=r/(full?158:109)
  g.scale(unit,unit)
- if(i>=10&&i<14)seasonalFace(i,mini)
+ if(i>16){if(!full)g.scale(.76,.76);if(i===17)phoenix(mini);else{g.scale(.9,.9);robe(true);critter(3,mini);robe()}}
+ else if(i>=10&&i<14)seasonalFace(i,mini)
  else if(i>=14){let old=i;i=i===16?0:3
  if(i===3)critter(3,mini);else{shell(forms[0],0);expression(0,performance.now(),mini)}
  suit(old)
@@ -1853,7 +1901,7 @@ function suit(i){
  function spark(x,y,n,c,t){g=ctx;star(x,y,n,c,t)}
  return {portrait,ribbon,spark}
 })()
-function styleID(id=bank.equip[0]){return [3,0,4,5,6,7,8,9,1,2,10,11,12,13,14,15,16][id]??3}
+function styleID(id=bank.equip[0]){return [3,0,4,5,6,7,8,9,1,2,10,11,12,13,14,15,16,17,18][id]??3}
 function skin(base,special=false){
  if(special)return base
  return [['#ffe5a7','#ff8655'],['#cbffab','#3acaa4'],['#f6e5ff','#af87fa']][styleID()]||base
@@ -1871,7 +1919,7 @@ function dress(p,main=false){
  if(radius<12&&main){x=-.51;y=-.5;radius=.095*S;small=true}
  companion(id,x*S,y*S,radius,small,main)
 }
-const neon=['#ffb83d','#7652ff','#ff799e','#15bfa9','#8d54ff','#ff5284','#ffa650','#2397ed','#a851f2','#ff8a50','#fc86ea','#56eaff','#ff792d','#b6faff','#ff85df','#ab79ff','#ffcb36','#ffc21f']
+const neon=['#ffb83d','#7652ff','#ff799e','#15bfa9','#8d54ff','#ff5284','#ffa650','#2397ed','#a851f2','#ff8a50','#fc86ea','#56eaff','#ff792d','#b6faff','#ff85df','#ab79ff','#ffcb36','#ffc21f','#b56bff']
 const trailIndex=id=>id===17?9:id>17?id-1:id<8?id+9:id-8
 const rainbow=['#ff447b','#ff9246','#ffd53c','#5bdf80','#47cdff','#b36aff']
 function newTrail(f,t){
@@ -1906,6 +1954,7 @@ function ornament(f,j,t){
  if(f===14){ctx.beginPath();for(let i=0;i<10;i++){let a=i*pi/5-pi/2,r=i%2===0?9:4;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();ctx.fillStyle=j%2?'#ffef96':'#fff6ff';ctx.fill();stroke('#ff74ca',1.3)}
  if(f===15){oval(0,0,6,6,'#824ad4');stroke('#ff9af9',1);ctx.beginPath();ctx.ellipse(0,0,11,3,-.4,0,pi*2);stroke('#74faff',1.7);oval(-2,-3,1.6,1.6,'white')}
  if(f===17){if(j%5===0)crown(0,0,.5);else if(j%5<3)medalStar(0,0,9);else{ctx.beginPath();ctx.roundRect(-4,-7,8,14,2);ctx.fillStyle=party[j%4];ctx.fill();stroke(ink,2)}}
+ if(f===18){if(j%11===0)crown(0,0,.5);else if(j%3===1)goldLeaf(19);else if(j%3===2)medalStar(0,0,9);else studio.spark(0,0,12,j%2?'#ffffff':'#e3b8ff',0)}
  if(f===16){ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(6,0);ctx.lineTo(0,10);ctx.lineTo(-6,0);ctx.closePath();ctx.fillStyle='#ffb214';ctx.fill();stroke('#fff5a1',2);studio.spark(0,0,5,'white',0)}
 }
 
@@ -1926,11 +1975,13 @@ function medalStar(x,y,r){
  ctx.save();ctx.translate(x,y);ctx.lineJoin='round';ctx.beginPath();for(let i=0;i<10;i++){let a=i*pi/5-pi/2,q=i%2?r*.52:r;ctx.lineTo(Math.cos(a)*q,Math.sin(a)*q)}ctx.closePath()
  stroke(ink,r*.5);ctx.fillStyle='#ffd83d';ctx.fill();oval(-r*.22,-r*.22,r*.2,r*.14,'#fffbe0',-.6);ctx.restore()
 }
-function champTrail(t){
- let phase=t/430
- const band=(w,color,line)=>{ctx.beginPath()
+function champBand(phase,w,color,line){
+ ctx.beginPath()
  for(let k of [1,-1])for(let x=-180*k;x*k<=180;x+=6*k){let z=1-(x/180)**2;ctx.lineTo(x,z*6*Math.sin(x/33-phase)+k*w*Math.sqrt(z))}
- ctx.closePath();if(line)stroke(ink,line);ctx.fillStyle=color;ctx.fill()}
+ ctx.closePath();if(line)stroke(ink,line);ctx.fillStyle=color;ctx.fill()
+}
+function champTrail(t){
+ let phase=t/430,band=(...a)=>champBand(phase,...a)
  ctx.save();ctx.lineJoin='round';ctx.shadowColor='#ffb21f';ctx.shadowBlur=16;band(14,'#ff3f70',5);ctx.shadowBlur=0
  let shine=ctx.createLinearGradient(-180,0,180,0),at=t/1300%1
  for(let [d,c] of [[-.16,'#ffc21f'],[0,'#fff8c9'],[.16,'#ffc21f']]){let q=at*1.4-.2+d;if(q>=0&&q<=1)shine.addColorStop(q,c)}
@@ -1944,6 +1995,31 @@ function champTrail(t){
  }
  ctx.restore()
 }
+function goldLeaf(n,c='#ffc93a',vein='#b8620f'){
+ let p=new Path2D('M0 0Q.22 -.42 1 0Q.22 .42 0 0Z');ctx.save();ctx.scale(n,n);ctx.lineJoin='round';ctx.strokeStyle=ink;ctx.lineWidth=4.4/n;ctx.stroke(p);ctx.fillStyle=c;ctx.fill(p)
+ ctx.beginPath();ctx.moveTo(.12,0);ctx.lineTo(.8,0);ctx.strokeStyle=vein;ctx.lineWidth=1.3/n;ctx.stroke();ctx.restore()
+}
+// 25 championships: a laurel wreath grows along a pearl blade, stars race out from a winged crown.
+function legendTrail(t){
+ let phase=t/430,bend=x=>(1-(x/180)**2)*6*Math.sin(x/33-phase),glow=Math.sin(phase)*.5+.5,fade=Math.min(1,ctx.globalAlpha*2.2) // solid for longer, half clear layers look muddy
+ ctx.save();ctx.globalAlpha=fade;ctx.lineJoin=ctx.lineCap='round'
+ ctx.shadowColor='#a24dff';ctx.shadowBlur=22;champBand(phase,13,'#7a35e0',5);ctx.shadowBlur=0
+ for(let k of [-1,1])for(let j=0;j<7;j++)for(let side of [-1,1]){
+ let u=52+j*17,x=k*u,z=Math.sqrt(1-(u/180)**2),lit=(t/1500-j*.09+9)%1<.16
+ ctx.save();ctx.translate(x,bend(x)+side*9*z);ctx.scale(k,side);ctx.rotate(.72+.09*Math.sin(phase*1.7+j));goldLeaf(23*z+5,lit?'#fff2a6':j%2?'#ffb928':'#ffd84d');ctx.restore()}
+ let pearl=ctx.createLinearGradient(-180,0,180,0)
+ for(let j=0;j<=10;j++)pearl.addColorStop(j/10,'hsl('+Math.round(j*48+3600-t/10%360)+',95%,72%)')
+ champBand(phase,11,'#2b1260');champBand(phase,9,pearl);champBand(phase,3,'#ffffff')
+ for(let k of [-1,1])for(let j=0;j<3;j++){
+ let q=(t/1150+j/3)%1,x=k*(26+150*q),y=bend(x)+(j%2?1:-1)*k*13*Math.sin(q*pi*2.2),len=16+26*q
+ ctx.save();ctx.globalAlpha=fade*Math.min(1,4*Math.sin(q*pi));ctx.translate(x,y)
+ let g=ctx.createLinearGradient(-k*len,0,0,0);g.addColorStop(0,'#fff3a800');g.addColorStop(1,'#fff3a8');ctx.beginPath();ctx.moveTo(0,-5);ctx.lineTo(-k*len,0);ctx.lineTo(0,5);ctx.fillStyle=g;ctx.fill()
+ ctx.rotate(k*phase);medalStar(0,0,8);ctx.restore()}
+ for(let j=0;j<10;j++){let q=(j*.618+t/2600)%1;ctx.globalAlpha=fade*Math.sin(q*pi);studio.spark(j*36-162,(j%2?1:-1)*(20+16*q),3+j%3*2.4,j%3?'#ffffff':'#e9c8ff',0)}
+ ctx.globalAlpha=fade
+ for(let k of [-1,1]){ctx.save();ctx.translate(k*8,1);ctx.scale(k,1);for(let j=2;j>=0;j--){ctx.save();ctx.rotate(-.15-j*.36-.1*glow);goldLeaf(50-j*8,['#ffffff','#f0e2ff','#d9bdff'][j],'#8a5bd6');ctx.restore()}ctx.restore()}
+ crown(0,-3,.66+.04*glow);ctx.restore()
+}
 function specialTrail(a,b,id,t=performance.now()){
  let f=trailIndex(id);if(calm)t=420
  ctx.save();ctx.scale(S/246,S/246)
@@ -1951,7 +2027,7 @@ function specialTrail(a,b,id,t=performance.now()){
  if(f<3){studio.ribbon(u,v,f,t);ctx.restore();return}
  let d=Math.atan2(v[1]-u[1],v[0]-u[0]),off=u[1]*Math.cos(d)-u[0]*Math.sin(d)
  ctx.rotate(d);ctx.translate(0,off);ctx.lineCap='round'
- if(f===17){champTrail(t);ctx.restore();return}
+ if(f>=17){(f===17?champTrail:legendTrail)(t);ctx.restore();return}
  if(f>=9){newTrail(f,t);ctx.restore();return}
  let c=neon[f],phase=t*.0018
  let ramp=ctx.createLinearGradient(-180,0,180,0)
@@ -2026,7 +2102,7 @@ function cutSound(){
  if(result&&!isDuel()){let delta=Math.abs(result.score-rule.goal);tone(delta===0?1568:delta<=100?988:delta<=rule.limit?660:196,.18,.07,.036)}
  tone(88,.2,0,.1)
  if(bank.equip[1]){
- let i=trailIndex(bank.equip[1]),f=[490,330,660,410,741,522,392,820,290,495,554,720,221,920,614,338,784,587][i]
+ let i=trailIndex(bank.equip[1]),f=[490,330,660,410,741,522,392,820,290,495,554,720,221,920,614,338,784,587,880][i]
  ;[1,i%2?1.5:1.26,i===5?1:2].forEach((k,j)=>tone(k*f,.24+j*.05,j*.052,.046))
  }
  tone([330,587,215,880,494,740,659,988,410,670][bank.equip[0]]??735,.1,.05,.022)
@@ -2040,9 +2116,22 @@ function withCanvas(g,size,x,y,set,fn){
  let old=[ctx,S,W,H,bank.equip,drag];ctx=g;S=size;W=H=size*2;bank.equip=set;drag=null;g.save();g.translate(x,y)
  try{fn()}finally{g.restore();[ctx,S,W,H,bank.equip,drag]=old}
 }
-function avatarArt(i,crowned=false){
+// Golden profile frame, 50 championships. Unit: the avatar canvas, 180 x 160 around 0,0. fn draws the character, whose head may rise above the rim.
+function goldFrame(fn){
+ ctx.save();ctx.translate(0,-2);ctx.lineJoin='round'
+ let rim=ctx.createLinearGradient(-60,-60,60,60);[[0,'#fff7b0'],[.3,'#ffcf33'],[.5,'#fff3a0'],[.75,'#f5a11e'],[1,'#c9700f']].forEach(q=>rim.addColorStop(...q))
+ let back=ctx.createRadialGradient(0,-14,4,0,0,60);back.addColorStop(0,'#b98bff');back.addColorStop(1,'#4c2a9c')
+ oval(0,0,74,74,ink);oval(0,0,70,70,rim);oval(0,0,58,58,'#a5560d');oval(0,1,55,55,back)
+ ctx.save();ctx.beginPath();ctx.arc(0,1,55,0,pi);ctx.lineTo(-90,-90);ctx.lineTo(90,-90);ctx.closePath();ctx.clip();fn();ctx.restore()
+ for(let k of [-1,1])for(let j=0;j<4;j++){let a=pi/2-k*(.3+j*.27);ctx.save();ctx.translate(64*Math.cos(a),64*Math.sin(a));ctx.rotate(a-k*(pi/2+.35));goldLeaf(23-j*2,j%2?'#ffe169':'#ffc02c');ctx.restore()}
+ ctx.beginPath();ctx.moveTo(0,50);ctx.lineTo(12,62);ctx.lineTo(0,77);ctx.lineTo(-12,62);ctx.closePath();stroke(ink,6);ctx.fillStyle='#ff4f7d';ctx.fill();oval(-3,59,3,2.4,'#fff');ctx.restore()
+}
+const myArt=()=>avatarArt(bank.equip[0],bank.owned.includes('crown'),bank.owned.includes('frame')).replace('<img',bank.owned.includes('frame')?'<img class="framed"':'<img')
+function avatarArt(i,crowned=false,framed=false){
  let el=document.createElement('canvas');el.width=180;el.height=160
- withCanvas(el.getContext('2d'),290,90,84,[i,0,0,0],()=>{studio.portrait(styleID(i),0,0,86,true,true);if(crowned)crown(48,-52,.8,.38)})
+ withCanvas(el.getContext('2d'),290,90,84,[i,0,0,0],()=>{
+ let draw=()=>studio.portrait(styleID(i),0,!framed?0:i===18?-4:3,!framed?86:i===18?62:75,true,true)
+ framed?goldFrame(draw):draw();if(crowned&&i!==18)framed?crown(39,-50,.74,.38):crown(48,-52,.8,.38)}) // Champion Kaju wears a crown already
  return '<img width="64" height="57" alt="'+hero[i]+'" src="'+el.toDataURL()+'">'
 }
 function textureArt(i){
@@ -2190,8 +2279,9 @@ function readLine(p,l){
  return cut(p,l.slice(0,2),l.slice(2))
 }
 function shareInfo(today){
- if(today){let d=bank.today;return [d.id+81000<101812?0:2,d.id+81000,0,...d.line,bank.equip[0]]}
- return [mode===0?3:rival?rival.kind:2,mode===0?data.lv:seed,angle,...bestLine(result),bank.equip[0]]
+ let h=bank.equip[0]>16?0:bank.equip[0] // shortcut: tournament characters go out as Kaju because older apps drop a link with an unknown number, send the real one when nobody runs 1.0
+ if(today){let d=bank.today;return [d.id+81000<101812?0:2,d.id+81000,0,...d.line,h]}
+ return [mode===0?3:rival?rival.kind:2,mode===0?data.lv:seed,angle,...bestLine(result),h]
 }
 function shareIt(today=false){
  let payload=shareInfo(today),link=home+'#kes='+payload.join(',')
@@ -2223,13 +2313,13 @@ function accept(){
  }
  if(!location.hash.startsWith('#kes='))return
  let vals=location.hash.slice(5,300).split(',').map(Number),[kind,n,t,...l]=vals,id=l.pop(),campaign=kind%2
- if(vals.length!==8||![0,1,2,3].includes(kind)||!Number.isInteger(n)||n<1||n>10000000||!Number.isFinite(t)||!hero[id]||!Number.isInteger(id))return
+ if(vals.length!==8||![0,1,2,3].includes(kind)||!Number.isInteger(n)||n<1||n>10000000||!Number.isFinite(t)||!Number.isInteger(id))return
  let st=campaign?stage(n,kind<2):null,p=st?rotated(st.p,t):kind<2?shape(n):form(...seedForm(n)),r=readLine(p,l)
  if(!r)return
  if(mode===6)leaveRoom()
  rival={kind,campaign,id,r};start(4);seed=n;reset(p);angle=t
  if(st){rule.goal=st.goal;rule.pin=st.pin;rule.k=st.k;rule.shift=st.shift}
- heading();tip(L('Beni geçebilir misin?','Can you beat me?'),hero[id]+' · '+(rule.goal===3000?per(30)+' / '+per(70):per(50)+' / '+per(50))+(rule.pin?L(' · Sabit nokta',' · Fixed point'):''))
+ heading();tip(L('Beni geçebilir misin?','Can you beat me?'),(hero[id]||hero[0])+' · '+(rule.goal===3000?per(30)+' / '+per(70):per(50)+' / '+per(50))+(rule.pin?L(' · Sabit nokta',' · Fixed point'):''))
  pending=true;brief()
  history.replaceState(null,'',location.pathname+location.search)
 }
@@ -2259,15 +2349,15 @@ function classicMenu(){
 function socialHub(){
  sheet(L('Sosyal','Social'),'<div class="socialID">'+avatarArt(bank.equip[0])+'<div>'+myName()+'<small>'+league()+' · '+bank.cups+L(' kupa',' trophies')+'</small></div></div><div class="socialGrid">'+btn(L('Lig yolum','League path'),'leagueView()','champ')+btn(L('Kupa odası','Trophy room'),'trophyRoom()')+(allowLive?btn(L('Sıralama','Rankings'),'ranking()'):'')+btn(L('Arkadaşlar','Friends'),'board()')+btn(L('Kullanıcı adı','Username'),'nickSheet()')+btn(L('Maç geçmişi','History'),'matchLog()')+'</div><div class="minirow">'+btn(L('Zafer ekranı','Victory screen'),'victorySettings()')+btn((bank.mutedReacts?'○ ':'✓ ')+L('Tepkiler','Reactions'),'bank.mutedReacts=!bank.mutedReacts;save();socialHub();reactTools()')+'</div>')
 }
-function victoryPanel(name,score,h=bank.equip[0]){
- return '<div class="podium v'+(bank.vStyle||0)+'"><span>✦　'+L('ZAFER','VICTORY')+'　✦</span>'+avatarArt(bank.equip[0])+'<b>'+name+'</b><strong>'+score+'</strong></div>'
+function victoryPanel(name,score,h){ // h: somebody else's character
+ return '<div class="podium v'+(bank.vStyle||0)+'"><span>✦　'+L('ZAFER','VICTORY')+'　✦</span>'+(h==null?myArt():avatarArt(h))+'<b>'+name+'</b><strong>'+score+'</strong></div>'
 }
 function victorySettings(){
  sheet(L('Zafer ekranı','Victory screen'),victoryPanel(hero[bank.equip[0]],'3 – 1')+tabs(vStyles,bank.vStyle||0,'chooseVictory')+btn(L('‹ Sosyal','‹ Social'),'socialHub()'))
 }
 function chooseVictory(i){bank.vStyle=i;save();victorySettings()}
 function showWin(who){
- let shown=result,h=mode===6&&points[1]===3?live?.who?.hero??0:bank.equip[0]
+ let shown=result,h=mode===6&&points[1]===3?live?.who?.hero??0:cupTurn?bank.equip[0]:null
  setTimeout(()=>{
  if(result!==shown||!points.includes(3)||!isDuel()||modal.open)return
  let el=document.createElement('button');el.className='winLayer';el.innerHTML=victoryPanel(who,points.join(' – '),h);el.onclick=()=>el.remove()
@@ -2879,8 +2969,8 @@ async function answerReplay(yes){
  if(yes&&live===q)joinLive(q.code)
 }
 
-const heroOrder=[0,8,14,15,16,10,11,12,13,1,2,9,4,3,5,6,7],rarityText=L(['Normal','Nadir','Destansı','Efsanevi','Mitik'],['Common','Rare','Epic','Legendary','Mythic'])
-const rarity=(t,i)=>!i?0:t===0?[0,1,1,2,2,3,3,4,0,1,4,4,4,4,3,4,3][i]:t===1&&(i===7||i===18)?4:(shelves[t][3][i]||350)>=800?4:shelves[t][3][i]>=450?3:(shelves[t][3][i]||350)>=200?2:1
+const heroOrder=[0,8,14,15,16,17,18,10,11,12,13,1,2,9,4,3,5,6,7],rarityText=L(['Normal','Nadir','Destansı','Efsanevi','Mitik'],['Common','Rare','Epic','Legendary','Mythic'])
+const rarity=(t,i)=>!i?0:t===0?[0,1,1,2,2,3,3,4,0,1,4,4,4,4,3,4,3,4,4][i]:t===1&&(i===7||i>17)?4:(shelves[t][3][i]||350)>=800?4:shelves[t][3][i]>=450?3:(shelves[t][3][i]||350)>=200?2:1
 const owned=(t,i)=>!i||bank.owned.includes(t+'-'+i)
 const collection=()=>Math.round(100*shelves.reduce((v,[,a],t)=>v+a.filter((_,i)=>owned(t,i)).length,0)/shelves.reduce((v,[,a])=>v+a.length,0))
 function collectionBar(){return '<div class="collect">'+L('Koleksiyon ','Collection ')+per(collection())+meter(collection(),100)+'</div>'}
@@ -3174,17 +3264,17 @@ function island(stars=stats().stars,ids=hero.map((_,i)=>i).filter(i=>owned(0,i))
  let art='<svg viewBox="0 0 360 272" class="lagoon"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#93effd"/><stop offset="1" stop-color="#2494d7"/></linearGradient><g id="house"><rect x="-20" width="40" height="32" rx="6" fill="#fff8da"/><path d="M-28 5L-4 -20Q0 -24 4 -20L28 5Z" fill="#ff6c5e"/><rect x="-6" y="13" width="12" height="19" rx="5" fill="#9f5941"/><circle cy="-4" r="4" fill="#fff9a7"/></g><g id="tree"><path d="M0 0v-21" stroke="#9f694d" stroke-width="7"/><circle cy="-29" r="18" fill="#2eac70"/><circle cy="-37" r="13" fill="#9ce668"/></g></defs><rect width="360" height="272" fill="url(#sky)"/><circle cx="290" cy="45" r="25" fill="#ffe691"/><path d="M0 104Q90 88 180 104T360 104V272H0Z" fill="#39bee5"/><ellipse cx="157" cy="182" rx="140" ry="65" fill="#ffffff66"/><ellipse cx="158" cy="170" rx="135" ry="66" fill="#ffcc82"/><ellipse cx="158" cy="158" rx="132" ry="63" fill="#94df71"/><path d="M122 126Q222 170 124 216" stroke="#fff2b6" stroke-width="16" fill="none"/><use href="#tree" x="81" y="145"/><use href="#tree" x="52" y="171"/><use href="#house" x="129" y="102"/>'
  let extras=['<ellipse cx="111" cy="173" rx="38" ry="18" fill="#3bcdf7" stroke="#e2faff" stroke-width="4"/>','<use href="#house" x="223" y="126"/>','<path d="M250 162L340 140" stroke="#985343" stroke-width="21"/><path d="M250 162L340 140" stroke="#ffd386" stroke-dasharray="8 2" stroke-width="18"/>','<path d="M195 201q0 20 18 40h36q-24-21-23-49Z" fill="#72eeff" stroke="#dcffff" stroke-width="3"/><ellipse cx="226" cy="241" rx="26" ry="7" fill="#eeffff"/>','<path d="M54 110L62 80h10l8 30Z" fill="#fff6cc"/><path d="M51 87L67 69L83 87Z" fill="#e97840"/><g stroke="#fffbdd" stroke-width="7" stroke-linecap="round"><path d="M52 67L82 97M82 67L52 97"/><circle r="3" cx="67" cy="82" stroke="#934f31"/></g>','<path d="M162 112V57h16v12h15V57h16v55Z" fill="#fcf1ff" stroke="#ac88db" stroke-width="4"/><path d="M185 69V29l24 8-24 8" fill="#ff627a" stroke="#8d5579" stroke-width="2"/>','<ellipse cx="334" cy="132" rx="36" ry="22" fill="#ffcc82"/><ellipse cx="333" cy="122" rx="36" ry="22" fill="#9be477"/><use href="#tree" x="325" y="121"/>']
  art+=extras.filter((_,i)=>stars>=milestones[i]).join('')+'</svg>'
- let friends=ids.map((i,j)=>'<div class="walker" style="left:'+([32,45,62,17,57,70,27,39,48,78,16,28,40,52,64,39,52][j])+'%;top:'+([43,59,49,56,69,61,65,33,41,39,69,55,74,51,36,47,33][j])+'%;animation-delay:-'+j*1.7+'s">'+avatarArt(i)+'</div>').join('')
+ let friends=ids.map((i,j)=>'<div class="walker" style="left:'+([32,45,62,17,57,70,27,39,48,78,16,28,40,52,64,39,52,74,23][j])+'%;top:'+([43,59,49,56,69,61,65,33,41,39,69,55,74,51,36,47,33,45,47][j])+'%;animation-delay:-'+j*1.7+'s">'+avatarArt(i)+'</div>').join('')
  sheet((visit?L('Arkadaş adası','Friend island'):L('Halfino Adası','Halfino Island'))+' · '+stars+' ★','<div style="position:relative;overflow:hidden;border-radius:24px">'+art+friends+'</div>'+(next<0?'🏆':card(buildings[next],L('Sıradaki yapı','Next landmark'),stars,milestones[next]))+'<small>'+buildings.map((a,i)=>(stars>=milestones[i]?'✓ ':milestones[i]+' ★ ')+a).join(' · ')+'</small>'+(!visit?btn(L('Ziyaret bağlantısını kopyala','Copy visit link'),'postcard()'):''))
 }
 async function copyText(text){try{await navigator.clipboard.writeText(text);return true}catch{prompt(L('Kopyala','Copy'),text);return false}}
 async function postcard(){
- if(await copyText(home+'?beta=1#island='+stats().stars+'-'+hero.map((_,i)=>owned(0,i)?i.toString(17):'').join('')))sheet('Halfino',L('Adanın bugünkü görünümünü paylaşan bağlantı kopyalandı.','Copied a link to today’s island snapshot.'))
+ if(await copyText(home+'?beta=1#island='+stats().stars+'-'+hero.map((_,i)=>owned(0,i)?i.toString(36):'').join('')))sheet('Halfino',L('Adanın bugünkü görünümünü paylaşan bağlantı kopyalandı.','Copied a link to today’s island snapshot.'))
 }
 function openPostcard(){
- let m=location.hash.match(/^#island=(\d{1,8})-([0-9a-g]{1,17})$/)
+ let m=location.hash.match(/^#island=(\d{1,8})-([0-9a-i]{1,19})$/)
  if(!m)return false
- history.replaceState(null,'',location.pathname+location.search);island(+m[1],[...new Set([...m[2]].map(v=>parseInt(v,17)))],true);return true
+ history.replaceState(null,'',location.pathname+location.search);island(+m[1],[...new Set([...m[2]].map(v=>parseInt(v,36)))],true);return true
 }
 
 
@@ -3299,7 +3389,10 @@ function cupParty({name,hero:h,mine,weigh,size,id}){
  let el=document.createElement('dialog'),rand=random(size*97+h),colors=['#ffcb54','#7df0c0','#ff7d9c','#aa93ff','#6fd0ff','#fff6df']
  el.className='party'+(mine?'':' guest')
  el.innerHTML='<div class="rays"></div><div class="partyBox"><small>'+L(size+' kişilik turnuva',size+' player cup')+(weigh?' · '+scaleName:'')+'</small><strong>'+(mine?L('ŞAMPİYON!','CHAMPION!'):L('Şampiyon','Champion'))+'</strong><div class="champArt"><canvas width="720" height="720"></canvas>'+cupArt+'</div><div class="partyName">'+name+'</div><p>'+(mine?L('Kupa senin, tebrikler!','The cup is yours, well done!'):L('Kupayı kaldırdı. Alkışlar!','Lifts the cup. Applause!'))+'</p>'+cardBtn(id,'event.stopPropagation();')+'</div>'
- withCanvas(el.querySelector('canvas').getContext('2d'),660,350,390,[h,0,0,0],()=>studio.portrait(styleID(h),0,0,320,true,true))
+ withCanvas(el.querySelector('canvas').getContext('2d'),660,350,390,[h,0,0,0],()=>{
+ let draw=()=>studio.portrait(styleID(h),0,0,320,true,true)
+ if(!mine||!bank.owned.includes('frame'))return draw()
+ ctx.scale(4,4);ctx.translate(2,-6);goldFrame(()=>studio.portrait(styleID(h),0,h===18?-4:3,h===18?62:75,true,true))})
  if(!calm)for(let i=0;i<(mine?110:36);i++){
  let e=document.createElement('i')
  e.style.cssText='--x:'+rand()*100+'%;--w:'+(rand()*160-80)+'px;--r:'+(400+rand()*900)+'deg;--t:'+(1.9+rand()*1.9)+'s;--d:'+rand()*2.2+'s;background:'+colors[i%6]+(i%3?'':';height:10px;border-radius:50%');el.append(e)
@@ -3414,8 +3507,8 @@ const hall=J.hall??={n:{},log:[],run:0,top:0}
 const cupSum=(want=()=>true)=>Object.entries(hall.n).reduce((t,[k,v])=>want(...k.split('-').map(Number))?t.map((x,i)=>x+v[i]):t,[0,0,0,0])
 // Earned in tournaments only, never sold: [key, name, have, need, unit]
 function cupGoals(){
- let [done,,,wins]=cupSum(),big=cupSum((w,s,o)=>s===8||o)[3]
- return [['3-8',L('Konfeti dokusu','Confetti texture'),done,1,L('turnuva','cup finished')],['title',L('Şampiyon unvanı','Champion title'),wins,1,L('şampiyonluk','championship')],['crown',L('Altın taç','Golden crown'),big,1,L('8 kişilik veya çevrimiçi şampiyonluk','8-player or online championship')],['1-18',L('Şampiyon kesimi','Champion cut'),wins,3,L('şampiyonluk','championships')]]
+ let [done,,,wins]=cupSum(),big=cupSum((w,s,o)=>s===8||o)[3],many=L('şampiyonluk','championships')
+ return [['3-8',L('Konfeti dokusu','Confetti texture'),done,1,L('turnuva','cup finished')],['title',L('Şampiyon unvanı','Champion title'),wins,1,L('şampiyonluk','championship')],['crown',L('Altın taç','Golden crown'),big,1,L('8 kişilik veya çevrimiçi şampiyonluk','8-player or online championship')],['1-18',L('Şampiyon kesimi','Champion cut'),wins,3,many],['0-17',L('Anka karakteri','Anka the phoenix'),wins,10,many],['1-19',L('Efsane kesimi','Legend cut'),wins,25,many],['frame',L('Altın profil çerçevesi','Golden profile frame'),wins,50,many],['0-18',L('Şampiyon kostümü','Champion costume'),wins,100,many]]
 }
 const cupGoal=key=>cupGoals().find(g=>g[0]===key)
 function trophyArt(weigh,size,online,cls=''){
@@ -3477,12 +3570,14 @@ function cupCabinet(){
  let [done,played,finals,wins]=cupSum(),kinds=cupKinds(),play=btn(wins?L('Yeni turnuva','New tournament'):L('Turnuvaya başla','Start a tournament'),'cupMenu()','primary')
  let rows=[[L('Turnuva','Cups played'),played],[L('Şampiyonluk','Championships'),wins],['Final',finals],[L('Kazanma','Win rate'),played?per(Math.round(100*wins/played)):'—'],[L('En iyi seri','Best streak'),hall.top],[L('Şu anki seri','Current streak'),hall.run]]
  let split=[[L('Klasik','Classic'),w=>!w],[scaleName,w=>w],[L('Aynı telefonda','On one phone'),(w,s,o)=>!o],[L('Çevrimiçi','Online'),(w,s,o)=>o]]
- let prizes=cupGoals().map(([key,name,v,n,unit])=>{
- let [t,i]=key.split('-').map(Number),got=v>=n
- let art=key==='crown'?avatarArt(bank.equip[0],true):key==='title'?'<span class="prizeTag">'+tagText('Şampiyon')+'</span>':artOf(t,i)
- let go=key==='title'?got?btn(L('Kullan','Use'),'titleMenu()'):'':key==='crown'?'':btn(got&&bank.equip[t]!==i?L('Kullan','Use'):got?'✓':L('Dene','Try'),got?'selectItem('+t+','+i+')':'tryOn('+t+','+i+')')
- return '<div class="milestone prizeRow '+(got?'got':'')+'">'+art+'<div><b>'+name+'</b><small>'+(got?L('✓ Kazandın','✓ Earned'):'🔒 '+unit[0].toLocaleUpperCase(lang)+unit.slice(1)+' · '+v+' / '+n)+'</small>'+(got?'':meter(v,n))+'</div>'+go+'</div>'
- }).join('')
+ let goals=cupGoals(),next=goals.filter(g=>g[2]<g[3]).sort((a,b)=>b[2]/b[3]-a[2]/a[3])[0]
+ let prize=g=>{
+ let [key,name,v,n,unit]=g,[t,i]=key.split('-').map(Number),got=v>=n,item=t>=0,big=g===next
+ let art=item?artOf(t,i):key==='title'?'<span class="prizeTag">'+tagText('Şampiyon')+'</span>':avatarArt(bank.equip[0],key==='crown'||bank.owned.includes('crown'),key==='frame')
+ let fn=item?got?'selectItem('+t+','+i+')':'tryOn('+t+','+i+')':got&&key==='title'?'titleMenu()':'',does=!fn?'':got?item&&bank.equip[t]===i?L('✓ Seçili','✓ In use'):L('Kullan','Use'):L('Dene','Try')
+ return '<button class="prize '+(got?'got':big?'next':'shut')+'" onclick="'+fn+'"'+(fn?'':' disabled')+'>'+(big?'<em>'+L('Sıradaki hedef','Next goal')+'</em>':'')+'<span class="prizeArt'+(t===0||key==='crown'?' hidden':'')+'">'+art+'</span><b>'+name+'</b><small>'+(got?L('✓ Kazandın','✓ Earned'):(/^\d/.test(unit)?unit:n+' '+unit))+'</small>'+(got?'':meter(v,n)+'<small>'+(big?n>1?(n-v)+L(' şampiyonluk kaldı',n-v===1?' championship to go':' championships to go'):'':'🔒 '+v+' / '+n)+'</small>')+(does?'<i>'+does+'</i>':'')+'</button>'
+ }
+ let prizes='<div class="prizes">'+(next?prize(next):'')+goals.filter(g=>g!==next).map(prize).join('')+'</div>'
  sheet(L('Kupa dolabı','Trophy cabinet'),(wins?'':'<p>'+L('Dolabın hazır, kupalarını bekliyor. Arkadaşlarını topla, tek telefon yeter.','Your cabinet is ready for trophies. Gather your friends, one phone is enough.')+'</p>'+play)
  +'<div class="showcase">'+[0,1].map(w=>'<section><h3>'+(w?scaleName:L('Klasik','Classic'))+'</h3><div>'+kinds.filter(k=>k[0]===w).map(k=>{let n=cupWins(k);return '<div class="slot">'+trophyArt(...k,n?'':'cupGhost')+(n>1?'<b>×'+n+'</b>':'')+'<small>'+(k[2]?L('Çevrimiçi','Online'):k[1]+L(' kişi',' players'))+'</small></div>'}).join('')+'</div></section>').join('')+'</div>'
  +(wins?play:'')+(played?'<h3>'+L('İstatistikler','Statistics')+'</h3><div class="numbers">'+rows.map(([a,v])=>'<div><b>'+v+'</b><small>'+a+'</small></div>').join('')+'</div><small>'+L('Şampiyonluk / turnuva','Championships / cups')+'</small>'+split.map(([name,want])=>{let q=cupSum(want);return q[1]?'<div class="stat">'+name+'<b>'+q[3]+' / '+q[1]+'</b></div>':''}).join(''):'')
@@ -3529,7 +3624,7 @@ function crewView(i=crewSize>4){
 function crewNext(el){let all=[...modal.querySelectorAll('.crewRow input')],next=all[all.indexOf(el)+1];next?next.focus():el.blur()}
 function crewHero(n){
  let top=modal.scrollTop,name=safe(J.crew[n].name.trim()||seatName(n+1))
- sheet(name,'<p>'+L('Karakterini seç','Choose your character')+'</p><div class="heroPick">'+hero.map((t,i)=>btn(avatarArt(i)+t,'J.crew['+n+'].hero='+i+';save();crewView();modal.scrollTop='+top,i===J.crew[n].hero?'primary':'')).join('')+'</div>'+btn(L('‹ Geri','‹ Back'),'crewView();modal.scrollTop='+top))
+ sheet(name,'<p>'+L('Karakterini seç','Choose your character')+'</p><div class="heroPick">'+hero.map((t,i)=>{let cup=!owned(0,i)&&cupGoal('0-'+i);return cup?'<button class="shut" disabled>'+avatarArt(i)+t+'<small>🔒 '+cup[2]+' / '+cup[3]+'</small></button>':btn(avatarArt(i)+t,'J.crew['+n+'].hero='+i+';save();crewView();modal.scrollTop='+top,i===J.crew[n].hero?'primary':'')}).join('')+'</div>'+btn(L('‹ Geri','‹ Back'),'crewView();modal.scrollTop='+top))
 }
 function newCup(size,seats){
  if(cupTurn){start();modal.close()}
