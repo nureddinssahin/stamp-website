@@ -309,6 +309,70 @@ dialog:has(.medalGrid){max-height:94dvh}
 .mark.call{top:-4px;font-size:12px;padding:5px 10px;display:flex;gap:6px;align-items:center;border-radius:15px}
 .mark.call b{font-size:13px}
 @media(max-height:625px){.mark.call{top:-8px;font-size:11px;padding:4px 8px}}
+/* Cup: bracket, party, final */
+.tree{position:relative;margin:14px 0 10px;isolation:isolate}
+.tree>svg:first-child{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.srOnly{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0;padding:0}
+.seat{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:3px 5px;background:linear-gradient(#fffefa,#ffefd0);border:2.5px solid var(--ink);border-radius:17px;box-shadow:0 3px var(--ink),inset 0 2px #fff;font-size:11.5px;line-height:1.25}
+.seat img{width:auto;height:0;flex:1 1 0;min-height:0;max-width:100%;object-fit:contain}
+.seat b{width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;letter-spacing:-.2px}
+.seat.slim{flex-direction:row;gap:4px;border-radius:20px;text-align:left}.seat.slim img{height:100%;width:34px;flex:none}
+.t4 .seat,.seat.last{font-size:13px}
+.seat.me{background:linear-gradient(#c9ffe4,#7fe9b8)}
+.seat.bot{background:linear-gradient(#f1ecff,#cfc3f5)}
+.seat.void{background:#efe5cf;border:2.5px dashed #b9ad9c;box-shadow:none;color:#a4988a;font-size:20px;text-align:center}
+.seat.out{background:#e9e1d1;border-color:#b0a6a5;box-shadow:none;color:#776f80}.seat.out img{filter:grayscale(1);opacity:.42}
+.seat.champ{background:linear-gradient(#fff3a6,#ffc52e)}
+.seat>svg{position:absolute;right:-6px;top:-8px;width:23px;height:23px}
+.seat.champ>.crown{left:50%;right:auto;top:-21px;width:36px;height:26px;margin-left:-18px}
+.seat.live:not(.me){background:linear-gradient(#fff6bd,#ffd84d)}.seat.live{outline:3px solid #ffb300;outline-offset:2px}
+.seat em{position:absolute;left:-5px;top:-9px;font-style:normal;font-weight:900;font-size:10px;line-height:1;padding:3px 6px;border-radius:9px;background:var(--ink);color:#fff}
+.versusTag{position:absolute;transform:translate(-50%,-50%);z-index:2;background:#ff5d7a;color:#fff;border:2.5px solid var(--ink);border-radius:12px;box-shadow:0 2px var(--ink);font-weight:900;font-size:12px;line-height:1;padding:4px 7px}
+.cupSpot{position:absolute;left:50%;top:50%;width:76px;height:84px;margin:-45px 0 0 -38px;z-index:1}
+.cupSpot:before{content:"";position:absolute;inset:-16px;border-radius:50%;background:radial-gradient(#ffd23fb0,#ffd23f00 68%);opacity:.45}.cupSpot.lit:before{inset:-34px;opacity:1}
+.cupArt{position:relative;width:100%;height:100%;display:block}
+.token{opacity:0;position:absolute;left:0;top:0;width:46px;height:46px;margin:-23px 0 0 -23px;z-index:3;display:grid;place-items:center;background:radial-gradient(#fffef2,#ffd84d);border:2.5px solid var(--ink);border-radius:50%;box-shadow:0 3px var(--ink)}.token img{width:38px;height:34px}
+.rays{position:absolute;inset:0;overflow:hidden}.rays:before{content:"";position:absolute;left:50%;top:50%;width:220vmax;height:220vmax;margin:-110vmax;background:repeating-conic-gradient(var(--ray) 0 10deg,transparent 10deg 20deg);-webkit-mask:radial-gradient(#000,transparent 60%);mask:radial-gradient(#000,transparent 60%)}
+dialog.party{--ray:#ff8fe038;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;overflow:hidden;transform:none;color:#fff;cursor:pointer;background:radial-gradient(circle at 50% 46%,#a8429f,#5a2c95 42%,#1d1743)}
+dialog.party.guest{--ray:#fff5;color:var(--ink);background:radial-gradient(circle at 50% 46%,#fff0b8,#ffc95f 46%,#f58a4b)}
+.partyBox{position:absolute;inset:0;z-index:1;display:grid;align-content:center;justify-items:center;padding:20px}
+.partyBox small{color:inherit;font-size:15px;font-weight:800;margin:0 0 6px}
+.party strong{font-size:clamp(46px,14.5vw,76px);line-height:1;font-weight:1000;letter-spacing:-1px;color:#ffdc4a;-webkit-text-stroke:9px var(--ink);paint-order:stroke fill;text-shadow:0 6px var(--ink)}
+.guest strong{font-size:clamp(36px,11vw,58px);color:#fffdf6;-webkit-text-stroke-width:8px}
+.champArt{position:relative;width:min(80vw,44dvh,350px);aspect-ratio:1;margin:14px 0 4px}.guest .champArt{width:min(64vw,36dvh,270px)}
+.champArt canvas{width:100%;height:auto}
+.champArt .cupArt{position:absolute;width:43%;height:48%;right:-7%;bottom:-6%}
+.partyName{max-width:86vw;overflow-wrap:anywhere;text-wrap:balance;font-size:24px;line-height:1.15;font-weight:900;color:var(--ink);background:linear-gradient(#fffefa,#ffe9b4);border:3px solid var(--ink);border-radius:20px;box-shadow:0 5px var(--ink);padding:7px 24px;margin-top:10px}
+.party p{margin:20px 0 0;font-weight:800;font-size:17px}
+.party i{position:absolute;left:var(--x);top:-5%;width:10px;height:16px;border-radius:3px;opacity:0}.party i:nth-of-type(6n){z-index:2}
+dialog:has(.finalVs){--ray:#ff8fe030;overflow-x:hidden;border-color:var(--ink);box-shadow:0 7px var(--ink);background:radial-gradient(circle at 50% 55%,#8e3b9d,#48298a 55%,#231b52);color:#fff}
+dialog:has(.finalVs) h2{position:relative;background:none;padding:20px 0 0;font-size:50px;line-height:1.1;font-weight:1000;color:#ffdc4a;-webkit-text-stroke:8px var(--ink);paint-order:stroke fill;text-shadow:0 5px var(--ink)}
+.finalVs{display:grid;grid-template-columns:minmax(0,1fr) 84px minmax(0,1fr);align-items:center;gap:4px;margin:16px 0 0}
+.finalVs>div:not(.rays){position:relative;min-width:0}
+.finalVs .seat{position:relative;transform:none;height:154px;padding:8px 6px;font-size:16px;color:var(--ink)}.finalVs .seat b{white-space:normal;overflow-wrap:anywhere;line-height:1.15;max-height:3.5em}.finalVs>div:nth-child(2) .seat{background:linear-gradient(#d3ffe9,#7fe9b8)}.finalVs>div:nth-child(4) .seat{background:linear-gradient(#ffeaf0,#ffabc0)}.finalVs .seat small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;margin:0;color:#554d66}
+.finalVs .cupArt{height:96px;margin-bottom:6px}.finalVs .versusTag{position:static;display:inline-block;transform:none;font-size:18px;padding:6px 11px}
+.finalVs p{position:relative;grid-column:1/-1;margin:12px 0 2px;font-weight:800}
+@media(prefers-reduced-motion:no-preference){
+.seat.live{animation:liveSeat 1.1s ease-in-out infinite alternate}.versusTag{animation:tagBeat .55s ease-in-out infinite alternate}
+.rays:before{animation:turn 50s linear infinite}
+.party strong{animation:slam .5s .1s cubic-bezier(.2,1.5,.4,1) both}.champArt canvas{animation:leap .7s .25s cubic-bezier(.2,1.4,.4,1) both,cheerJump .62s 1s ease-in-out infinite alternate}
+.champArt .cupArt{animation:raise .6s .65s cubic-bezier(.2,1.6,.4,1) both,cheerJump .62s 1.3s ease-in-out infinite alternate}.partyName,.party p{animation:popIn .4s .8s ease-out both}
+.party i{animation:rain var(--t) var(--d) linear infinite}
+.finalVs>div:nth-child(2){animation:fromLeft .55s cubic-bezier(.2,1.25,.4,1) both}.finalVs>div:nth-child(4){animation:fromRight .55s cubic-bezier(.2,1.25,.4,1) both}.finalVs>div:nth-child(3){animation:slam .5s .5s cubic-bezier(.2,1.5,.4,1) both}
+}
+@keyframes liveSeat{to{outline-color:#ffb30040}}
+@keyframes tagBeat{to{scale:1.14}}
+@keyframes turn{to{transform:rotate(1turn)}}
+@keyframes slam{from{opacity:0;transform:scale(2.2) rotate(-6deg)}}
+@keyframes leap{from{opacity:0;transform:translateY(45%) scale(.4)}}
+@keyframes cheerJump{to{translate:0 -9px;rotate:2.5deg}}
+@keyframes raise{from{opacity:0;transform:translateY(60%) rotate(50deg) scale(.3)}}
+@keyframes rain{0%{opacity:1;transform:translate(0,0)}100%{opacity:1;transform:translate(var(--w),112vh) rotate3d(1,.6,.8,var(--r))}}
+@keyframes fromLeft{from{opacity:0;transform:translateX(-90%) rotate(-12deg)}}
+@keyframes fromRight{from{opacity:0;transform:translateX(90%) rotate(12deg)}}
+.cupbox>img,.cupbox>.winner{vertical-align:middle;margin:6px 4px}
+@media(max-height:680px){.tree{margin:6px 0}}
+@media(max-height:500px){.party strong{font-size:40px}.champArt,.guest .champArt{width:34dvh;margin:4px}.party p{margin-top:10px}}
 </style>
 <main><header><div id="logo"><img src="/gizlioyun/logo.png" alt="">halfino</div><button id="avatar" onclick="profile()"></button><button id="wallet" onclick="shop()"></button><div class="row"><button class="icon" id="sound" aria-label="Ses"></button><button class="icon" id="settings" aria-label="Ayarlar"></button></div></header>
 <div id="heading"><button id="level"></button><div id="stars"></div><div id="banner"></div></div>
@@ -2504,6 +2568,7 @@ function botCut(p){
 }
 function versus(){
  let q=live,hers=q.bot?0:q.who?.hero||0
+ if(q.cup&&q.slot===2)return cupFinalIntro({name:L('Sen','You')+'<small>'+myName()+'</small>',hero:bank.equip[0]},{name:(q.bot?'Halfino':L('Rakip','Rival'))+'<small id="rivalName">'+(q.bot?L('Bilgisayar','Computer'):rivalName())+'</small>',hero:hers})
  popup(q.cup?cupStage():L('Rakip bulundu!','Rival found!'),'<div class="versus"><div>'+avatarArt(bank.equip[0])+'<b>'+L('Sen','You')+'</b><small>'+myName()+'</small></div><strong>VS</strong><div>'+avatarArt(hers)+'<b>'+(q.bot?'Halfino':L('Rakip','Rival'))+'</b><small id="rivalName">'+(q.bot?L('Bilgisayar · kupa ve sıralama yok','Computer · no trophies or ranking'):rivalName())+'</small></div></div>',true)
  modal.className='versus-box'
  setTimeout(()=>{if(modal.className==='versus-box')modal.close()},2200)
@@ -3154,16 +3219,87 @@ async function joinRanks(kind){
  }catch{el.textContent=L('Sıralama yüklenemedi. Yeniden dene.','Could not load scores. Try again.')}
  finally{delete el.dataset.busy}
 }
-// Shared by the cup on one phone and the online cup.
+let cupSeen={at:[]},cupFaces={}
+const cupFace=h=>cupFaces[h+'/'+(J.style[h]||0)]??=avatarArt(h).replace(/alt="[^"]*"/,'alt=""')
+const cupArt='<svg class="cupArt" viewBox="0 0 120 132" aria-hidden="true"><defs><linearGradient id="cupGold" x1="0" x2="1"><stop stop-color="#ffb21c"/><stop offset=".3" stop-color="#ffe768"/><stop offset=".62" stop-color="#ffc930"/><stop offset="1" stop-color="#f08a12"/></linearGradient></defs><g fill="none" stroke-linecap="round"><path d="M31 28C5 20 4 62 41 66M89 28c26-8 27 34-10 38" stroke="#202038" stroke-width="17"/><path d="M31 28C5 20 4 62 41 66M89 28c26-8 27 34-10 38" stroke="#ffc52e" stroke-width="8"/></g><g stroke="#202038" stroke-width="5" stroke-linejoin="round"><path d="M51 78h18l4 25H47z" fill="#f29a18"/><path d="M26 15h68c2 40-8 69-34 69S24 55 26 15z" fill="url(#cupGold)"/><rect x="21" y="7" width="78" height="15" rx="7.5" fill="#ffe25e"/><rect x="36" y="98" width="48" height="13" rx="5" fill="#ffd23f"/><rect x="26" y="109" width="68" height="19" rx="7" fill="#7a4fd0"/></g><path d="M34 29c0 18 3 32 10 41" fill="none" stroke="#fffbe0" stroke-width="6" stroke-linecap="round"/><path d="M29 13h30" stroke="#fffbe0" stroke-width="4" stroke-linecap="round"/><path d="M33 115h22" stroke="#b797ff" stroke-width="4" stroke-linecap="round"/><g stroke="#202038" stroke-width="3.5" stroke-linejoin="round"><path d="M62 33a15 15 0 0 0 0 30z" fill="#ff7d9c" transform="translate(-3 1)"/><path d="M62 33a15 15 0 0 1 0 30z" fill="#7df0c0" transform="translate(3 -1)"/></g></svg>'
+const botMark='<svg viewBox="0 0 24 24"><path d="M12 7V3" stroke="#202038" stroke-width="2.5"/><circle cx="12" cy="3" r="2.4" fill="#ff5d7a" stroke="#202038" stroke-width="1.5"/><rect x="2.5" y="7" width="19" height="14.5" rx="5" fill="#b9a5ff" stroke="#202038" stroke-width="2.3"/><circle cx="8.3" cy="13.5" r="2" fill="#202038"/><circle cx="15.7" cy="13.5" r="2" fill="#202038"/><path d="M9 18h6" stroke="#202038" stroke-width="1.8" stroke-linecap="round"/></svg>'
+const crownMark='<svg class="crown" viewBox="0 0 36 26"><path d="M4 22 2 7l9 6 7-11 7 11 9-6-2 15z" fill="#ffd23f" stroke="#202038" stroke-width="3" stroke-linejoin="round"/><circle cx="18" cy="16" r="2.6" fill="#ff5d7a"/></svg>'
+// Shared by the cup on one phone and the online cup. Half the seats above, half below, the cup in the middle.
 // seats: [{name (safe html), hero, bot}] 4 or 8. wins: seat index or null per match, first round first, final last. now: running match or null. me: own seat or null.
 function cupTree({seats,wins,now=null,me=null}){
- let n=seats.length,pairs=[],feed=seats.map((_,i)=>i)
- for(let at=0;feed.length>1;){let next=[];for(let i=0;i<feed.length;i+=2){pairs.push([feed[i],feed[i+1]]);next.push(wins[at++]??null)}feed=next}
- let name=i=>i===null?'?':seats[i].name
- return pairs.map((p,m)=>'<div class="stat"><span>'+(m===n-2?'Final':m>=n-4?L('Yarı final ','Semi-final ')+(m-n+5):L('Çeyrek final ','Quarter-final ')+(m+1))+'</span><b>'+p.map(i=>wins[m]==null?name(i):wins[m]===i?'✓ '+name(i):'<s>'+name(i)+'</s>').join('<br>')+'</b></div>').join('')
+ let n=seats.length,big=n===8,rows=big?[[31,62,72],[101,38,132],[177,74,90]]:[[43,86,132],[156,88,90]],H=2*rows.at(-1)[0],rounds=[],feed=seats.map((_,i)=>i)
+ for(let l=0,m=0;feed.length>1;l++){
+ let next=[],c=feed.length,[y,h,w]=rows[l]
+ rounds.push(feed.map((who,i)=>({who,m:m+(i>>1),x:c===2?80+160*i:(i%(c/2)+.5)*640/c,y:c>2&&i>=c/2?H-y:y,h,w,l})))
+ for(let i=0;i<c;i+=2)next.push(wins[m++]??null)
+ feed=next
+ }
+ let spots=rounds.flat(),text='',tags='',cards='',lines='',gold=''
+ for(let s of spots){
+ let {who,m,x,y,h,w,l}=s,last=l===rounds.length-1,to=last?{x:160,y}:rounds[l+1][m-spots.find(v=>v.l===l).m],side=Math.sign(to.y-y),bus=y+side*(h/2+10),r=9*Math.sign(to.x-x)
+ let d='M'+x+' '+y+(last?'H160':r?'V'+(bus-side*9)+'Q'+x+' '+bus+' '+(x+r)+' '+bus+'H'+(to.x-r)+'Q'+to.x+' '+bus+' '+to.x+' '+(bus+side*9)+'V'+to.y:'V'+to.y)
+ let won=who!==null&&wins[m]===who,done=wins[m]!=null,at='style="left:'+x/3.2+'%;top:'+y+'px;width:'+w/3.2+'%;height:'+h+'px"',shape=(last?' last':l?' slim':'')
+ lines+='<path d="'+d+'"/>'
+ if(won)gold+='<path data-m="'+m+'" d="'+d+'"/>'
+ if(l)cards+='<div class="seat void'+shape+'" '+at+'><b>?</b></div>'
+ if(who!==null)cards+='<div class="seat'+shape+(seats[who].bot?' bot':'')+(who===me?' me':'')+(done&&!won?' out':'')+(won&&last?' champ':'')+(now===m&&!done?' live':'')+'" data-m="'+m+'" data-who="'+who+'" '+at+'>'+cupFace(seats[who].hero||0)+'<b>'+seats[who].name+'</b>'+(who===me?'<em>'+L('Sen','You')+'</em>':'')+(seats[who].bot?botMark:'')+(won&&last?crownMark:'')+'</div>'
+ if(now===m&&!done&&!last&&spots.find(v=>v.m===m)===s)tags+='<span class="versusTag" style="left:'+(x+320/(n>>l))/3.2+'%;top:'+bus+'px">VS</span>'
+ }
+ let title=m=>m===n-2?'Final':m>=n-4?L('Yarı final ','Semi-final ')+(m-n+5):L('Çeyrek final ','Quarter-final ')+(m+1),name=v=>v.who===null?L('belli değil','not known yet'):seats[v.who].name
+ for(let m=0;m<n-1;m++){let [a,b]=spots.filter(v=>v.m===m);text+='<li>'+title(m)+': '+name(a)+' - '+name(b)+(wins[m]!=null?'. '+L('Kazanan: ','Winner: ')+seats[wins[m]].name:now===m?'. '+L('Şimdi oynanıyor','Playing now'):'')+'</li>'}
+ queueMicrotask(()=>cupWalk(seats,wins.slice(),rounds))
+ return '<div class="tree t'+n+'" style="height:'+H+'px"><svg viewBox="0 0 320 '+H+'" preserveAspectRatio="none" aria-hidden="true"><g stroke="#202038" stroke-width="10">'+lines+'</g><g stroke="#fff6df" stroke-width="5">'+lines+'</g><g stroke="#ffbe1a" stroke-width="5">'+gold+'</g></svg><ul class="srOnly">'+text+'</ul><div aria-hidden="true">'+cards+tags+'<div class="cupSpot'+(wins[n-2]!=null?' lit':'')+'">'+cupArt+'</div></div></div>'
 }
-// Plays once when a cup is decided. mine: this phone's player won.
-function cupParty({name,hero,mine,weigh,size}){}
+// Moves new winners only. Callers redraw often, so start times live here and a redraw picks up where the last one was.
+function cupWalk(seats,wins,rounds){
+ let tree=document.querySelector('.tree'),key=seats.map(v=>v.hero+(v.bot?'b':'')).join(),now=performance.now(),old=cupSeen,time=850
+ if(!tree)return
+ let same=old.key===key&&old.wins.every((w,m)=>w==null||wins[m]!=null),fresh=wins.map((w,m)=>same&&w!=null&&old.wins[m]!==w),level=m=>rounds.findIndex(r=>r.some(v=>v.m===m)),first=level(fresh.indexOf(true))
+ cupSeen={key,wins,at:wins.map((w,m)=>fresh[m]?now+(level(m)-first)*time:same?old.at[m]:undefined)}
+ if(calm)return
+ cupSeen.at.forEach((at,m)=>{
+ let el=tree.querySelector('[data-who="'+wins[m]+'"][data-m="'+m+'"]'),path=tree.querySelector('path[data-m="'+m+'"]'),since=now-at
+ if(!(since<time+600)||!path)return
+ let play=(el,frames,o)=>{let a=el.animate(frames,{fill:'backwards',...o});a.currentTime=since;return a}
+ let len=path.getTotalLength(),k=tree.clientWidth/320,token=document.createElement('div'),l=level(m)
+ token.className='token';token.innerHTML=cupFace(seats[wins[m]].hero||0);el.parentNode.append(token)
+ play(token,Array.from({length:25},(_,i)=>{let p=path.getPointAtLength(len*ease(i/24));return {opacity:1,transform:'translate('+p.x*k+'px,'+p.y+'px) scale('+(1+.22*Math.sin(pi*i/24))+')'}}),{duration:time,fill:'none'}).onfinish=()=>token.remove()
+ play(path,Array.from({length:25},(_,i)=>({strokeDasharray:len+' '+len,strokeDashoffset:len*(1-ease(i/24))})),{duration:time})
+ tree.querySelectorAll('.out[data-m="'+m+'"]').forEach(e=>play(e,[{background:'#fff6e0',borderColor:'#202038',color:'#202038'},{}],{duration:time}))
+ tree.querySelectorAll('.out[data-m="'+m+'"] img').forEach(e=>play(e,[{filter:'none',opacity:1},{}],{duration:time}))
+ let goal=rounds[l+1]?tree.querySelector('[data-who="'+wins[m]+'"][data-m="'+rounds[l+1].find(v=>v.who===wins[m]).m+'"]'):tree.querySelector('.cupArt')
+ play(goal,rounds[l+1]?[{opacity:0,scale:.5},{opacity:1,scale:1.13,offset:.55},{opacity:1,scale:1}]:[{scale:1},{scale:1.35,rotate:'-8deg',offset:.4},{scale:.94,rotate:'4deg',offset:.7},{scale:1}],{duration:420,delay:time-60})
+ })
+}
+// Plays once when a cup is decided. mine: this phone's player won. A modal dialog of its own: only that sits above an open one.
+function cupParty({name,hero:h,mine,weigh,size}){
+ document.querySelectorAll('.party').forEach(e=>e.remove())
+ let el=document.createElement('dialog'),rand=random(size*97+h),colors=['#ffcb54','#7df0c0','#ff7d9c','#aa93ff','#6fd0ff','#fff6df']
+ el.className='party'+(mine?'':' guest')
+ el.innerHTML='<div class="rays"></div><div class="partyBox"><small>'+L(size+' kişilik turnuva',size+' player cup')+(weigh?' · '+scaleName:'')+'</small><strong>'+(mine?L('ŞAMPİYON!','CHAMPION!'):L('Şampiyon','Champion'))+'</strong><div class="champArt"><canvas width="720" height="720"></canvas>'+cupArt+'</div><div class="partyName">'+name+'</div><p>'+(mine?L('Kupa senin, tebrikler!','The cup is yours, well done!'):L('Kupayı kaldırdı. Alkışlar!','Lifts the cup. Applause!'))+'</p></div>'
+ withCanvas(el.querySelector('canvas').getContext('2d'),660,350,390,[h,0,0,0],()=>studio.portrait(styleID(h),0,0,320,true,true))
+ if(!calm)for(let i=0;i<(mine?110:36);i++){
+ let e=document.createElement('i')
+ e.style.cssText='--x:'+rand()*100+'%;--w:'+(rand()*160-80)+'px;--r:'+(400+rand()*900)+'deg;--t:'+(1.9+rand()*1.9)+'s;--d:'+rand()*2.2+'s;background:'+colors[i%6]+(i%3?'':';height:10px;border-radius:50%');el.append(e)
+ }
+ let end=()=>{if(el.open)el.close();setTimeout(()=>el.remove(),240)}
+ el.onclick=el.onclose=end
+ setTimeout(()=>{ // after the caller has opened its own dialog
+ document.body.append(el);el.showModal();setTimeout(end,mine?6000:4200)
+ ;(mine?[[523,0],[523,.14],[523,.28],[784,.42],[659,.7],[784,.86],[1047,1.02]]:[[523,0],[659,.15],[784,.3]]).forEach(([f,t],i,all)=>{let d=i===all.length-1?.9:.2;tone(f,d,t,.07);tone(f*1.26,d,t,.035);if(mine)tone(f/2,d,t,.05)})
+ if(mine)[1568,1976,2093,2637].forEach((f,i)=>tone(f,.35,1.35+i*.09,.03))
+ if(data.vibe&&navigator.vibrate)navigator.vibrate(mine?[40,60,40,60,40,90,220]:[30,60,60])
+ })
+}
+// The screen before a final, 2.2 seconds like every other match. a, b: {name (safe html), hero}
+function cupFinalIntro(a,b){
+ let side=v=>'<div><div class="seat">'+cupFace(v.hero||0)+'<b>'+v.name+'</b></div></div>'
+ popup('Final','<div class="finalVs"><div class="rays"></div>'+side(a)+'<div>'+cupArt+'<span class="versusTag">VS</span></div>'+side(b)+'<p>'+L('Kazanan kupayı alır!','The winner takes the cup!')+'</p></div>',true)
+ modal.className='versus-box'
+ ;[[98,0],[98,.22],[131,.44],[196,.66]].forEach(([f,t])=>{tone(f,.3,t,.11);tone(f*2,.2,t,.05)});tone(784,.6,.9,.05);tone(988,.6,.9,.04)
+ if(data.vibe&&navigator.vibrate)navigator.vibrate([25,190,25,190,70])
+ setTimeout(()=>{if(modal.className==='versus-box')modal.close()},2200)
+}
 // One finished cup. id: unique per cup, a repeat is ignored. place: 1 champion, 2 finalist, 3 semi-final, 5 quarter-final, null when the owner did not play. people: real players besides the owner.
 function cupRecord({id,online,friends,weigh,size,place,people,champion}){
  if(hall.log.some(c=>c.id===id))return
