@@ -63,7 +63,7 @@ jobs:
         with: { name: halfino-ekran, path: halfino-app/ekran }
   yukle:
     if: startsWith(github.ref, 'refs/tags/')
-    runs-on: xcode-27
+    runs-on: macos-26 # xcode-27 makineleri az, sırada 15 dakikada düşüyordu
     timeout-minutes: 45
     defaults: { run: { working-directory: halfino-app } }
     steps:
